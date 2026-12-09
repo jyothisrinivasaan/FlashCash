@@ -165,7 +165,7 @@ def build_panel(period: str = "10y", training: bool = False) -> pd.DataFrame:
             frames.append(symbol_features(sym, mkt, period))
         except Exception as e:  # one bad ticker must not kill training
             log.debug("build_panel: degraded gracefully", exc_info=True)
-            print(f"[features] skip {sym}: {e}")
+            log.info(f"[features] skip {sym}: {e}")
     panel = pd.concat(frames)
     panel.index.name = "date"
     panel = panel.reset_index()

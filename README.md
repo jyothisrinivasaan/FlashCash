@@ -143,7 +143,7 @@ Paste an item into the chat (news button) or open **Judge Mode**. End-to-end scr
 
 | Criterion | Evidence in this repository |
 |---|---|
-| **Code quality** | Layered packages with one job each (`data`, `guard`, `retrieval`, `ml`, `metrics`, `agents`, `graph`, `risk`, `kg`). Typed Pydantic contracts for every agent output. All tunable limits in one place (`backend/app/config.py`). **`ruff` with 15 rule sets** (pycodestyle, pyflakes, isort, bugbear, bandit, pyupgrade, simplify, comprehensions, blind-except, return, naming, **type annotations on every function**, **McCabe complexity ≤ 10**, ruff-specific): **0 issues**, and only 5 `noqa`, each with its reason. `ruff format` enforced. Every degraded path logs with `exc_info`, nothing is swallowed silently. Strict TypeScript and `oxlint` on the frontend. |
+| **Code quality** | Layered packages with one job each (`data`, `guard`, `retrieval`, `ml`, `metrics`, `agents`, `graph`, `risk`, `kg`). Typed Pydantic contracts for every agent output. All tunable limits in one place (`backend/app/config.py`). **`ruff` with 15 rule sets** (pycodestyle, pyflakes, isort, bugbear, bandit, pyupgrade, simplify, comprehensions, blind-except, return, naming, **type annotations on every function**, **McCabe complexity ≤ 10**, ruff-specific): **0 issues**, and only 5 `noqa`, each with its reason. `ruff format` enforced. Every degraded path logs with `exc_info`, nothing is swallowed silently. Strict TypeScript, `oxlint` and Prettier (checked in CI) on the frontend. Diagnostics go through `logging`, never `print`. |
 | **Security** | Threat model in [SECURITY.md](SECURITY.md) mapping each threat to its mitigation, code and test: five-layer injection guard, spotlighting with random delimiters, corroboration of material claims, citation verification, bounded LLM influence, Pydantic input limits (422 before any LLM call), CORS allow-list, security headers, strict JSON, secrets only via environment, **non-root container with a health check**, HTTPS via Caddy, read-only CI permissions. |
 | **Efficiency** | Rule-based chat routing first (instant, free), LLM only as a fallback. Analysts and debaters run **in parallel**. Disk cache with TTL for every data source; LLM responses cached by model, schema and prompt; knowledge graph and universe scores cached for 6 h. Measured on a laptop CPU: injection scan **0.43 ms** per 2,000 characters, citation check **0.02 ms**, BM25 index of 300 documents **39 ms**, portfolio with stress tests **32 ms**, graph build **0.09 s**, PageRank + Louvain **9 ms**, shock propagation **3 ms**. Frontend pages are code-split (`React.lazy`), so the 225 kB graph library loads only on the graph page. Results stream over SSE instead of polling. Two model tiers (fast analysts, strong judge) with a per-run token and cost log (`GET /api/cost`). |
 | **Testing** | **180 automated tests**: 155 backend (unit, integration and API) + 25 frontend. All run offline and deterministically (seeded synthetic prices, rules-only guard, no network, no LLM). CI runs `ruff`, `pytest` with coverage on **Python 3.11, 3.12 and 3.13**, and `oxlint` + `vitest` + the type-checked build. A separate live script exercises the three Market Shocks against a running server. See [Tests and quality gates](#tests-and-quality-gates). |
@@ -321,7 +321,7 @@ backend/
     kg/                Knowledge graph and graph algorithms
     data/              NSE, RBI, prices, news, listings, frozen-dataset loader, disk cache
   tests/               155 offline tests (see below) + live Market Shock script
-  scripts/             Sample capture, coverage report, warm-up and diagnostic scripts
+  scripts/             Sample capture, coverage report, universe warm-up, synthetic dataset generator
 frontend/
   src/
     pages/             Chat, Desk, Judge, Graph, Portfolio, Road, Noise Filter, Time Machine, Memo
@@ -362,10 +362,10 @@ python -m pytest --cov=app                  # 155 tests with coverage
 python tests/test_market_shocks.py          # live: real / fake / poisoned shocks against a running server
 
 cd ../frontend
-npm run lint && npm test && npm run build   # oxlint, vitest, strict TypeScript build
+npm run lint && npm run format:check && npm test && npm run build   # oxlint, Prettier, vitest, strict TypeScript build
 ```
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the lint job, the backend tests with coverage on Python 3.11, 3.12 and 3.13, and the frontend lint, tests and build on every push and pull request.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the lint job, the backend tests with coverage on Python 3.11, 3.12 and 3.13, and the frontend lint, Prettier check, tests and build on every push and pull request.
 
 ---
 

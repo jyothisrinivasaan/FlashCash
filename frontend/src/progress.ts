@@ -15,7 +15,13 @@ export function markVisited(id: string) {
   localStorage.setItem(KEY, JSON.stringify([...v]))
 }
 
-export type Profile = { max_position: number; max_sector: number; max_drawdown: number; cash_floor: number; label: string }
+export type Profile = {
+  max_position: number
+  max_sector: number
+  max_drawdown: number
+  cash_floor: number
+  label: string
+}
 
 export function getProfile(): Profile | null {
   try {

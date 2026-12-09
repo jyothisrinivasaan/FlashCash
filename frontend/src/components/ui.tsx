@@ -4,22 +4,42 @@ import { Line, LineChart, ResponsiveContainer, Tooltip, YAxis } from 'recharts'
 
 export function Card({ children, className = '', glow }: { children: ReactNode; className?: string; glow?: string }) {
   return (
-    <div className={`rounded-2xl border border-line bg-panel/80 backdrop-blur p-5 ${className}`}
-      style={glow ? { boxShadow: `0 0 40px ${glow}22`, borderColor: `${glow}55` } : undefined}>
+    <div
+      className={`rounded-2xl border border-line bg-panel/80 backdrop-blur p-5 ${className}`}
+      style={glow ? { boxShadow: `0 0 40px ${glow}22`, borderColor: `${glow}55` } : undefined}
+    >
       {children}
     </div>
   )
 }
 
 export function Eyebrow({ children, color = '#5f7368' }: { children: ReactNode; color?: string }) {
-  return <p className="text-[11px] font-semibold tracking-[0.25em] uppercase" style={{ color }}>{children}</p>
+  return (
+    <p className="text-[11px] font-semibold tracking-[0.25em] uppercase" style={{ color }}>
+      {children}
+    </p>
+  )
 }
 
-export function StationHeader({ n, title, subtitle, color }: { n: number | string; title: string; subtitle: string; color: string }) {
+export function StationHeader({
+  n,
+  title,
+  subtitle,
+  color,
+}: {
+  n: number | string
+  title: string
+  subtitle: string
+  color: string
+}) {
   return (
     <div className="flex items-start gap-4 mb-6">
-      <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-extrabold text-black shrink-0"
-        style={{ background: color, boxShadow: `0 0 30px ${color}66` }}>{n}</div>
+      <div
+        className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-extrabold text-black shrink-0"
+        style={{ background: color, boxShadow: `0 0 30px ${color}66` }}
+      >
+        {n}
+      </div>
       <div>
         <Eyebrow color={color}>Station {n}</Eyebrow>
         <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">{title}</h1>
@@ -32,8 +52,12 @@ export function StationHeader({ n, title, subtitle, color }: { n: number | strin
 export function SourceLink({ href, label }: { href?: string; label?: string }) {
   if (!href) return label ? <span className="text-[11px] text-slate-500">{label}</span> : null
   return (
-    <a href={href} target="_blank" rel="noreferrer"
-      className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300 hover:underline max-w-full truncate">
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300 hover:underline max-w-full truncate"
+    >
       <ExternalLink size={11} className="shrink-0" /> <span className="truncate">{label || 'source'}</span>
     </a>
   )
@@ -43,18 +67,34 @@ export const FLAG_COLOR: Record<string, string> = { good: '#22c55e', warn: '#d97
 
 export function FlagDot({ flag }: { flag?: string | null }) {
   const c = flag ? FLAG_COLOR[flag] : '#52625a'
-  return <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c, boxShadow: flag ? `0 0 10px ${c}` : undefined }} />
+  return (
+    <span
+      className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+      style={{ background: c, boxShadow: flag ? `0 0 10px ${c}` : undefined }}
+    />
+  )
 }
 
-export function Sparkline({ data, color = '#0ea5e9', height = 36 }: { data: { x: string; y: number }[]; color?: string; height?: number }) {
+export function Sparkline({
+  data,
+  color = '#0ea5e9',
+  height = 36,
+}: {
+  data: { x: string; y: number }[]
+  color?: string
+  height?: number
+}) {
   if (!data || data.length < 2) return null
   return (
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data}>
           <YAxis hide domain={['auto', 'auto']} />
-          <Tooltip contentStyle={{ background: '#ffffff', border: '1px solid #e6ebe4', fontSize: 11 }}
-            labelFormatter={(_, p) => (p?.[0]?.payload?.x ?? '')} formatter={(v: any) => [Number(v).toLocaleString('en-IN'), '']} />
+          <Tooltip
+            contentStyle={{ background: '#ffffff', border: '1px solid #e6ebe4', fontSize: 11 }}
+            labelFormatter={(_, p) => p?.[0]?.payload?.x ?? ''}
+            formatter={(v: any) => [Number(v).toLocaleString('en-IN'), '']}
+          />
           <Line type="monotone" dataKey="y" stroke={color} strokeWidth={2} dot={false} />
         </LineChart>
       </ResponsiveContainer>
@@ -83,7 +123,8 @@ export function Skeleton({ className = '' }: { className?: string }) {
 export function Disclosure() {
   return (
     <div className="rounded-xl border border-amber-700/40 bg-amber-500/5 text-amber-200/90 text-xs px-4 py-2.5">
-      ⚠ Education, not investment advice. Forecasts are probabilities, not promises; you can lose money. Paper trades only.
+      ⚠ Education, not investment advice. Forecasts are probabilities, not promises; you can lose money. Paper trades
+      only.
     </div>
   )
 }

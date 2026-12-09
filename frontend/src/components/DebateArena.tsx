@@ -3,7 +3,14 @@ import { TrendingDown, TrendingUp, Swords } from 'lucide-react'
 import Citation, { type Cite } from './Citation'
 
 type Claim = { text: string; doc_id: string; quote: string }
-type Turn = { position: 'bull' | 'bear' | 'skeptic'; argument: string; claims: Claim[]; rebuttals: string[]; strength: number; round: number }
+type Turn = {
+  position: 'bull' | 'bear' | 'skeptic'
+  argument: string
+  claims: Claim[]
+  rebuttals: string[]
+  strength: number
+  round: number
+}
 
 const STYLE = {
   bull: { color: '#22c55e', icon: TrendingUp, label: 'Bull' },
@@ -18,7 +25,15 @@ export function citeIndex(citations: Cite[]) {
   }
 }
 
-export default function DebateArena({ debate, citations, winning }: { debate: Turn[]; citations: Cite[]; winning?: string }) {
+export default function DebateArena({
+  debate,
+  citations,
+  winning,
+}: {
+  debate: Turn[]
+  citations: Cite[]
+  winning?: string
+}) {
   const bull = debate.filter((t) => t.position === 'bull').reduce((a, t) => a + t.strength, 0)
   const bear = debate.filter((t) => t.position === 'bear').reduce((a, t) => a + t.strength, 0)
   const tilt = bull + bear ? (bull - bear) / (bull + bear) : 0 // -1..1
@@ -33,10 +48,16 @@ export default function DebateArena({ debate, citations, winning }: { debate: Tu
           <span className="text-emerald-400">Bull · evidence {bull}</span>
         </div>
         <div className="relative h-5 rounded-full bg-gradient-to-r from-red-600/50 via-slate-700 to-emerald-600/50">
-          <motion.div className="absolute top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border-4 border-violet-500 shadow-[0_0_20px_#22c55e]"
-            initial={{ left: '50%' }} animate={{ left: `calc(${50 + tilt * 45}% - 18px)` }} transition={{ type: 'spring', stiffness: 60, damping: 8 }} />
+          <motion.div
+            className="absolute top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border-4 border-violet-500 shadow-[0_0_20px_#22c55e]"
+            initial={{ left: '50%' }}
+            animate={{ left: `calc(${50 + tilt * 45}% - 18px)` }}
+            transition={{ type: 'spring', stiffness: 60, damping: 8 }}
+          />
         </div>
-        <p className="text-[11px] text-slate-500 mt-2 text-center">The rope moves with evidence strength (0–4 rubric per turn), not loudness.</p>
+        <p className="text-[11px] text-slate-500 mt-2 text-center">
+          The rope moves with evidence strength (0–4 rubric per turn), not loudness.
+        </p>
       </div>
       <div className="grid md:grid-cols-3 gap-4">
         {(['bull', 'bear', 'skeptic'] as const).map((pos) => {
@@ -44,27 +65,48 @@ export default function DebateArena({ debate, citations, winning }: { debate: Tu
           const Icon = S.icon
           return (
             <div key={pos} className="flex flex-col gap-3">
-              <div className="flex items-center gap-2 font-bold" style={{ color: S.color }}><Icon size={18} /> {S.label}</div>
-              {debate.filter((t) => t.position === pos).map((t, i) => (
-                <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.15 }}
-                  className="rounded-xl border p-3 bg-ink/60" style={{ borderColor: S.color + '55' }}>
-                  <div className="flex justify-between text-[10px] text-slate-500 mb-1">
-                    <span>Round {t.round}</span>
-                    <span>strength {'●'.repeat(t.strength)}{'○'.repeat(4 - t.strength)}</span>
-                  </div>
-                  <p className="text-sm text-slate-200 leading-relaxed">{t.argument}</p>
-                  {t.claims.map((c, j) => {
-                    const k = idx(c)
-                    return (
-                      <p key={j} className={`text-[12px] mt-2 ${k >= 0 ? 'text-slate-300' : 'text-slate-500 line-through'}`}
-                        title={k >= 0 ? '' : 'Removed by the Citation Verifier: not supported by its source'}>
-                        • {c.text}{k >= 0 && <Citation n={k + 1} c={citations[k]} />}
+              <div className="flex items-center gap-2 font-bold" style={{ color: S.color }}>
+                <Icon size={18} /> {S.label}
+              </div>
+              {debate
+                .filter((t) => t.position === pos)
+                .map((t, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.15 }}
+                    className="rounded-xl border p-3 bg-ink/60"
+                    style={{ borderColor: S.color + '55' }}
+                  >
+                    <div className="flex justify-between text-[10px] text-slate-500 mb-1">
+                      <span>Round {t.round}</span>
+                      <span>
+                        strength {'●'.repeat(t.strength)}
+                        {'○'.repeat(4 - t.strength)}
+                      </span>
+                    </div>
+                    <p className="text-sm text-slate-200 leading-relaxed">{t.argument}</p>
+                    {t.claims.map((c, j) => {
+                      const k = idx(c)
+                      return (
+                        <p
+                          key={j}
+                          className={`text-[12px] mt-2 ${k >= 0 ? 'text-slate-300' : 'text-slate-500 line-through'}`}
+                          title={k >= 0 ? '' : 'Removed by the Citation Verifier: not supported by its source'}
+                        >
+                          • {c.text}
+                          {k >= 0 && <Citation n={k + 1} c={citations[k]} />}
+                        </p>
+                      )
+                    })}
+                    {t.rebuttals?.map((r, j) => (
+                      <p key={j} className="text-[11px] mt-1.5 text-slate-400 italic">
+                        ↩ {r}
                       </p>
-                    )
-                  })}
-                  {t.rebuttals?.map((r, j) => <p key={j} className="text-[11px] mt-1.5 text-slate-400 italic">↩ {r}</p>)}
-                </motion.div>
-              ))}
+                    ))}
+                  </motion.div>
+                ))}
             </div>
           )
         })}

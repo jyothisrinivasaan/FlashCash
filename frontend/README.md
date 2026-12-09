@@ -4,27 +4,27 @@ React 19 + TypeScript + Vite + Tailwind CSS v4. It talks to the FastAPI backend 
 
 ## Scripts
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Dev server on http://localhost:5173 with the API proxy |
-| `npm run lint` | oxlint (React hooks rules, TypeScript, correctness) |
-| `npm test` | vitest unit tests (translations, formatting, read-aloud voice, saved progress) |
-| `npm run build` | Strict TypeScript check, then the production build in `dist/` |
+| Command         | What it does                                                                   |
+| --------------- | ------------------------------------------------------------------------------ |
+| `npm run dev`   | Dev server on http://localhost:5173 with the API proxy                         |
+| `npm run lint`  | oxlint (React hooks rules, TypeScript, correctness)                            |
+| `npm test`      | vitest unit tests (translations, formatting, read-aloud voice, saved progress) |
+| `npm run build` | Strict TypeScript check, then the production build in `dist/`                  |
 
 ## Pages
 
-| Route | Page | Purpose |
-|---|---|---|
-| `/` | `Chat` | Chat front door: analyse, paste news, ask, compare, portfolio, what-if |
-| `/tour` | `Road` | The Investing Road: eleven guided stations for first-time investors |
-| `/desk/:symbol` | `Desk` | Company desk: story, 10-pillar radar, live research and forecast |
-| `/judge` | `Judge` | Judge Mode: add a feed item and re-run affected stocks live |
-| `/graph` | `Graph` | Knowledge graph: ownership, insiders, sectors, macro exposure, paths |
-| `/portfolio` | `Portfolio` | Risk-managed paper portfolio and stress tests |
-| `/noise` | `NoiseFilter` | Spot-the-trap game with fictional companies |
-| `/time-machine` | `TimeMachine` | ₹ grown in NIFTY vs gold vs a fixed deposit |
-| `/know-yourself` | `KnowYourself` | Risk-profile quiz that tightens portfolio limits |
-| `/memo/:runId` | `MemoPage` | Printable institutional-style research memo |
+| Route            | Page           | Purpose                                                                |
+| ---------------- | -------------- | ---------------------------------------------------------------------- |
+| `/`              | `Chat`         | Chat front door: analyse, paste news, ask, compare, portfolio, what-if |
+| `/tour`          | `Road`         | The Investing Road: eleven guided stations for first-time investors    |
+| `/desk/:symbol`  | `Desk`         | Company desk: story, 10-pillar radar, live research and forecast       |
+| `/judge`         | `Judge`        | Judge Mode: add a feed item and re-run affected stocks live            |
+| `/graph`         | `Graph`        | Knowledge graph: ownership, insiders, sectors, macro exposure, paths   |
+| `/portfolio`     | `Portfolio`    | Risk-managed paper portfolio and stress tests                          |
+| `/noise`         | `NoiseFilter`  | Spot-the-trap game with fictional companies                            |
+| `/time-machine`  | `TimeMachine`  | ₹ grown in NIFTY vs gold vs a fixed deposit                            |
+| `/know-yourself` | `KnowYourself` | Risk-profile quiz that tightens portfolio limits                       |
+| `/memo/:runId`   | `MemoPage`     | Printable institutional-style research memo                            |
 
 The chat home loads first; every other page is code-split with `React.lazy` and fetched on first visit.
 

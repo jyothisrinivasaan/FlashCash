@@ -83,7 +83,7 @@ def _start(symbol: str, lang: str) -> str:
             run_analysis(symbol, lang, run_id)
         except Exception as e:  # already emitted as an error event
             log.debug("work: degraded gracefully", exc_info=True)
-            print(f"[run {run_id}] failed: {e!r}")
+            log.warning(f"[run {run_id}] failed: {e!r}")
 
     threading.Thread(target=work, daemon=True).start()
     return run_id
@@ -473,10 +473,10 @@ def warmup() -> None:
             from .kg import graph as kg
 
             kg.build()
-            print(f"[warmup] metrics + KG ready in {time.time() - t:.0f}s")
+            log.info(f"[warmup] metrics + KG ready in {time.time() - t:.0f}s")
         except Exception as e:
             log.debug("work: degraded gracefully", exc_info=True)
-            print(f"[warmup] failed: {e!r}")
+            log.warning(f"[warmup] failed: {e!r}")
 
     threading.Thread(target=work, daemon=True).start()
 

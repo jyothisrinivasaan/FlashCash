@@ -104,7 +104,7 @@ def _finbert() -> Callable[..., list] | None:
             _pipe = pipeline("text-classification", model="ProsusAI/finbert", truncation=True, max_length=256)
         except Exception as e:
             log.debug("_finbert: degraded gracefully", exc_info=True)
-            print(f"[sentiment] FinBERT unavailable ({type(e).__name__}); using lexicon")
+            log.info(f"[sentiment] FinBERT unavailable ({type(e).__name__}); using lexicon")
             _failed = True
     return _pipe
 

@@ -187,10 +187,7 @@ def _safe(fn: Callable[..., object], *args: object) -> None:
     try:
         fn(*args)
     except Exception as e:
-        log.debug("_safe: degraded gracefully", exc_info=True)
-        import traceback
-
-        print(f"[chat] {fn.__name__} failed: {e!r}\n{traceback.format_exc()}")
+        log.warning("[chat] %s failed: %r", fn.__name__, e, exc_info=True)
 
 
 def start_run(symbol: str, lang: str = "en") -> str:
@@ -204,7 +201,7 @@ def start_run(symbol: str, lang: str = "en") -> str:
             run_analysis(symbol, lang, run_id)
         except Exception as e:
             log.debug("work: degraded gracefully", exc_info=True)
-            print(f"[chat run {run_id}] failed: {e!r}")
+            log.warning(f"[chat run {run_id}] failed: {e!r}")
 
     threading.Thread(target=work, daemon=True).start()
     return run_id

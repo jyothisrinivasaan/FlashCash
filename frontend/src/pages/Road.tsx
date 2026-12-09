@@ -2,7 +2,17 @@ import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  Banknote, Brain, CloudLightning, FileText, Filter, GraduationCap, Hourglass, PieChart, Scale, Swords, UserRound,
+  Banknote,
+  Brain,
+  CloudLightning,
+  FileText,
+  Filter,
+  GraduationCap,
+  Hourglass,
+  PieChart,
+  Scale,
+  Swords,
+  UserRound,
 } from 'lucide-react'
 import { visited } from '../progress'
 
@@ -26,9 +36,14 @@ function roadPath() {
   const p = STATIONS
   let d = `M ${p[0].x} ${p[0].y}`
   for (let i = 0; i < p.length - 1; i++) {
-    const p0 = p[Math.max(0, i - 1)], p1 = p[i], p2 = p[i + 1], p3 = p[Math.min(p.length - 1, i + 2)]
-    const c1x = p1.x + (p2.x - p0.x) / 6, c1y = p1.y + (p2.y - p0.y) / 6
-    const c2x = p2.x - (p3.x - p1.x) / 6, c2y = p2.y - (p3.y - p1.y) / 6
+    const p0 = p[Math.max(0, i - 1)],
+      p1 = p[i],
+      p2 = p[i + 1],
+      p3 = p[Math.min(p.length - 1, i + 2)]
+    const c1x = p1.x + (p2.x - p0.x) / 6,
+      c1y = p1.y + (p2.y - p0.y) / 6
+    const c2x = p2.x - (p3.x - p1.x) / 6,
+      c2y = p2.y - (p3.y - p1.y) / 6
     d += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`
   }
   return d
@@ -46,26 +61,45 @@ export default function Road() {
       {/* hero */}
       <section className="relative mx-auto max-w-5xl px-6 pt-14 pb-6 text-center">
         <div className="absolute inset-x-0 -top-40 h-96 bg-[radial-gradient(ellipse_at_center,#22c55e33,transparent_60%)] pointer-events-none" />
-        <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-          className="text-xs tracking-[0.35em] text-slate-400 uppercase">{t('road')}</motion.p>
-        <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="mt-3 text-4xl md:text-6xl font-extrabold tracking-tight">
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-xs tracking-[0.35em] text-slate-400 uppercase"
+        >
+          {t('road')}
+        </motion.p>
+        <motion.h1
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="mt-3 text-4xl md:text-6xl font-extrabold tracking-tight"
+        >
           {t('tagline')}
         </motion.h1>
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }}
-          className="mt-4 text-slate-400 max-w-2xl mx-auto">
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.25 }}
+          className="mt-4 text-slate-400 max-w-2xl mx-auto"
+        >
           Ten stops. Each one lets you <em className="text-white not-italic font-semibold">feel</em> a part of investing
           — with real Indian market data and an AI research desk that cites every claim.
         </motion.p>
         <div className="mt-6 mx-auto max-w-md">
           <div className="h-2 rounded-full bg-line overflow-hidden">
-            <motion.div className="h-full bg-gradient-to-r from-violet-500 to-sky-400"
-              initial={{ width: 0 }} animate={{ width: `${progress * 100}%` }} transition={{ duration: 1 }} />
+            <motion.div
+              className="h-full bg-gradient-to-r from-violet-500 to-sky-400"
+              initial={{ width: 0 }}
+              animate={{ width: `${progress * 100}%` }}
+              transition={{ duration: 1 }}
+            />
           </div>
           <p className="mt-2 text-xs text-slate-500">{Math.round(progress * 100)}% of the road travelled</p>
         </div>
-        <button onClick={() => nav('/time-machine')}
-          className="mt-6 px-6 py-3 rounded-xl bg-white text-black font-semibold hover:scale-[1.03] transition">
+        <button
+          onClick={() => nav('/time-machine')}
+          className="mt-6 px-6 py-3 rounded-xl bg-white text-black font-semibold hover:scale-[1.03] transition"
+        >
           {t('start')} →
         </button>
       </section>
@@ -80,7 +114,13 @@ export default function Road() {
               <stop offset="60%" stopColor="#ef4444" />
               <stop offset="100%" stopColor="#d97706" />
             </linearGradient>
-            <filter id="glow"><feGaussianBlur stdDeviation="6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="6" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
           </defs>
           {/* road body */}
           <path d={d} fill="none" stroke="#0f3d2e" strokeWidth={58} strokeLinecap="round" />
@@ -88,8 +128,17 @@ export default function Road() {
           {/* centre line */}
           <path d={d} fill="none" stroke="#16a34a" strokeWidth={3} strokeDasharray="18 18" />
           {/* travelled glow */}
-          <motion.path d={d} fill="none" stroke="url(#roadGrad)" strokeWidth={6} strokeLinecap="round" filter="url(#glow)"
-            initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(progress, 0.04) }} transition={{ duration: 2, ease: 'easeInOut' }} />
+          <motion.path
+            d={d}
+            fill="none"
+            stroke="url(#roadGrad)"
+            strokeWidth={6}
+            strokeLinecap="round"
+            filter="url(#glow)"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: Math.max(progress, 0.04) }}
+            transition={{ duration: 2, ease: 'easeInOut' }}
+          />
         </svg>
 
         {/* station markers (HTML over SVG so they are accessible buttons) */}
@@ -99,20 +148,37 @@ export default function Road() {
             const done = seen.has(s.id)
             const left = s.x / 10
             return (
-              <motion.button key={s.id} onClick={() => nav(s.to)}
-                initial={{ opacity: 0, scale: 0.6 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }}
+              <motion.button
+                key={s.id}
+                onClick={() => nav(s.to)}
+                initial={{ opacity: 0, scale: 0.6 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
                 transition={{ delay: 0.05 * i, type: 'spring', stiffness: 180 }}
                 whileHover={{ scale: 1.08 }}
                 className="absolute -translate-x-1/2 -translate-y-1/2 group"
                 style={{ left: `calc(${left}% )`, top: `${(s.y / 1420) * 100}%` }}
-                aria-label={`${t(s.id)}: ${t(s.id + 'd')}`}>
-                <span className="relative flex items-center justify-center w-16 h-16 rounded-2xl border-2 shadow-xl"
-                  style={{ background: "#ffffff", borderColor: s.color, boxShadow: done ? `0 0 28px ${s.color}88` : undefined }}>
+                aria-label={`${t(s.id)}: ${t(s.id + 'd')}`}
+              >
+                <span
+                  className="relative flex items-center justify-center w-16 h-16 rounded-2xl border-2 shadow-xl"
+                  style={{
+                    background: '#ffffff',
+                    borderColor: s.color,
+                    boxShadow: done ? `0 0 28px ${s.color}88` : undefined,
+                  }}
+                >
                   <Icon size={28} color={s.color} />
-                  <span className="absolute -top-2 -right-2 text-[10px] font-bold rounded-full w-6 h-6 flex items-center justify-center"
-                    style={{ background: s.color, color: '#ffffff' }}>{done ? '✓' : i}</span>
+                  <span
+                    className="absolute -top-2 -right-2 text-[10px] font-bold rounded-full w-6 h-6 flex items-center justify-center"
+                    style={{ background: s.color, color: '#ffffff' }}
+                  >
+                    {done ? '✓' : i}
+                  </span>
                 </span>
-                <span className={`absolute top-1/2 -translate-y-1/2 whitespace-nowrap text-left ${s.x > 500 ? 'right-20 text-right' : 'left-20'}`}>
+                <span
+                  className={`absolute top-1/2 -translate-y-1/2 whitespace-nowrap text-left ${s.x > 500 ? 'right-20 text-right' : 'left-20'}`}
+                >
                   <span className="block font-bold text-white text-base md:text-lg">{t(s.id)}</span>
                   <span className="block text-xs md:text-sm text-slate-400">{t(s.id + 'd')}</span>
                 </span>

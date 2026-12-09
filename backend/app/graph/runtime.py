@@ -56,7 +56,7 @@ def load_history() -> None:
             RUNS[run_id] = {"symbol": sym, "events": [], "result": r, "status": "done", "started": ts}
     except Exception as e:
         log.debug("load_history: degraded gracefully", exc_info=True)
-        print(f"[runtime] history not loaded: {e!r}")
+        log.warning(f"[runtime] history not loaded: {e!r}")
 
 
 def finish_run(run_id: str, result: dict | None) -> None:
@@ -90,7 +90,7 @@ def finish_run(run_id: str, result: dict | None) -> None:
                 con.commit()
             except Exception as e:
                 log.debug("finish_run: degraded gracefully", exc_info=True)
-                print(f"[runtime] could not persist run: {e!r}")
+                log.warning(f"[runtime] could not persist run: {e!r}")
 
 
 PROVENANCE_TIER = {"official": 1, "major_outlet": 2, "social": 3, "unknown": 3}

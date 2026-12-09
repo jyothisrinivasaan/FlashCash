@@ -185,7 +185,7 @@ def call_structured(
                 usage = (resp.response_metadata or {}).get("token_usage") or {}
         except Exception as e:
             log.debug("call_structured: degraded gracefully", exc_info=True)
-            print(f"[llm] {agent} call failed ({type(e).__name__}: {str(e)[:200]}); agent abstains")
+            log.warning(f"[llm] {agent} call failed ({type(e).__name__}: {str(e)[:200]}); agent abstains")
             return None
         cost = float(usage.get("cost") or 0.0)
         with _lock:

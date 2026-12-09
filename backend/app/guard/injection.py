@@ -85,11 +85,11 @@ def _load_classifier() -> None:
 
         _clf = pipeline("text-classification", model="protectai/deberta-v3-base-prompt-injection-v2", truncation=True, max_length=512)
         _clf_state = "ready"
-        print("[guard] DeBERTa injection classifier ready")
+        log.info("[guard] DeBERTa injection classifier ready")
     except Exception as e:
         log.debug("_load_classifier: degraded gracefully", exc_info=True)
         _clf_state = "failed"
-        print(f"[guard] injection classifier unavailable ({type(e).__name__}); rules only")
+        log.warning(f"[guard] injection classifier unavailable ({type(e).__name__}); rules only")
 
 
 def _classifier() -> Callable[..., list] | None:

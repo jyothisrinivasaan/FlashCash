@@ -71,6 +71,6 @@ def start() -> None:
                 check_once()
             except Exception as e:
                 log.debug("loop: degraded gracefully", exc_info=True)
-                print(f"[watcher] {e!r}")
+                log.warning(f"[watcher] {e!r}")
 
     threading.Thread(target=loop, daemon=True).start()

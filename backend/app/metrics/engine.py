@@ -1547,7 +1547,7 @@ def _news_metrics(add: Callable[..., None], stock: Stock, sym: str) -> None:
         )
     except Exception as e:
         log.debug("compute: degraded gracefully", exc_info=True)
-        print(f"[metrics] news for {sym} failed: {e!r}")
+        log.warning(f"[metrics] news for {sym} failed: {e!r}")
 
 
 def compute(symbol: str) -> dict:

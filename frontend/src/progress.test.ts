@@ -22,7 +22,13 @@ describe('journey progress', () => {
 })
 
 describe('risk profile', () => {
-  const cautious: Profile = { max_position: 0.1, max_sector: 0.25, max_drawdown: 0.1, cash_floor: 0.25, label: 'Cautious' }
+  const cautious: Profile = {
+    max_position: 0.1,
+    max_sector: 0.25,
+    max_drawdown: 0.1,
+    cash_floor: 0.25,
+    label: 'Cautious',
+  }
 
   it('is absent until the quiz is taken', () => {
     expect(getProfile()).toBeNull()
