@@ -29,7 +29,7 @@ def feed(item: dict) -> dict:
     return {sym: wait(rid) for sym, rid in r["reruns"].items()}
 
 
-def main():
+def main() -> None:
     t = time.time()
     base = wait(c.post("/api/analyze/HDFCBANK").json()["run_id"])
     print(

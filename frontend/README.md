@@ -1,32 +1,48 @@
-# React + TypeScript + Vite
+# FlashCash web app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript + Vite + Tailwind CSS v4. It talks to the FastAPI backend over REST and Server-Sent Events (`/api/*`, proxied to `http://127.0.0.1:8000` in development). Project overview: [../README.md](../README.md).
 
-Currently, two official plugins are available:
+## Scripts
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server on http://localhost:5173 with the API proxy |
+| `npm run lint` | oxlint (React hooks rules, TypeScript, correctness) |
+| `npm test` | vitest unit tests (translations, formatting, read-aloud voice, saved progress) |
+| `npm run build` | Strict TypeScript check, then the production build in `dist/` |
 
-## React Compiler
+## Pages
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Route | Page | Purpose |
+|---|---|---|
+| `/` | `Chat` | Chat front door: analyse, paste news, ask, compare, portfolio, what-if |
+| `/tour` | `Road` | The Investing Road: eleven guided stations for first-time investors |
+| `/desk/:symbol` | `Desk` | Company desk: story, 10-pillar radar, live research and forecast |
+| `/judge` | `Judge` | Judge Mode: add a feed item and re-run affected stocks live |
+| `/graph` | `Graph` | Knowledge graph: ownership, insiders, sectors, macro exposure, paths |
+| `/portfolio` | `Portfolio` | Risk-managed paper portfolio and stress tests |
+| `/noise` | `NoiseFilter` | Spot-the-trap game with fictional companies |
+| `/time-machine` | `TimeMachine` | ₹ grown in NIFTY vs gold vs a fixed deposit |
+| `/know-yourself` | `KnowYourself` | Risk-profile quiz that tightens portfolio limits |
+| `/memo/:runId` | `MemoPage` | Printable institutional-style research memo |
 
-## Expanding the Oxlint configuration
+The chat home loads first; every other page is code-split with `React.lazy` and fetched on first visit.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Structure
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+src/
+  App.tsx            layout, header, language switcher, routes (lazy-loaded)
+  api.ts             fetch client and SSE stream helper, ₹ and % formatters
+  i18n.ts            i18next setup, <html lang> sync, read-aloud (Web Speech API)
+  locales.ts         English, Hindi and Tamil strings
+  progress.ts        journey progress and risk profile (localStorage)
+  pages/             one file per route
+  components/        forecast panel, icon array, compass, radar, debate arena, citations
+  components/chat/   live analysis, research theatre, memo, company story
+  test/setup.ts      in-memory localStorage for unit tests
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Accessibility
+
+Skip link, landmarks, labelled controls, live regions, visible focus, reduced motion, WCAG AA text contrast and chart text alternatives. Details: [../ACCESSIBILITY.md](../ACCESSIBILITY.md).

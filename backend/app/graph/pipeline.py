@@ -12,6 +12,7 @@ import uuid
 from typing import Any, TypedDict
 
 from langgraph.graph import END, StateGraph
+from langgraph.graph.state import CompiledStateGraph
 
 from ..agents import desk
 from ..config import DISCLOSURE, FROZEN
@@ -55,7 +56,7 @@ class DeskState(TypedDict, total=False):
     modes: dict
 
 
-def _emit(state: DeskState, node: str, msg: str, **extra) -> None:
+def _emit(state: DeskState, node: str, msg: str, **extra: object) -> None:
     runtime.emit(state["run_id"], {"node": node, "msg": msg, "ts": time.time(), **extra})
 
 
@@ -107,10 +108,9 @@ def ingest(state: DeskState) -> DeskState:
     return {"docs": docs}
 
 
-def guard(state: DeskState) -> DeskState:
-    _emit(state, "guard", "Scanning for prompt injection, verifying sources, detecting hype")
-    docs, blocked, quarantined = state["docs"], [], []
-    # injection scan on everything not official
+def _block_injections(docs: list[Document]) -> list[dict]:
+    """Layer 1-2: sanitise every document and block the ones carrying prompt injection."""
+    blocked = []
     for d in docs:
         res = scan(d.text if d.kind != "feed" else (d.raw if hasattr(d, "raw") else d.text))
         d.text = res.clean_text
@@ -127,7 +127,12 @@ def guard(state: DeskState) -> DeskState:
                     "score": res.score,
                 }
             )
-    # verification for the rest (official first so they can corroborate others)
+    return blocked
+
+
+def _quarantine_unverified(docs: list[Document]) -> list[dict]:
+    """Layer 3: verify the rest, official sources first so they can corroborate others."""
+    quarantined = []
     for d in sorted(docs, key=lambda x: x.tier):
         if d.status == "blocked":
             continue
@@ -138,8 +143,13 @@ def guard(state: DeskState) -> DeskState:
             quarantined.append(
                 {"doc_id": d.doc_id, "title": d.title, "source": d.source, "reasons": v.reasons, "corroborating": v.corroborating}
             )
-    # Coordinated posting = many near-identical items from UNVERIFIED senders (syndicated news from
-    # established outlets repeating a story is normal and must not be flagged).
+    return quarantined
+
+
+def _quarantine_hype_clusters(docs: list[Document]) -> list[dict]:
+    """Layer 4: coordinated posting = many near-identical items from UNVERIFIED senders (syndicated news from
+    established outlets repeating a story is normal and must not be flagged)."""
+    quarantined = []
     by_id = {d.doc_id: d for d in docs}
     for cluster in hype_clusters([d for d in docs if d.status == "accepted" and d.tier == 3]):
         senders = {by_id[i].source for i in cluster}
@@ -156,15 +166,29 @@ def guard(state: DeskState) -> DeskState:
                 "reasons": ["coordinated-hype-cluster"],
             }
         )
-    runtime.update_feed_status(docs)
+    return quarantined
+
+
+def _record_feed_events(docs: list[Document], symbol: str) -> None:
+    """Put judge/feed items into the knowledge graph as Event nodes with their verdict."""
     try:
         from ..kg import graph as kg
 
         for d in docs:
             if d.kind == "feed":
-                kg.add_event(f"event:{d.doc_id}", d.title, d.tickers or [state["symbol"]], d.status, d.source, d.url)
+                kg.add_event(f"event:{d.doc_id}", d.title, d.tickers or [symbol], d.status, d.source, d.url)
     except Exception:
-        log.debug("guard: degraded gracefully", exc_info=True)
+        log.debug("could not record feed events in the knowledge graph", exc_info=True)
+
+
+def guard(state: DeskState) -> DeskState:
+    """Manipulation guard: block injections, quarantine unverified claims and hype clusters, index the rest."""
+    _emit(state, "guard", "Scanning for prompt injection, verifying sources, detecting hype")
+    docs = state["docs"]
+    blocked = _block_injections(docs)
+    quarantined = _quarantine_unverified(docs) + _quarantine_hype_clusters(docs)
+    runtime.update_feed_status(docs)
+    _record_feed_events(docs, state["symbol"])
     store = EvidenceStore()
     store.add(docs)
     accepted = sum(d.status == "accepted" for d in docs)
@@ -238,7 +262,7 @@ def research(state: DeskState) -> DeskState:
     }
     from concurrent.futures import ThreadPoolExecutor
 
-    def one(kind: str):
+    def one(kind: str) -> tuple:
         if kind == "macro":
             passages = store.search(queries[kind], k=8)
         else:
@@ -272,7 +296,7 @@ def debate(state: DeskState) -> DeskState:
     for rnd in (1, 2):
         prior = list(transcript)  # each round sees all previous rounds; positions within a round run in parallel
 
-        def one(pos: str, rnd: int = rnd, prior=prior):
+        def one(pos: str, rnd: int = rnd, prior: list = prior) -> tuple:
             _emit(state, "debate", f"Round {rnd}: {pos} argues", agent=pos.capitalize())
             turn, mode = desk.debate_turn(pos, stock.name, passages, state["ml"], state["sentiment"], prior, state["run_id"], rnd)
             _emit(
@@ -446,7 +470,7 @@ def explain(state: DeskState) -> DeskState:
     return {"explanation": exp.model_dump(), "modes": modes}
 
 
-def build_graph():
+def build_graph() -> CompiledStateGraph:
     g = StateGraph(DeskState)
     for name, fn in [
         ("ingest", ingest),

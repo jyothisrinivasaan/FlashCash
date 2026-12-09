@@ -93,6 +93,59 @@ class MemoNarrative(BaseModel):
     conclusion: str
 
 
+def _shown(m: dict | None) -> bool:
+    return bool(m and m["display"] and not m["display"].startswith("—"))
+
+
+def _memo_evidence(citations: list[dict], by_id: dict[str, dict]) -> list[dict]:
+    """Numbered evidence: the run's verified citations first, then the key metric facts."""
+    evidence = [{"text": c["text"], "source": c["source"], "url": c["url"], "tier": c["tier"]} for c in citations]
+    for ids in MEMO_METRICS.values():
+        for m in (by_id.get(i) for i in ids):
+            if _shown(m):
+                evidence.append(
+                    {
+                        "text": f"{m['name']}: {m['display']}",
+                        "source": m["source"],
+                        "url": m["source_url"],
+                        "tier": 1 if m["source"].startswith("NSE") else 2,
+                    }
+                )
+    return evidence
+
+
+def _memo_tables(by_id: dict[str, dict], evidence: list[dict]) -> list[dict]:
+    """Deterministic metric tables per memo section, each row linked to its evidence number."""
+    tables = []
+    for section, ids in MEMO_METRICS.items():
+        rows = []
+        for m in (by_id.get(i) for i in ids):
+            if not _shown(m):
+                continue
+            n = next((k + 1 for k, e in enumerate(evidence) if e["text"].startswith(m["name"] + ":")), None)
+            rows.append(
+                {
+                    "metric": m["name"],
+                    "value": m["display"],
+                    "percentile": m.get("percentile"),
+                    "flag": m.get("flag"),
+                    "source": m["source"],
+                    "url": m["source_url"],
+                    "ref": n,
+                }
+            )
+        if rows:
+            tables.append({"section": section, "rows": rows})
+    return tables
+
+
+def _memo_scenarios(road: dict) -> list[dict]:
+    """Bear / base / bull prices at the 4-week horizon from the simulated fan chart."""
+    fan_end, last = road["fan"][-1], road["last"]
+    cases = (("Bear case (25th percentile)", "p25", 0.25), ("Base case (median)", "p50", 0.5), ("Bull case (75th percentile)", "p75", 0.75))
+    return [{"name": name, "price": fan_end[k], "change": fan_end[k] / last - 1, "prob_below": pb} for name, k, pb in cases]
+
+
 def build_memo(run_id: str) -> dict:
     if run_id in _CACHE:
         return _CACHE[run_id]
@@ -115,51 +168,10 @@ def build_memo(run_id: str) -> dict:
         log.debug("build_memo: degraded gracefully", exc_info=True)
         story = {}
 
-    # ---- numbered evidence: run citations first, then key metric facts
-    evidence = [{"text": c["text"], "source": c["source"], "url": c["url"], "tier": c["tier"]} for c in r["citations"]]
-    for ids in MEMO_METRICS.values():
-        for i in ids:
-            m = by_id.get(i)
-            if m and m["display"] and not m["display"].startswith("—"):
-                evidence.append(
-                    {
-                        "text": f"{m['name']}: {m['display']}",
-                        "source": m["source"],
-                        "url": m["source_url"],
-                        "tier": 1 if m["source"].startswith("NSE") else 2,
-                    }
-                )
-
-    # ---- deterministic tables
-    tables = []
-    for section, ids in MEMO_METRICS.items():
-        rows = []
-        for i in ids:
-            m = by_id.get(i)
-            if not m or not m["display"] or m["display"].startswith("—"):
-                continue
-            n = next((k + 1 for k, e in enumerate(evidence) if e["text"].startswith(m["name"] + ":")), None)
-            rows.append(
-                {
-                    "metric": m["name"],
-                    "value": m["display"],
-                    "percentile": m.get("percentile"),
-                    "flag": m.get("flag"),
-                    "source": m["source"],
-                    "url": m["source_url"],
-                    "ref": n,
-                }
-            )
-        if rows:
-            tables.append({"section": section, "rows": rows})
-
-    fan_end = road["fan"][-1]
+    evidence = _memo_evidence(r["citations"], by_id)
+    tables = _memo_tables(by_id, evidence)
     last = road["last"]
-    scenarios = [
-        {"name": "Bear case (25th percentile)", "price": fan_end["p25"], "change": fan_end["p25"] / last - 1, "prob_below": 0.25},
-        {"name": "Base case (median)", "price": fan_end["p50"], "change": fan_end["p50"] / last - 1, "prob_below": 0.5},
-        {"name": "Bull case (75th percentile)", "price": fan_end["p75"], "change": fan_end["p75"] / last - 1, "prob_below": 0.75},
-    ]
+    scenarios = _memo_scenarios(road)
     mm = r["ml"].get("model_metrics", {})
     quant = {
         "ml_prob": r["ml"]["prob_beat_index"],

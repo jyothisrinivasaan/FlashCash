@@ -18,6 +18,7 @@ import logging
 import re
 import threading
 import uuid
+from collections.abc import Callable
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -116,12 +117,13 @@ def start_unlisted(name: str) -> str:
     return rid
 
 
-def route_decision(d, msg: str, lang: str) -> dict | None:
-    """Act on Claude's understanding of the message. Returns None to fall back to rules."""
-    timing = bool(TIMING.search(msg))
-    note = TIMING_NOTE if timing else ""
-    if d.intent == "tip_request":
-        return None  # rules give the guardrail answer
+MACRO_NODES = {"repo": "macro:repo", "crude": "macro:crude", "inr": "macro:inr", "vix": "macro:vix"}
+IMPACT_TEXT = "Here's how that shock spreads through the knowledge graph, using each stock's measured reaction to past events."
+PORTFOLIO_TEXT = "Here's a paper portfolio built from the desk's forecasts, inside your risk limits."
+
+
+def _decision_without_company(d: RouteDecision, msg: str) -> dict | None:
+    """Intents that never need a company: discovery screens, what-if shocks, portfolio, concepts."""
     if d.intent == "discover":
         from .screen import new_listings, pillar_screen
 
@@ -129,18 +131,43 @@ def route_decision(d, msg: str, lang: str) -> dict | None:
         intro = "I won't pick 'winners' for you, but here's what the evidence shows. " if re.search(r"worth|best|good", msg, re.I) else ""
         return {"type": "discover", "data": data, "text": intro + data["title"] + ":"}
     if d.intent == "what_if":
-        node = {"repo": "macro:repo", "crude": "macro:crude", "inr": "macro:inr", "vix": "macro:vix"}.get(d.macro, "macro:repo")
-        return {
-            "type": "impact",
-            "node": node,
-            "text": "Here's how that shock spreads through the knowledge graph, using each stock's measured reaction to past events.",
-        }
+        return {"type": "impact", "node": MACRO_NODES.get(d.macro, "macro:repo"), "text": IMPACT_TEXT}
     if d.intent == "portfolio":
-        return {"type": "portfolio", "text": "Here's a paper portfolio built from the desk's forecasts, inside your risk limits."}
-    if d.intent in ("news",):
-        return None
+        return {"type": "portfolio", "text": PORTFOLIO_TEXT}
     if d.intent == "question" and not d.companies:
         return learn(msg)
+    return None
+
+
+def _decision_for_company(d: RouteDecision, resolved: list, lang: str, note: str) -> dict | None:
+    """Research a named company: a listed one goes to the desk, an unknown one to the unlisted investigators."""
+    (sym, hit), name = resolved[0]
+    if d.intent == "question" and sym:
+        return None  # specific factual question about a listed company -> copilot
+    if sym:
+        extra = f"Found {hit['name']} on NSE (symbol {sym}). It's outside my core 20, so I'm researching it live. " if hit else ""
+        return {
+            "type": "analyze",
+            "symbol": sym,
+            "run_id": start_run(sym, lang),
+            "text": note + extra + f"Sending {sym} to the desk. Watch the agents research and argue it out.",
+        }
+    return {
+        "type": "unlisted",
+        "name": name,
+        "run_id": start_unlisted(name),
+        "text": note + f"I couldn't find {name} among NSE-listed companies, so the agents will investigate it: "
+        "listing proof, live news, a debate and a risk verdict, all with sources.",
+    }
+
+
+def route_decision(d: RouteDecision, msg: str, lang: str) -> dict | None:
+    """Act on Claude's understanding of the message. Returns None to fall back to rules."""
+    if d.intent in ("tip_request", "news"):
+        return None  # rules give the guardrail answer / handle feed items
+    if d.intent in ("discover", "what_if", "portfolio") or (d.intent == "question" and not d.companies):
+        return _decision_without_company(d, msg)
+    note = TIMING_NOTE if TIMING.search(msg) else ""
     resolved = [(_resolve_company(c), c) for c in d.companies[:3]]
     listed = [s for (s, _), _ in resolved if s]
     if d.intent == "compare" and len(listed) >= 2:
@@ -152,28 +179,11 @@ def route_decision(d, msg: str, lang: str) -> dict | None:
     if d.intent == "owners" and listed:
         return {"type": "owners", "symbol": listed[0], "text": f"Who's buying {listed[0]}: straight from NSE filings."}
     if d.intent in ("analyze", "question", "compare", "owners") and d.companies:
-        (sym, hit), name = resolved[0]
-        if d.intent == "question" and sym:
-            return None  # specific factual question about a listed company -> copilot
-        if sym:
-            extra = f"Found {hit['name']} on NSE (symbol {sym}). It's outside my core 20, so I'm researching it live. " if hit else ""
-            return {
-                "type": "analyze",
-                "symbol": sym,
-                "run_id": start_run(sym, lang),
-                "text": note + extra + f"Sending {sym} to the desk. Watch the agents research and argue it out.",
-            }
-        return {
-            "type": "unlisted",
-            "name": name,
-            "run_id": start_unlisted(name),
-            "text": note + f"I couldn't find {name} among NSE-listed companies, so the agents will investigate it: "
-            "listing proof, live news, a debate and a risk verdict, all with sources.",
-        }
+        return _decision_for_company(d, resolved, lang, note)
     return None
 
 
-def _safe(fn, *args):
+def _safe(fn: Callable[..., object], *args: object) -> None:
     try:
         fn(*args)
     except Exception as e:
@@ -189,7 +199,7 @@ def start_run(symbol: str, lang: str = "en") -> str:
     run_id = uuid.uuid4().hex[:12]
     runtime.start_run(run_id, symbol)
 
-    def work():
+    def work() -> None:
         try:
             run_analysis(symbol, lang, run_id)
         except Exception as e:
@@ -250,7 +260,127 @@ def _resolve_company(name: str) -> tuple[str | None, dict | None]:
     return None, None
 
 
+def _macro_node(low: str) -> str:
+    if re.search(r"crude|oil", low):
+        return "macro:crude"
+    if re.search(r"rupee|inr|dollar", low):
+        return "macro:inr"
+    if "vix" in low or "volatil" in low:
+        return "macro:vix"
+    return "macro:repo"
+
+
+def _advice_refusal(msg: str, syms: list[str]) -> dict | None:
+    """Guardrail: tips and promised returns are refused, with an evidence-based alternative."""
+    if not ADVICE.search(msg):
+        return None
+    alt = syms[0] if syms else "TCS"
+    return {
+        "type": "refuse",
+        "text": (
+            "I can't tell you what to buy or promise returns. That would be investment advice, and nobody can know the future. "
+            f"What I can do is show you the evidence and the odds, so you can decide. Want me to research {alt}?"
+        ),
+        "suggestions": [f"Forecast {alt}", f"Who owns {alt}?", "Build my paper portfolio"],
+    }
+
+
+def _news_item(msg: str, syms: list[str], provenance: str | None, lang: str) -> dict:
+    """A pasted news item / rumour: ask for provenance if unknown, then verify it and re-run affected stocks."""
+    if not provenance:
+        guess = "social" if SOCIAL.search(msg) else None
+        if guess:
+            provenance = guess
+        else:
+            return {
+                "type": "need_provenance",
+                "text": "This looks like news. Where is it from? I'll verify it before it touches any forecast.",
+                "pending": msg,
+                "options": [
+                    {"id": "official", "label": "Official (NSE / RBI / SEBI)"},
+                    {"id": "major_outlet", "label": "News outlet"},
+                    {"id": "social", "label": "Social / forward"},
+                    {"id": "unknown", "label": "Not sure"},
+                ],
+            }
+    title = re.split(r"(?<=[.!?])\s", msg, maxsplit=1)[0][:200]
+    targets = syms or sorted(runtime.HISTORY)[:4] or ["HDFCBANK", "BAJFINANCE", "DLF", "TCS"]
+    d = runtime.add_feed_item(
+        title,
+        msg,
+        source={
+            "official": "Official source (operator-declared)",
+            "major_outlet": "News outlet",
+            "social": "Social media / forward",
+            "unknown": "Unknown source",
+        }.get(provenance, "Chat"),
+        tickers=syms,
+        provenance=provenance,
+    )
+    runs = {t: start_run(t, lang) for t in targets}
+    return {
+        "type": "feed",
+        "doc_id": d.doc_id,
+        "title": title,
+        "provenance": provenance,
+        "tier": d.tier,
+        "runs": runs,
+        "text": f"Checking this {'official' if d.tier == 1 else 'unverified' if d.tier == 3 else 'news'} item "
+        f"and re-running {', '.join(targets)}…",
+    }
+
+
+def _shortcut(low: str, syms: list[str]) -> dict | None:
+    """Rule-based intents: what-if shocks, portfolio, comparisons and ownership."""
+    if re.search(r"\bwhat if\b|\bif (the )?(rbi|rates?)\b", low) and re.search(r"rate|repo|rbi|hike|cut|crude|oil|rupee|inr|vix", low):
+        return {"type": "impact", "node": _macro_node(low), "text": IMPACT_TEXT}
+    if re.search(r"portfolio|allocate|diversif|build .*(basket|portfolio)|where (should|do) i put|paper trade", low):
+        return {"type": "portfolio", "text": PORTFOLIO_TEXT}
+    if len(syms) >= 2 and re.search(r"\bvs\.?\b|versus|compare|better|or\b", low):
+        return {"type": "compare", "symbols": syms[:3], "text": "Side by side, across the 10 evidence pillars:"}
+    if syms and re.search(r"who (owns|bought|is buying|holds)|holders?|promoter|insider|stake|bulk deal|smart money", low):
+        return {"type": "owners", "symbol": syms[0], "text": f"Who's buying {syms[0]}: straight from NSE filings."}
+    return None
+
+
+def _outside_universe(msg: str, low: str, lang: str, timing: bool, note: str) -> dict | None:
+    """A company outside the core 20: resolve against NSE's official list of ~2,600 listed equities,
+    or investigate it as an unlisted company."""
+    from ..data.listing import candidate_phrase, resolve
+
+    hit = resolve(msg)
+    if hit:
+        from ..data.universe import ensure
+
+        st = ensure(hit["symbol"])
+        return {
+            "type": "analyze",
+            "symbol": st.symbol,
+            "run_id": start_run(st.symbol, lang),
+            "text": note + f"Found {hit['name']} on NSE (symbol {st.symbol}, matched by {hit['match']}). "
+            f"It's outside my core 20, so I'm researching it live; its scores are compared with "
+            f"the 20 large caps. Watch the agents work.",
+        }
+    name = candidate_phrase(msg)
+    generic = {"market", "markets", "nifty", "sensex", "economy", "india", "rbi", "rates", "inflation", "gold", "crypto"}
+    if name and len(name) >= 3 and name.lower() not in generic and (timing or re.search(r"stock|share|compan|invest|ipo|unlisted", low)):
+        from ..graph.unlisted import run_unlisted
+
+        rid = uuid.uuid4().hex[:12]
+        runtime.start_run(rid, f"UNLISTED:{name}")
+        threading.Thread(target=lambda: _safe(run_unlisted, name, rid), daemon=True).start()
+        return {
+            "type": "unlisted",
+            "name": name,
+            "run_id": rid,
+            "text": note + f"I couldn't find '{name}' among NSE-listed companies, so the agents will investigate "
+            f"it: listing proof, live news, a debate and a risk verdict, all with sources.",
+        }
+    return None
+
+
 def route(message: str, lang: str = "en", provenance: str | None = None, mode: str | None = None) -> dict:
+    """Turn a chat message into an action: research, verify news, explain, compare, or refuse advice."""
     msg = message.strip()
     low = msg.lower()
     syms = tickers_in(msg)
@@ -258,96 +388,21 @@ def route(message: str, lang: str = "en", provenance: str | None = None, mode: s
     # Understand the message with Claude unless it's an obvious case (news mode, provenance follow-up, tip words)
     if not provenance and mode != "news" and not ADVICE.search(msg):
         d = llm_route(msg)
-        if d is not None:
-            out = route_decision(d, msg, lang)
-            if out is not None:
-                return out
+        out = route_decision(d, msg, lang) if d is not None else None
+        if out is not None:
+            return out
 
     # 1. guardrail: tips / promised returns
-    if ADVICE.search(msg):
-        alt = syms[0] if syms else "TCS"
-        return {
-            "type": "refuse",
-            "text": (
-                "I can't tell you what to buy or promise returns. That would be investment advice, and nobody can know the future. "
-                f"What I can do is show you the evidence and the odds, so you can decide. Want me to research {alt}?"
-            ),
-            "suggestions": [f"Forecast {alt}", f"Who owns {alt}?", "Build my paper portfolio"],
-        }
-
+    refusal = _advice_refusal(msg, syms)
+    if refusal:
+        return refusal
     # 2. news / feed items (the judges' live test)
-    looks_news = mode == "news" or (NEWSY.search(msg) and "?" not in msg and len(msg) > 25)
-    if looks_news:
-        if not provenance:
-            guess = "social" if SOCIAL.search(msg) else None
-            if guess:
-                provenance = guess
-            else:
-                return {
-                    "type": "need_provenance",
-                    "text": "This looks like news. Where is it from? I'll verify it before it touches any forecast.",
-                    "pending": msg,
-                    "options": [
-                        {"id": "official", "label": "Official (NSE / RBI / SEBI)"},
-                        {"id": "major_outlet", "label": "News outlet"},
-                        {"id": "social", "label": "Social / forward"},
-                        {"id": "unknown", "label": "Not sure"},
-                    ],
-                }
-        title = re.split(r"(?<=[.!?])\s", msg, maxsplit=1)[0][:200]
-        targets = syms or sorted(runtime.HISTORY)[:4] or ["HDFCBANK", "BAJFINANCE", "DLF", "TCS"]
-        d = runtime.add_feed_item(
-            title,
-            msg,
-            source={
-                "official": "Official source (operator-declared)",
-                "major_outlet": "News outlet",
-                "social": "Social media / forward",
-                "unknown": "Unknown source",
-            }.get(provenance, "Chat"),
-            tickers=syms,
-            provenance=provenance,
-        )
-        runs = {t: start_run(t, lang) for t in targets}
-        return {
-            "type": "feed",
-            "doc_id": d.doc_id,
-            "title": title,
-            "provenance": provenance,
-            "tier": d.tier,
-            "runs": runs,
-            "text": f"Checking this {'official' if d.tier == 1 else 'unverified' if d.tier == 3 else 'news'} item "
-            f"and re-running {', '.join(targets)}…",
-        }
-
-    # 3. what-if shocks
-    if re.search(r"\bwhat if\b|\bif (the )?(rbi|rates?)\b", low) and re.search(r"rate|repo|rbi|hike|cut|crude|oil|rupee|inr|vix", low):
-        node = (
-            "macro:crude"
-            if re.search(r"crude|oil", low)
-            else "macro:inr"
-            if re.search(r"rupee|inr|dollar", low)
-            else "macro:vix"
-            if "vix" in low or "volatil" in low
-            else "macro:repo"
-        )
-        return {
-            "type": "impact",
-            "node": node,
-            "text": "Here's how that shock spreads through the knowledge graph, using each stock's measured reaction to past events.",
-        }
-
-    # 4. portfolio
-    if re.search(r"portfolio|allocate|diversif|build .*(basket|portfolio)|where (should|do) i put|paper trade", low):
-        return {"type": "portfolio", "text": "Here's a paper portfolio built from the desk's forecasts, inside your risk limits."}
-
-    # 5. compare
-    if len(syms) >= 2 and re.search(r"\bvs\.?\b|versus|compare|better|or\b", low):
-        return {"type": "compare", "symbols": syms[:3], "text": "Side by side, across the 10 evidence pillars:"}
-
-    # 6. ownership / smart money
-    if syms and re.search(r"who (owns|bought|is buying|holds)|holders?|promoter|insider|stake|bulk deal|smart money", low):
-        return {"type": "owners", "symbol": syms[0], "text": f"Who's buying {syms[0]}: straight from NSE filings."}
+    if mode == "news" or (NEWSY.search(msg) and "?" not in msg and len(msg) > 25):
+        return _news_item(msg, syms, provenance, lang)
+    # 3-6. what-if shocks, portfolio, compare, ownership
+    shortcut = _shortcut(low, syms)
+    if shortcut:
+        return shortcut
 
     timing = bool(TIMING.search(msg))
     note = TIMING_NOTE if timing else ""
@@ -366,47 +421,19 @@ def route(message: str, lang: str = "en", provenance: str | None = None, mode: s
             "text": note + f"Sending {sym} to the desk. Watch the agents research and argue it out.",
         }
 
-    # 8. a company outside the core 20: resolve against NSE's official list of ~2,600 listed equities
+    # 8. a company outside the core 20
     if not syms and (
         timing or re.search(r"forecast|analy|research|outlook|predict|about|stock|share|company|news", low) or len(msg.split()) <= 5
     ):
-        from ..data.listing import candidate_phrase, resolve
+        found = _outside_universe(msg, low, lang, timing, note)
+        if found:
+            return found
 
-        hit = resolve(msg)
-        if hit:
-            from ..data.universe import ensure
+    return _ask(msg, syms)
 
-            st = ensure(hit["symbol"])
-            return {
-                "type": "analyze",
-                "symbol": st.symbol,
-                "run_id": start_run(st.symbol, lang),
-                "text": note + f"Found {hit['name']} on NSE (symbol {st.symbol}, matched by {hit['match']}). "
-                f"It's outside my core 20, so I'm researching it live; its scores are compared with "
-                f"the 20 large caps. Watch the agents work.",
-            }
-        name = candidate_phrase(msg)
-        generic = {"market", "markets", "nifty", "sensex", "economy", "india", "rbi", "rates", "inflation", "gold", "crypto"}
-        if (
-            name
-            and len(name) >= 3
-            and name.lower() not in generic
-            and (timing or re.search(r"stock|share|compan|invest|ipo|unlisted", low))
-        ):
-            from ..graph.unlisted import run_unlisted
 
-            rid = uuid.uuid4().hex[:12]
-            runtime.start_run(rid, f"UNLISTED:{name}")
-            threading.Thread(target=lambda: _safe(run_unlisted, name, rid), daemon=True).start()
-            return {
-                "type": "unlisted",
-                "name": name,
-                "run_id": rid,
-                "text": note + f"I couldn't find '{name}' among NSE-listed companies, so the agents will investigate "
-                f"it: listing proof, live news, a debate and a risk verdict, all with sources.",
-            }
-
-    # 9. anything else: Graph-RAG question answering
+def _ask(msg: str, syms: list[str]) -> dict:
+    """Anything else: Graph-RAG question answering over the knowledge graph and evidence store."""
     from .copilot import ask
 
     ans = ask(msg)

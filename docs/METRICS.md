@@ -2,7 +2,7 @@
 
 **Why this exists:** people rarely invest because of one number. They invest because many signals line up: growth, quality, price, who else is buying, the news, the economy. Some of these signals are backed by decades of research; others are traps. This catalog lists every parameter the desk uses, **why it matters (with the research behind it)**, **where the data comes from (verified live on 9 Dec 2026)** and **how the UI shows it visually**.
 
-> Your example, "Elon Musk bought X, so X feels more trustworthy", is a real, researched effect: the **smart-money signal** (pillar 6). It's also the signal manipulators fake most often. So the desk *uses* it only after the Fact-Checker confirms it in an **official filing**.
+> The intuition "a well-known investor bought X, so X feels more trustworthy" is a real, researched effect: the **smart-money signal** (pillar 6). It is also the signal manipulators fake most often, so the desk uses it only after the Fact-Checker confirms it in an **official filing**.
 
 ## The 10 evidence pillars
 

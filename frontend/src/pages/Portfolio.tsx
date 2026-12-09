@@ -46,13 +46,13 @@ export default function Portfolio() {
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10">
-      <StationHeader n="8–9" title="Build your portfolio · weather the storm" color="#16a34a"
+      <StationHeader n="8–9" title="Build your portfolio · weather the storm" color="#15803d"
         subtitle={`Paper money only: ${inr(capital)}. The Risk Manager uses Black-Litterman with the desk's forecasts as views, inside ${profile ? `your "${profile.label}"` : 'default'} limits.`} />
       {q.isLoading ? <Skeleton className="h-96" /> : q.isError ? <p className="text-red-400">{String(q.error)}</p> : p && (
         <>
           <div className="grid lg:grid-cols-[1fr_1.3fr] gap-5 mb-6">
             <Card glow="#d97706">
-              <Eyebrow color="#16a34a">Risk Manager's suggestion · {p.method}</Eyebrow>
+              <Eyebrow color="#15803d">Risk Manager's suggestion · {p.method}</Eyebrow>
               <div className="h-64 mt-2">
                 <ResponsiveContainer>
                   <PieChart>
@@ -73,7 +73,7 @@ export default function Portfolio() {
             </Card>
 
             <Card>
-              <Eyebrow color="#16a34a">Your turn · drag to allocate (guardrails glow when you break a limit)</Eyebrow>
+              <Eyebrow color="#15803d">Your turn · drag to allocate (guardrails glow when you break a limit)</Eyebrow>
               <div className="grid md:grid-cols-[1fr_180px] gap-5 mt-4">
                 <div className="flex flex-col gap-2.5">
                   {Object.entries(mine).map(([k, v]) => {
@@ -127,7 +127,7 @@ export default function Portfolio() {
           <Card className="mb-6" glow="#ef4444">
             <div className="flex items-center gap-3 mb-4">
               <CloudLightning color="#ef4444" />
-              <div><Eyebrow color="#16a34a">Station 9 · weather the storm</Eyebrow><p className="text-sm text-slate-400">Replay real crises on this exact portfolio.</p></div>
+              <div><Eyebrow color="#15803d">Station 9 · weather the storm</Eyebrow><p className="text-sm text-slate-400">Replay real crises on this exact portfolio.</p></div>
             </div>
             <div className="grid md:grid-cols-3 gap-4">
               {p.stress.filter((s: any) => s.path).map((s: any, i: number) => (

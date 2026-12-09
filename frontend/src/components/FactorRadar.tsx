@@ -6,8 +6,9 @@ export default function FactorRadar({ pillars, scores, ghost, ghostLabel = 'Sect
   pillars: Pillar[]; scores: Record<string, number | null>; ghost?: Record<string, number>; ghostLabel?: string; name: string
 }) {
   const data = pillars.map((p) => ({ pillar: p.label, stock: scores[p.id] ?? 0, ghost: ghost?.[p.id] ?? 0, has: scores[p.id] != null }))
+  const summary = data.map((d) => `${d.pillar} ${d.has ? `${d.stock} of 100` : 'no data'}`).join(', ')
   return (
-    <div className="h-[360px]">
+    <div className="h-[360px]" role="img" aria-label={`${name} pillar scores: ${summary}`}>
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart data={data} outerRadius="72%">
           <PolarGrid stroke="#e2e8e0" />

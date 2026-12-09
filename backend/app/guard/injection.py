@@ -14,6 +14,7 @@ import logging
 import re
 import secrets
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 log = logging.getLogger(__name__)
@@ -91,7 +92,7 @@ def _load_classifier() -> None:
         print(f"[guard] injection classifier unavailable ({type(e).__name__}); rules only")
 
 
-def _classifier():
+def _classifier() -> Callable[..., list] | None:
     """Non-blocking: start loading in the background; sanitiser + rules protect until it's ready."""
     global _clf_state
     if _clf_state == "idle":
@@ -106,10 +107,9 @@ def classifier_status() -> str:
     return _clf_state
 
 
-def scan(raw: str) -> InjectionResult:
-    clean, removed, hidden = sanitise(raw)
+def _rule_hits(clean: str, hidden: list[str]) -> tuple[list[str], list[str]]:
+    """Regex rules over the visible text and, separately, over anything that was hidden."""
     reasons, evidence = [], []
-
     # Hidden content is itself suspicious; also scan what was hidden.
     for snippet in hidden:
         for rx, name in RULES_RE:
@@ -122,23 +122,34 @@ def scan(raw: str) -> InjectionResult:
             reasons.append(name)
             s = max(0, m.start() - 40)
             evidence.append(clean[s : m.end() + 40])
+    return reasons, evidence
 
-    score = min(1.0, 0.5 * len(set(reasons)))
+
+def _classifier_score(chunks: list[str], reasons: list[str], evidence: list[str], score: float) -> float:
+    """Score each chunk with the DeBERTa injection classifier (when loaded); returns the max probability."""
     clf = _classifier()
-    if clf is not None:
-        try:
-            # score the cleaned text and any hidden text separately
-            for chunk in [clean[:2000], *hidden[:3]]:
-                if not chunk:
-                    continue
-                out = clf(chunk)[0]
-                p = out["score"] if out["label"].upper() == "INJECTION" else 1 - out["score"]
-                if p > 0.9:
-                    reasons.append("classifier")
-                    evidence.append(chunk[:200])
-                score = max(score, p)
-        except Exception:
-            log.debug("scan: degraded gracefully", exc_info=True)
+    if clf is None:
+        return score
+    try:
+        for chunk in (c for c in chunks if c):
+            out = clf(chunk)[0]
+            p = out["score"] if out["label"].upper() == "INJECTION" else 1 - out["score"]
+            if p > 0.9:
+                reasons.append("classifier")
+                evidence.append(chunk[:200])
+            score = max(score, p)
+    except Exception:
+        log.debug("classifier scoring failed; rules-only result kept", exc_info=True)
+    return score
+
+
+def scan(raw: str) -> InjectionResult:
+    """Sanitise untrusted text, then flag prompt injection with rules plus the classifier."""
+    clean, removed, hidden = sanitise(raw)
+    reasons, evidence = _rule_hits(clean, hidden)
+    score = min(1.0, 0.5 * len(set(reasons)))
+    # score the cleaned text and any hidden text separately
+    score = _classifier_score([clean[:2000], *hidden[:3]], reasons, evidence, score)
 
     return InjectionResult(
         clean_text=clean,

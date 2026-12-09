@@ -49,8 +49,8 @@ def ask(question: str, run_id: str = "copilot") -> dict:
         }
 
     entities = kg.find_entities(question)
-    G = kg.build()
-    syms = [G.nodes[e]["symbol"] for e in entities if G.nodes[e].get("type") == "Company"]
+    kgraph = kg.build()
+    syms = [kgraph.nodes[e]["symbol"] for e in entities if kgraph.nodes[e].get("type") == "Company"]
     docs: list[Document] = []
     for s in syms[:3]:
         try:
@@ -60,8 +60,8 @@ def ask(question: str, run_id: str = "copilot") -> dict:
     # KG facts as evidence lines
     kg_lines = []
     for e in entities[:3]:
-        for u, v, d in list(G.out_edges(e, data=True))[:12] + list(G.in_edges(e, data=True))[:12]:
-            lu, lv = G.nodes[u].get("label"), G.nodes[v].get("label")
+        for u, v, d in list(kgraph.out_edges(e, data=True))[:12] + list(kgraph.in_edges(e, data=True))[:12]:
+            lu, lv = kgraph.nodes[u].get("label"), kgraph.nodes[v].get("label")
             extra = f" ({d['pct']}%)" if d.get("pct") else f" (β {d['weight']:+.3f})" if d.get("rel") == "SENSITIVE_TO" else ""
             kg_lines.append(
                 {

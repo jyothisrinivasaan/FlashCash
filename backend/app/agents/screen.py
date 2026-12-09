@@ -27,7 +27,7 @@ SCREENS = {
 
 
 def new_listings(n: int = 10) -> dict:
-    def build():
+    def build() -> dict:
         rows = [
             r
             for r in equities()

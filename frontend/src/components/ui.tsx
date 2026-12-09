@@ -11,7 +11,7 @@ export function Card({ children, className = '', glow }: { children: ReactNode; 
   )
 }
 
-export function Eyebrow({ children, color = '#6b7a70' }: { children: ReactNode; color?: string }) {
+export function Eyebrow({ children, color = '#5f7368' }: { children: ReactNode; color?: string }) {
   return <p className="text-[11px] font-semibold tracking-[0.25em] uppercase" style={{ color }}>{children}</p>
 }
 

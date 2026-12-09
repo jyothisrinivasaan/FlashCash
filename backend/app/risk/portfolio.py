@@ -73,7 +73,7 @@ def build_portfolio(forecasts: dict[str, float], profile: dict | None = None, ca
     prices = px[syms].dropna(axis=1)
     syms = list(prices.columns)
 
-    S = risk_models.CovarianceShrinkage(prices).ledoit_wolf()
+    cov = risk_models.CovarianceShrinkage(prices).ledoit_wolf()
     mcaps = {}
     for s in syms:
         try:
@@ -82,14 +82,14 @@ def build_portfolio(forecasts: dict[str, float], profile: dict | None = None, ca
             log.debug("build_portfolio: degraded gracefully", exc_info=True)
             mcaps[s] = 1e11
     delta = market_implied_risk_aversion(px["NIFTY"])
-    prior = market_implied_prior_returns(mcaps, delta, S)
+    prior = market_implied_prior_returns(mcaps, delta, cov)
 
     # Views: annualised excess return implied by the 4-week probability
     views = {s: (forecasts[s] - 0.5) * 0.40 for s in syms}
     conf = [float(np.clip(abs(forecasts[s] - 0.5) * 2 + 0.1, 0.1, 0.9)) for s in syms]
     method = "Black-Litterman + max-Sharpe"
     try:
-        bl = BlackLittermanModel(S, pi=prior, absolute_views=views, omega="idzorek", view_confidences=conf)
+        bl = BlackLittermanModel(cov, pi=prior, absolute_views=views, omega="idzorek", view_confidences=conf)
         mu = bl.bl_returns()
         ef = EfficientFrontier(mu, bl.bl_cov(), weight_bounds=(0, lim["max_position"]))
         sector_upper = dict.fromkeys({SECTOR_OF[s] for s in syms}, lim["max_sector"])

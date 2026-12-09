@@ -31,3 +31,6 @@ references/
 .ruff_cache/
 backend/.env
 docs/samples/*.json.tmp
+.coverage
+coverage.xml
+htmlcov/

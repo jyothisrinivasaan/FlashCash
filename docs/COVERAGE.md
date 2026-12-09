@@ -31,6 +31,6 @@ Any other NSE-listed company can also be researched on demand (resolved through 
 | BHARTIARTL | Bharti Airtel | Telecom | 50.8% | not run | 71 | 69 | 32 | 45 | 69 | 55 | 58 | 43 | 75 | 49 |
 | DLF | DLF | Realty | 50.8% | not run | 42 | 40 | 66 | 28 | 39 | 46 | 70 | 26 | 14 | 60 |
 
-**Full desk analyses in this session: 5 of 20.** Pillar columns are 0-100 scores relative to the universe (see METRICS.md).
+**Full desk analyses in this session: 5 of 20.** Pillar columns are 0-100 scores relative to the universe (see [METRICS.md](METRICS.md)).
 
 **Reading the probability columns:** the walk-forward test found a very small edge (Brier 0.2498 vs 0.2499 for a coin flip), so the calibrated model is deliberately shrunk toward the base rate and sits near 50.8% for every stock. Differences between stocks come from the 10 evidence pillars and the Judge's bounded, reasoned shift, not from the ML number alone.

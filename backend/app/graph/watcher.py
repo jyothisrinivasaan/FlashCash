@@ -64,7 +64,7 @@ def start() -> None:
         return
     _started = True
 
-    def loop():
+    def loop() -> None:
         while True:
             time.sleep(WATCH_SECONDS)
             try:

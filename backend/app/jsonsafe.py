@@ -10,12 +10,11 @@ from __future__ import annotations
 
 import json
 import math
-from typing import Any
 
 from fastapi.responses import JSONResponse
 
 
-def json_safe(value: Any) -> Any:
+def json_safe(value: object) -> object:
     """Recursively replace NaN / +inf / -inf floats with None; leave everything else unchanged."""
     if isinstance(value, float):
         return value if math.isfinite(value) else None
@@ -29,5 +28,5 @@ def json_safe(value: Any) -> Any:
 class SafeJSONResponse(JSONResponse):
     """JSONResponse that always produces standards-compliant JSON."""
 
-    def render(self, content: Any) -> bytes:
+    def render(self, content: object) -> bytes:
         return json.dumps(json_safe(content), ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")

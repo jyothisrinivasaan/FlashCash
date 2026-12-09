@@ -31,16 +31,7 @@ def _norm(code: str) -> str:
     return re.sub(r"\s+", "", str(code)).upper()
 
 
-@lru_cache(maxsize=1)
-def load() -> dict:
-    """Read, validate and cutoff-trim the bundle. Raises DatasetError with a clear message."""
-    if not DATASET_PATH or not Path(DATASET_PATH).exists():
-        raise DatasetError("DATA_MODE=frozen needs FROZEN_DATASET to point at an existing dataset.json")
-    raw = json.loads(Path(DATASET_PATH).read_text(encoding="utf-8-sig"))
-    companies = raw.get("companies") or []
-    if not companies:
-        raise DatasetError("dataset has no 'companies'")
-    cutoff = pd.Timestamp(raw["cutoff"]) if raw.get("cutoff") else None
+def _companies(companies: list) -> dict[str, dict]:
     comp = {}
     for c in companies:
         code = _norm(c["code"] if isinstance(c, dict) else c)
@@ -49,55 +40,68 @@ def load() -> dict:
             "name": (c.get("name") if isinstance(c, dict) else None) or f"Company {code}",
             "sector": (c.get("sector") if isinstance(c, dict) else None) or "Other",
         }
+    return comp
 
-    def frame(rows) -> pd.DataFrame:
-        df = pd.DataFrame(rows)
-        df.columns = [str(c).lower() for c in df.columns]
-        df["date"] = pd.to_datetime(df["date"])
-        if cutoff is not None:
-            df = df[df["date"] <= cutoff]
-        return df.sort_values("date")
 
-    prices: dict[str, pd.DataFrame] = {}
-    praw = raw.get("prices") or {}
+def _frame(rows: list[dict], cutoff: pd.Timestamp | None) -> pd.DataFrame:
+    """Rows -> date-sorted frame with lower-case columns, trimmed to the cutoff (the future stays sealed)."""
+    df = pd.DataFrame(rows)
+    df.columns = [str(c).lower() for c in df.columns]
+    df["date"] = pd.to_datetime(df["date"])
+    if cutoff is not None:
+        df = df[df["date"] <= cutoff]
+    return df.sort_values("date")
+
+
+def _ohlcv(g: pd.DataFrame) -> pd.DataFrame:
+    """Fill missing open/high/low from close and missing volume with 0, then title-case like yfinance."""
+    g = g.set_index("date")
+    for col in ("open", "high", "low"):
+        if col not in g:
+            g[col] = g["close"]
+    if "volume" not in g:
+        g["volume"] = 0.0
+    return g[["open", "high", "low", "close", "volume"]].astype(float).rename(columns=str.title)
+
+
+def _prices(praw: list | dict, comp: dict, cutoff: pd.Timestamp | None) -> dict[str, pd.DataFrame]:
     if isinstance(praw, list):  # flat rows with a 'code' column
-        allp = frame(praw)
+        allp = _frame(praw, cutoff)
         allp["code"] = allp["code"].map(_norm)
         groups = dict(allp.groupby("code"))
     else:
-        groups = {_norm(k): frame(v) for k, v in praw.items()}
-    for code, g in groups.items():
-        if code not in comp:
-            continue
-        g = g.set_index("date")
-        for col in ("open", "high", "low"):
-            if col not in g:
-                g[col] = g["close"]
-        if "volume" not in g:
-            g["volume"] = 0.0
-        prices[code] = g[["open", "high", "low", "close", "volume"]].astype(float).rename(columns=str.title)
-    if not prices:
-        raise DatasetError("dataset has no usable price series")
+        groups = {_norm(k): _frame(v, cutoff) for k, v in praw.items()}
+    return {code: _ohlcv(g) for code, g in groups.items() if code in comp}
 
-    if raw.get("benchmark"):
-        b = frame(raw["benchmark"]).set_index("date")
+
+def _benchmark(rows: list[dict] | None, prices: dict[str, pd.DataFrame], cutoff: pd.Timestamp | None) -> pd.DataFrame:
+    if rows:
+        b = _frame(rows, cutoff).set_index("date")
         bench = pd.DataFrame({c.title(): b[c] if c in b else b["close"] for c in ("open", "high", "low", "close", "volume")})
         bench["Volume"] = b.get("volume", 0.0)
-    else:  # no index supplied: equal-weight index of all companies
-        closes = pd.DataFrame({k: v["Close"] for k, v in prices.items()}).sort_index().ffill()
-        idx = (closes.pct_change().mean(axis=1).fillna(0) + 1).cumprod() * 100
-        bench = pd.DataFrame({"Open": idx, "High": idx, "Low": idx, "Close": idx, "Volume": 0.0})
+        return bench
+    # no index supplied: equal-weight index of all companies
+    closes = pd.DataFrame({k: v["Close"] for k, v in prices.items()}).sort_index().ffill()
+    idx = (closes.pct_change().mean(axis=1).fillna(0) + 1).cumprod() * 100
+    return pd.DataFrame({"Open": idx, "High": idx, "Low": idx, "Close": idx, "Volume": 0.0})
 
+
+def _doc_tier(d: dict, typ: str, src: str) -> int:
+    """Filings are official, social posts unverified; otherwise judge by URL/source, or trust a declared tier."""
+    tier = TIER_OFFICIAL if typ in OFFICIAL_TYPES else TIER_UNVERIFIED if typ in SOCIAL_TYPES else tier_for(d.get("url", ""), src)
+    if typ not in OFFICIAL_TYPES | SOCIAL_TYPES and tier == TIER_UNVERIFIED and d.get("tier") in (1, 2, 3):
+        tier = int(d["tier"])
+    return tier
+
+
+def _documents(items: list[dict], cutoff: pd.Timestamp | None) -> list[Document]:
     docs: list[Document] = []
-    for d in (raw.get("documents") or []) + (raw.get("macro_events") or []):
+    for d in items:
         when = pd.Timestamp(d.get("date")) if d.get("date") else None
         if cutoff is not None and when is not None and when > cutoff:
             continue  # sealed future: never visible
         typ = str(d.get("type", "news")).lower()
         src = d.get("source", "dataset")
-        tier = TIER_OFFICIAL if typ in OFFICIAL_TYPES else TIER_UNVERIFIED if typ in SOCIAL_TYPES else tier_for(d.get("url", ""), src)
-        if typ not in OFFICIAL_TYPES | SOCIAL_TYPES and tier == TIER_UNVERIFIED and d.get("tier") in (1, 2, 3):
-            tier = int(d["tier"])
         codes = [_norm(c) for c in (d.get("codes") or ([d["code"]] if d.get("code") else []))]
         docs.append(
             Document(
@@ -108,18 +112,34 @@ def load() -> dict:
                 source=src,
                 url=d.get("url", ""),
                 published=str(d.get("date", "")),
-                tier=tier,
+                tier=_doc_tier(d, typ, src),
                 tickers=codes,
             )
         )
+    return docs
+
+
+@lru_cache(maxsize=1)
+def load() -> dict:
+    """Read, validate and cutoff-trim the bundle. Raises DatasetError with a clear message."""
+    if not DATASET_PATH or not Path(DATASET_PATH).exists():
+        raise DatasetError("DATA_MODE=frozen needs FROZEN_DATASET to point at an existing dataset.json")
+    raw = json.loads(Path(DATASET_PATH).read_text(encoding="utf-8-sig"))
+    if not raw.get("companies"):
+        raise DatasetError("dataset has no 'companies'")
+    cutoff = pd.Timestamp(raw["cutoff"]) if raw.get("cutoff") else None
+    comp = _companies(raw["companies"])
+    prices = _prices(raw.get("prices") or {}, comp, cutoff)
+    if not prices:
+        raise DatasetError("dataset has no usable price series")
     return {
         "name": raw.get("name", "dataset"),
         "origin": raw.get("origin", "UNSPECIFIED"),
         "cutoff": str(cutoff.date()) if cutoff is not None else None,
         "companies": comp,
         "prices": prices,
-        "benchmark": bench,
-        "documents": docs,
+        "benchmark": _benchmark(raw.get("benchmark"), prices, cutoff),
+        "documents": _documents((raw.get("documents") or []) + (raw.get("macro_events") or []), cutoff),
     }
 
 

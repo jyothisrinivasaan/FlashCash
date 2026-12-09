@@ -36,7 +36,7 @@ def _repo_rate() -> dict:
 
 
 def macro_dashboard() -> dict:
-    def build():
+    def build() -> dict:
         tiles = []
         for code, label, why, research, bands, high_is_bad in TILES:
             try:

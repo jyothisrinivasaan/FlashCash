@@ -103,7 +103,7 @@ STOP = {
 
 
 def equities() -> list[dict]:
-    def fetch():
+    def fetch() -> list[dict]:
         r = requests.get(EQUITY_LIST_URL, headers={"User-Agent": USER_AGENT}, timeout=30)
         r.raise_for_status()
         rows = list(csv.DictReader(io.StringIO(r.text)))

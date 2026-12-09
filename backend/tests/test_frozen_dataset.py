@@ -19,7 +19,7 @@ def _load(tmp_path):
     return importlib.import_module("app.data.frozen")
 
 
-def test_cutoff_blocks_the_sealed_future_and_codes_are_normalised(tmp_path):
+def test_cutoff_blocks_the_sealed_future_and_codes_are_normalised(tmp_path) -> None:
     fz = _load(tmp_path)
     ds = fz.load()
     assert ds["origin"] == "SYNTHETIC_TEST_FIXTURE"
@@ -28,7 +28,7 @@ def test_cutoff_blocks_the_sealed_future_and_codes_are_normalised(tmp_path):
     assert "COMPANYA01" in ds["companies"]
 
 
-def test_universe_is_replaced_and_prices_come_only_from_the_bundle(tmp_path):
+def test_universe_is_replaced_and_prices_come_only_from_the_bundle(tmp_path) -> None:
     fz = _load(tmp_path)
     fz.activate()
     from app.data import prices, universe
@@ -38,7 +38,7 @@ def test_universe_is_replaced_and_prices_come_only_from_the_bundle(tmp_path):
     assert len(prices.benchmark_history()) > 100
 
 
-def test_documents_tiers_and_market_wide_visibility(tmp_path):
+def test_documents_tiers_and_market_wide_visibility(tmp_path) -> None:
     fz = _load(tmp_path)
     docs = {d.doc_id: d for d in fz.documents("COMPANYA01")}
     assert docs["fil-A01"].tier == 1  # filings are official

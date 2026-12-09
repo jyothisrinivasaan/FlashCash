@@ -69,7 +69,7 @@ export default function Judge() {
     <div className="mx-auto max-w-7xl px-5 py-8">
       <div className="flex flex-wrap items-center gap-4 mb-6">
         <div>
-          <Eyebrow color="#16a34a">Judge Mode · control room</Eyebrow>
+          <Eyebrow color="#15803d">Judge Mode · control room</Eyebrow>
           <h1 className="text-3xl md:text-4xl font-extrabold">Test the desk live</h1>
         </div>
         <div className="ml-auto flex gap-2 items-center">
@@ -119,7 +119,7 @@ export default function Judge() {
 
       {results.length > 0 && (
         <Card className="mb-6" glow="#d97706">
-          <Eyebrow color="#16a34a">Before → after</Eyebrow>
+          <Eyebrow color="#15803d">Before → after</Eyebrow>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
             {results.filter(Boolean).map((r) => {
               const before = r.previous?.final_prob
@@ -145,7 +145,7 @@ export default function Judge() {
 
       <div className="grid lg:grid-cols-3 gap-5 mb-6">
         <Card>
-          <Eyebrow color="#2dd4bf">Rate-hike propagation (Knowledge Graph · personalized PageRank)</Eyebrow>
+          <Eyebrow color="#0f766e">Rate-hike propagation (Knowledge Graph · personalized PageRank)</Eyebrow>
           <div className="flex flex-col gap-1.5 mt-3">
             {(impact.data?.impacted ?? []).slice(0, 10).map((x: any) => (
               <div key={x.id} className="flex items-center gap-2 text-xs">
@@ -158,7 +158,7 @@ export default function Judge() {
           <p className="text-[10px] text-slate-500 mt-2">Bar = graph reach from the "RBI repo rate" node; number = avg 5-day move vs NIFTY after the 6 real 2022–23 hikes.</p>
         </Card>
         <Card>
-          <Eyebrow color="#22c55e"><Gauge size={12} className="inline" /> Model card · honest forecast quality</Eyebrow>
+          <Eyebrow color="#15803d"><Gauge size={12} className="inline" /> Model card · honest forecast quality</Eyebrow>
           {model.data && (() => {
             const m = model.data.metrics
             const rel = (m.reliability || []).filter((r: any) => r.predicted != null)
@@ -181,7 +181,7 @@ export default function Judge() {
           })()}
         </Card>
         <Card>
-          <Eyebrow color="#16a34a"><CircleDollarSign size={12} className="inline" /> LLM cost (OpenRouter)</Eyebrow>
+          <Eyebrow color="#15803d"><CircleDollarSign size={12} className="inline" /> LLM cost (OpenRouter)</Eyebrow>
           <p className="text-4xl font-extrabold mt-3">${(cost.data?.total_cost_usd ?? 0).toFixed(4)}</p>
           <p className="text-xs text-slate-400">{(cost.data?.total_tokens ?? 0).toLocaleString()} tokens total · cached answers cost $0</p>
           <div className="mt-3 flex flex-col gap-1 max-h-40 overflow-auto">
@@ -194,7 +194,7 @@ export default function Judge() {
 
       {/* economy weather */}
       <Card>
-        <Eyebrow color="#2dd4bf">Economy weather map</Eyebrow>
+        <Eyebrow color="#0f766e">Economy weather map</Eyebrow>
         <div className="grid md:grid-cols-3 lg:grid-cols-6 gap-3 mt-3">
           <div className="rounded-xl border border-line p-3">
             <p className="text-[11px] text-slate-400">RBI repo rate</p>

@@ -1,6 +1,6 @@
 # Build Plan: AI Research Desk (LangGraph + Agents + ML)
 
-See [HANDBOOK_NOTES.md](HANDBOOK_NOTES.md) for the rules and scoring.
+See [PROBLEM_STATEMENT.md](PROBLEM_STATEMENT.md) for the rules and scoring.
 
 ## Core idea
 

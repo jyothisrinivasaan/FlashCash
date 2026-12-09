@@ -8,11 +8,13 @@ import logging
 import threading
 import time
 import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
+from starlette.responses import Response
 
 from .config import CORS_ORIGINS, DISCLOSURE, FROZEN
 from .data.prices import benchmark_history, history
@@ -39,7 +41,7 @@ SECURITY_HEADERS = {
 
 
 @app.middleware("http")
-async def disclosure_and_security_headers(request, call_next):
+async def disclosure_and_security_headers(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
     resp = await call_next(request)
     resp.headers["X-Disclosure"] = "Education, not investment advice. Paper trades only."
     for k, v in SECURITY_HEADERS.items():
@@ -49,7 +51,7 @@ async def disclosure_and_security_headers(request, call_next):
 
 # ------------------------------------------------------------------ meta
 @app.get("/api/health")
-def health():
+def health() -> dict:
     from .guard.injection import classifier_status
     from .llm import model_names, provider
 
@@ -66,7 +68,7 @@ def health():
 
 
 @app.get("/api/universe")
-def universe():
+def universe() -> dict:
     return {"stocks": [s.to_dict() for s in UNIVERSE], "sectors": SECTORS}
 
 
@@ -76,7 +78,7 @@ def _start(symbol: str, lang: str) -> str:
     run_id = uuid.uuid4().hex[:12]
     runtime.start_run(run_id, symbol.upper())
 
-    def work():
+    def work() -> None:
         try:
             run_analysis(symbol, lang, run_id)
         except Exception as e:  # already emitted as an error event
@@ -88,7 +90,7 @@ def _start(symbol: str, lang: str) -> str:
 
 
 @app.post("/api/analyze/{symbol}")
-def analyze(symbol: str, lang: str = "en"):
+def analyze(symbol: str, lang: str = "en") -> dict:
     try:
         return {"run_id": _start(symbol, lang)}
     except KeyError as e:
@@ -96,7 +98,7 @@ def analyze(symbol: str, lang: str = "en"):
 
 
 @app.get("/api/runs/{run_id}")
-def get_run(run_id: str):
+def get_run(run_id: str) -> dict:
     r = runtime.RUNS.get(run_id)
     if not r:
         raise HTTPException(404, "unknown run")
@@ -104,11 +106,11 @@ def get_run(run_id: str):
 
 
 @app.get("/api/runs/{run_id}/stream")
-async def stream_run(run_id: str):
+async def stream_run(run_id: str) -> EventSourceResponse:
     if run_id not in runtime.RUNS:
         raise HTTPException(404, "unknown run")
 
-    async def gen():
+    async def gen() -> AsyncIterator[dict]:
         sent = 0
         while True:
             r = runtime.RUNS[run_id]
@@ -125,7 +127,7 @@ async def stream_run(run_id: str):
 
 
 @app.get("/api/latest/{symbol}")
-def latest(symbol: str):
+def latest(symbol: str) -> dict:
     h = runtime.HISTORY.get(symbol.upper())
     if not h:
         raise HTTPException(404, "no analysis yet")
@@ -145,7 +147,7 @@ class FeedItem(BaseModel):
 
 
 @app.post("/api/feed")
-def add_feed(item: FeedItem):
+def add_feed(item: FeedItem) -> dict:
     d = runtime.add_feed_item(item.title, item.text, item.source, item.url, item.tickers, item.provenance)
     targets = item.tickers or list(runtime.HISTORY) or []
     runs = {t: _start(t, item.lang) for t in targets} if item.rerun else {}
@@ -153,13 +155,13 @@ def add_feed(item: FeedItem):
 
 
 @app.get("/api/feed")
-def list_feed():
+def list_feed() -> dict:
     return {"items": [{**dict(d.to_dict().items())} for d in runtime.FEED]}
 
 
 # ------------------------------------------------------------------ forecasts
 @app.get("/api/forecast/all")
-def forecast_all():
+def forecast_all() -> dict:
     panel = runtime.latest_panel()
     out = []
     for s in UNIVERSE:
@@ -182,7 +184,7 @@ def forecast_all():
 
 
 @app.get("/api/forecast/metrics")
-def forecast_metrics():
+def forecast_metrics() -> dict:
     b = forecaster.load()
     return {"metrics": b["metrics"], "trained_until": b["trained_until"], "features": b["features"]}
 
@@ -194,7 +196,7 @@ class PortfolioReq(BaseModel):
 
 
 @app.post("/api/portfolio")
-def portfolio(req: PortfolioReq):
+def portfolio(req: PortfolioReq) -> dict:
     from .risk.portfolio import build_portfolio
 
     panel = runtime.latest_panel()
@@ -216,7 +218,7 @@ def portfolio(req: PortfolioReq):
 
 # ------------------------------------------------------------------ experience data
 @app.get("/api/timemachine")
-def time_machine(start: str = "2015-01-01", amount: float = 10000, fd_rate: float = 0.065):
+def time_machine(start: str = "2015-01-01", amount: float = 10000, fd_rate: float = 0.065) -> dict:
     """Grow `amount` from `start` in NIFTY 50 vs Gold (GOLDBEES ETF) vs a fixed deposit."""
     nifty = benchmark_history("max")["Close"].loc[start:]
     try:
@@ -253,7 +255,7 @@ def time_machine(start: str = "2015-01-01", amount: float = 10000, fd_rate: floa
 
 
 @app.get("/api/crash-sim")
-def crash_sim(amount: float = 100000):
+def crash_sim(amount: float = 100000) -> dict:
     """NIFTY path through the 2020 COVID crash and recovery, for the 'Know yourself' station."""
     n = benchmark_history("max")["Close"].loc["2020-01-15":"2021-03-31"]
     series = [{"date": str(d.date()), "value": round(amount * float(v / n.iloc[0]), 0)} for d, v in n.items()]
@@ -267,13 +269,13 @@ def crash_sim(amount: float = 100000):
 
 
 @app.get("/api/cost")
-def cost(run_id: str | None = None):
+def cost(run_id: str | None = None) -> dict:
     return cost_summary(run_id)
 
 
 # ------------------------------------------------------------------ evidence catalog
 @app.get("/api/metrics/{symbol}")
-def metrics(symbol: str):
+def metrics(symbol: str) -> dict:
     from .data.universe import ensure
     from .metrics.engine import compute_cached, score_against_universe, universe_scores
 
@@ -292,7 +294,7 @@ def metrics(symbol: str):
 
 
 @app.get("/api/scores")
-def scores():
+def scores() -> dict:
     from .metrics.engine import universe_scores
 
     us = universe_scores()
@@ -314,14 +316,14 @@ def scores():
 
 
 @app.get("/api/macro")
-def macro():
+def macro() -> dict:
     from .metrics.macro import macro_dashboard
 
     return macro_dashboard()
 
 
 @app.get("/api/smart-money/{symbol}")
-def smart_money(symbol: str):
+def smart_money(symbol: str) -> dict:
     from .data import nse_extra as nse
 
     sym = get_stock(symbol).symbol
@@ -344,14 +346,14 @@ def smart_money(symbol: str):
 
 # ------------------------------------------------------------------ knowledge graph
 @app.get("/api/kg")
-def kg_all():
+def kg_all() -> dict:
     from .kg import graph as kg
 
     return {"stats": kg.stats(), "graph": kg.to_json()}
 
 
 @app.get("/api/kg/ego/{node:path}")
-def kg_ego(node: str, hops: int = 1):
+def kg_ego(node: str, hops: int = 1) -> dict:
     from .kg import graph as kg
 
     try:
@@ -361,14 +363,14 @@ def kg_ego(node: str, hops: int = 1):
 
 
 @app.get("/api/kg/path")
-def kg_path(src: str, dst: str):
+def kg_path(src: str, dst: str) -> dict:
     from .kg import graph as kg
 
     return kg.path(src, dst)
 
 
 @app.get("/api/kg/impact")
-def kg_impact(node: str = "macro:repo"):
+def kg_impact(node: str = "macro:repo") -> dict:
     from .kg import graph as kg
 
     try:
@@ -382,14 +384,14 @@ class AskReq(BaseModel):
 
 
 @app.post("/api/ask")
-def ask(req: AskReq):
+def ask(req: AskReq) -> dict:
     from .agents.copilot import ask as copilot
 
     return copilot(req.question)
 
 
 @app.get("/api/memo/{run_id}")
-def memo(run_id: str):
+def memo(run_id: str) -> dict:
     from .agents.memo import build_memo
 
     try:
@@ -399,7 +401,7 @@ def memo(run_id: str):
 
 
 @app.get("/api/company/{symbol}")
-def company(symbol: str):
+def company(symbol: str) -> dict:
     from .data.universe import ensure
     from .metrics.company import company_story
 
@@ -411,7 +413,7 @@ def company(symbol: str):
 
 
 @app.get("/api/road/{symbol}")
-def road(symbol: str):
+def road(symbol: str) -> dict:
     from .metrics.road import road_ahead
 
     try:
@@ -431,21 +433,21 @@ class ChatReq(BaseModel):
 
 
 @app.post("/api/chat")
-def chat(req: ChatReq):
+def chat(req: ChatReq) -> dict:
     from .agents.chat import route
 
     return route(req.message, req.lang, req.provenance, req.mode)
 
 
 @app.get("/api/updates")
-def updates(since: float = 0):
+def updates(since: float = 0) -> dict:
     from .graph import watcher
 
     return {"updates": [u for u in watcher.UPDATES if u["ts"] > since], "now": time.time()}
 
 
 @app.post("/api/updates/check")
-def updates_check():
+def updates_check() -> dict:
     """Run the autonomous watcher now (it also runs by itself every 10 minutes)."""
     from .graph import watcher
 
@@ -454,7 +456,7 @@ def updates_check():
 
 # ------------------------------------------------------------------ warm-up
 @app.on_event("startup")
-def warmup():
+def warmup() -> None:
     runtime.load_history()
     if FROZEN:  # frozen dataset: no live watcher, no live metric / graph builds
         return
@@ -462,7 +464,7 @@ def warmup():
 
     watcher.start()
 
-    def work():
+    def work() -> None:
         try:
             from .metrics.engine import universe_scores
 
@@ -495,7 +497,7 @@ def _serve_frontend() -> None:
         app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)
-    def spa(path: str):
+    def spa(path: str) -> FileResponse:
         if path.startswith("api/"):
             raise HTTPException(404, "not found")
         f = (dist / path).resolve()

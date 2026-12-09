@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Callable
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 
@@ -94,7 +95,7 @@ _pipe = None
 _failed = False
 
 
-def _finbert():
+def _finbert() -> Callable[..., list] | None:
     global _pipe, _failed
     if _pipe is None and not _failed:
         try:

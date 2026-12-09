@@ -26,14 +26,14 @@ export default function TimeMachine() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10">
-      <StationHeader n="0–1" title="Why invest? · The Time Machine" color="#16a34a"
+      <StationHeader n="0–1" title="Why invest? · The Time Machine" color="#15803d"
         subtitle="Go back in time with real money. Watch what cash, a fixed deposit, gold and the NIFTY 50 did with it." />
 
       {/* Station 0: inflation */}
       <Card className="mb-6" glow="#16a34a">
         <div className="grid md:grid-cols-[1fr_1.2fr] gap-6 items-center">
           <div>
-            <Eyebrow color="#16a34a">Station 0 · money that sits still</Eyebrow>
+            <Eyebrow color="#15803d">Station 0 · money that sits still</Eyebrow>
             <h2 className="text-2xl font-bold mt-2">Your {inr(amount)} under the mattress</h2>
             <p className="text-slate-400 mt-2 text-sm">Prices rise every year (about 5–6% in India). Cash that doesn't grow buys less and less.</p>
           </div>
@@ -57,7 +57,7 @@ export default function TimeMachine() {
       <Card>
         <div className="flex flex-wrap items-end gap-4 mb-4">
           <div>
-            <Eyebrow color="#16a34a">Station 1 · the race</Eyebrow>
+            <Eyebrow color="#15803d">Station 1 · the race</Eyebrow>
             <p className="text-sm text-slate-400 mt-1">Pick a starting point and an amount.</p>
           </div>
           <div className="flex flex-wrap gap-2 ml-auto">

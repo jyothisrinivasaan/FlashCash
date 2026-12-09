@@ -32,7 +32,7 @@ UNLISTED_RISKS = (
 )
 
 
-def _emit(run_id: str, node: str, msg: str, **extra) -> None:
+def _emit(run_id: str, node: str, msg: str, **extra: object) -> None:
     runtime.emit(run_id, {"node": node, "msg": msg, "ts": time.time(), **extra})
 
 
@@ -46,6 +46,105 @@ def run_unlisted(name: str, run_id: str) -> dict:
         _emit(run_id, "error", f"{type(e).__name__}: {e}")
         runtime.finish_run(run_id, None)
         raise
+
+
+def _news_fallback(name: str) -> list[Document]:
+    """Retry without exact-phrase quotes and with a one-year window."""
+    from ..data.news import _clean, _parse, cached, quote_plus, tier_for
+
+    news: list[Document] = []
+    url = "https://news.google.com/rss/search?q=" + quote_plus(f"{name} company when:365d") + "&hl=en-IN&gl=IN&ceid=IN:en"
+    for e in cached("news", url, 1800, lambda: _parse(url))[:30]:
+        outlet = (e.get("source") or {}).get("title", "") if isinstance(e.get("source"), dict) else ""
+        t = _clean(e.get("title", ""))
+        news.append(
+            Document(
+                doc_id=make_doc_id("news", e.get("link", ""), t),
+                kind="news",
+                title=t,
+                text=t,
+                source=outlet or "Google News",
+                url=e.get("link", ""),
+                published=e.get("published", ""),
+                tier=tier_for("", outlet),
+            )
+        )
+    return news
+
+
+def _guard_news(news: list[Document], docs: list[Document]) -> tuple[list[dict], list[dict]]:
+    """Block injected items, then quarantine unverified material claims."""
+    blocked, quarantined = [], []
+    for d in news:
+        res = scan(d.text)
+        d.text = res.clean_text
+        if res.flagged:
+            d.status, d.flags = "blocked", res.reasons
+            blocked.append({"doc_id": d.doc_id, "title": d.title, "reasons": res.reasons})
+    for d in news:
+        if d.status == "blocked":
+            continue
+        v = verify(d, docs)
+        d.status, d.flags = v.status, v.reasons
+        if v.status == "quarantined":
+            quarantined.append({"doc_id": d.doc_id, "title": d.title, "source": d.source, "reasons": v.reasons})
+    return blocked, quarantined
+
+
+def _judge(name: str, ctx: str, debate: list[DebateTurn], run_id: str, proof_text: str) -> UnlistedVerdict:
+    """Risk verdict from the LLM judge, or a conservative rule-based verdict when no model is available."""
+    tr = "\n".join(f"{t.position.upper()} (strength {t.strength}): {t.argument}" for t in debate)
+    verdict = None
+    if llm_available():
+        verdict = call_structured(
+            UnlistedVerdict,
+            SYSTEM_BASE + "\nYou are the JUDGE. Rate the risk for a first-time "
+            "investor and the quality of the evidence. Do not give buy/sell advice.",
+            f"{ctx}\n\nDebate:\n{tr}",
+            agent="judge_unlisted",
+            run_id=run_id,
+            tier="strong",
+            max_tokens=900,
+        )
+    if verdict is None:
+        verdict = UnlistedVerdict(
+            headline=f"{name} is not listed on the NSE, so its shares can't be bought on the exchange.",
+            thesis=f"{proof_text} {UNLISTED_RISKS}",
+            risk_level="very_high",
+            evidence_quality="thin",
+            winning_side="bear",
+            can_retail_buy_on_exchange=False,
+            key_claims=[],
+        )
+    return verdict
+
+
+def _verify_citations(debate: list[DebateTurn], verdict: UnlistedVerdict, store: EvidenceStore) -> tuple[list[dict], list[dict]]:
+    """Keep only claims whose quote is found in the cited passage; report the rest as caught."""
+    citations, caught, seen = [], [], set()
+    for c in [c for t in debate for c in t.claims] + list(verdict.key_claims):
+        k = (c.doc_id, c.quote[:40])
+        if k in seen:
+            continue
+        seen.add(k)
+        r = store.verify_claim(c.text, c.doc_id, c.quote)
+        if r["ok"]:
+            p = store.get(r["pid"])
+            citations.append(
+                {
+                    **c.model_dump(),
+                    "doc_id": p.pid,
+                    "source": p.source,
+                    "tier": p.tier,
+                    "url": p.url,
+                    "title": p.title,
+                    "published": p.published,
+                    "passage": p.text,
+                }
+            )
+        else:
+            caught.append({**c.model_dump(), "reason": r["reason"]})
+    return citations, caught
 
 
 def _run(name: str, run_id: str) -> dict:
@@ -82,24 +181,7 @@ def _run(name: str, run_id: str) -> dict:
     try:
         news = search_news(name, limit=30)
         if not news:  # retry without exact-phrase quotes and with a longer window
-            from ..data.news import _clean, _parse, cached, quote_plus, tier_for
-
-            url = "https://news.google.com/rss/search?q=" + quote_plus(f"{name} company when:365d") + "&hl=en-IN&gl=IN&ceid=IN:en"
-            for e in cached("news", url, 1800, lambda: _parse(url))[:30]:
-                outlet = (e.get("source") or {}).get("title", "") if isinstance(e.get("source"), dict) else ""
-                t = _clean(e.get("title", ""))
-                news.append(
-                    Document(
-                        doc_id=make_doc_id("news", e.get("link", ""), t),
-                        kind="news",
-                        title=t,
-                        text=t,
-                        source=outlet or "Google News",
-                        url=e.get("link", ""),
-                        published=e.get("published", ""),
-                        tier=tier_for("", outlet),
-                    )
-                )
+            news = _news_fallback(name)
     except Exception as e:
         log.debug("_run: degraded gracefully", exc_info=True)
         _emit(run_id, "ingest", f"News search unavailable ({type(e).__name__})", level="warn")
@@ -116,20 +198,7 @@ def _run(name: str, run_id: str) -> dict:
     # ---- 3. guard
     _emit(run_id, "guard", "Scanning for injection, verifying sources, checking hype", agent="Fact-Checker")
     docs = [proof, *news]
-    blocked, quarantined = [], []
-    for d in news:
-        res = scan(d.text)
-        d.text = res.clean_text
-        if res.flagged:
-            d.status, d.flags = "blocked", res.reasons
-            blocked.append({"doc_id": d.doc_id, "title": d.title, "reasons": res.reasons})
-    for d in news:
-        if d.status == "blocked":
-            continue
-        v = verify(d, docs)
-        d.status, d.flags = v.status, v.reasons
-        if v.status == "quarantined":
-            quarantined.append({"doc_id": d.doc_id, "title": d.title, "source": d.source, "reasons": v.reasons})
+    blocked, quarantined = _guard_news(news, docs)
     accepted = [d for d in docs if d.status == "accepted"]
     _emit(
         run_id,
@@ -193,7 +262,7 @@ def _run(name: str, run_id: str) -> dict:
         "skeptic": "the SKEPTIC: attack weak or unverified evidence on both sides",
     }
 
-    def turn(pos: str):
+    def turn(pos: str) -> DebateTurn:
         _emit(run_id, "debate", f"Round 1: {pos} argues", agent=pos.capitalize())
         t = None
         if llm_available():
@@ -227,29 +296,7 @@ def _run(name: str, run_id: str) -> dict:
 
     # ---- 6. judge
     _emit(run_id, "judge", "Judge weighing the evidence", agent="Judge")
-    tr = "\n".join(f"{t.position.upper()} (strength {t.strength}): {t.argument}" for t in debate)
-    verdict = None
-    if llm_available():
-        verdict = call_structured(
-            UnlistedVerdict,
-            SYSTEM_BASE + "\nYou are the JUDGE. Rate the risk for a first-time "
-            "investor and the quality of the evidence. Do not give buy/sell advice.",
-            f"{ctx}\n\nDebate:\n{tr}",
-            agent="judge_unlisted",
-            run_id=run_id,
-            tier="strong",
-            max_tokens=900,
-        )
-    if verdict is None:
-        verdict = UnlistedVerdict(
-            headline=f"{name} is not listed on the NSE, so its shares can't be bought on the exchange.",
-            thesis=f"{proof_text} {UNLISTED_RISKS}",
-            risk_level="very_high",
-            evidence_quality="thin",
-            winning_side="bear",
-            can_retail_buy_on_exchange=False,
-            key_claims=[],
-        )
+    verdict = _judge(name, ctx, debate, run_id, proof_text)
     _emit(
         run_id,
         "judge",
@@ -261,29 +308,7 @@ def _run(name: str, run_id: str) -> dict:
 
     # ---- 7. verify citations
     _emit(run_id, "verify", "Checking every claim against its source", agent="Citation Verifier")
-    citations, caught, seen = [], [], set()
-    for c in [c for t in debate for c in t.claims] + list(verdict.key_claims):
-        k = (c.doc_id, c.quote[:40])
-        if k in seen:
-            continue
-        seen.add(k)
-        r = store.verify_claim(c.text, c.doc_id, c.quote)
-        if r["ok"]:
-            p = store.get(r["pid"])
-            citations.append(
-                {
-                    **c.model_dump(),
-                    "doc_id": p.pid,
-                    "source": p.source,
-                    "tier": p.tier,
-                    "url": p.url,
-                    "title": p.title,
-                    "published": p.published,
-                    "passage": p.text,
-                }
-            )
-        else:
-            caught.append({**c.model_dump(), "reason": r["reason"]})
+    citations, caught = _verify_citations(debate, verdict, store)
     _emit(
         run_id,
         "verify",

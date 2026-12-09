@@ -30,7 +30,8 @@ export default function Compass({ prob, strength, pillars, size = 200, label }: 
   const conf = y > 0.2 ? 'strong evidence' : y < -0.2 ? 'thin evidence' : 'moderate evidence'
   return (
     <div className="flex flex-col items-center">
-      <svg viewBox="0 0 200 200" width={size} height={size}>
+      <svg viewBox="0 0 200 200" width={size} height={size} role="img"
+        aria-label={`Evidence compass: ${dir}, ${conf}, ${Math.round(prob * 100)}% probability of beating the index`}>
         <defs><radialGradient id="cbg"><stop offset="0%" stopColor="#1e293b" /><stop offset="100%" stopColor="#ffffff" /></radialGradient></defs>
         <circle cx="100" cy="100" r="96" fill="url(#cbg)" stroke="#e2e8e0" />
         {entries.map(([k, v], i) => (

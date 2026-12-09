@@ -1,4 +1,4 @@
-"""Metric engine: computes the Evidence Catalog (METRICS.md) for a stock.
+"""Metric engine: computes the Evidence Catalog (docs/METRICS.md) for a stock.
 
 Every number is computed by code from a named source. Each metric carries:
 id, pillar, name, value, display, better (higher/lower/None), why (plain words),
@@ -12,6 +12,7 @@ import logging
 import math
 import re
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 
 import numpy as np
@@ -22,7 +23,7 @@ from ..data import nse_extra as nse
 from ..data.cache import cached
 from ..data.documents import TIER_MAJOR, TIER_OFFICIAL, Document, make_doc_id
 from ..data.prices import benchmark_history, stock_history
-from ..data.universe import UNIVERSE, get_stock
+from ..data.universe import UNIVERSE, Stock, get_stock
 
 log = logging.getLogger(__name__)
 
@@ -91,25 +92,25 @@ class Metric:
 
 
 # ------------------------------------------------------------------ helpers
-def _pct(x, d=1):
+def _pct(x: float | None, d: int = 1) -> str:
     return "—" if x is None or (isinstance(x, float) and math.isnan(x)) else f"{x * 100:.{d}f}%"
 
 
-def _num(x, d=2):
+def _num(x: float | None, d: int = 2) -> str:
     return "—" if x is None or (isinstance(x, float) and math.isnan(x)) else f"{x:,.{d}f}"
 
 
-def _cr(x):
+def _cr(x: float | None) -> str:
     if x is None or (isinstance(x, float) and math.isnan(x)):
         return "—"
     return f"₹{x / 1e7:,.0f} Cr"
 
 
-def _ok(x) -> bool:
+def _ok(x: object) -> bool:
     return x is not None and not (isinstance(x, float) and (math.isnan(x) or math.isinf(x)))
 
 
-def _row(df: pd.DataFrame | None, *names) -> pd.Series | None:
+def _row(df: pd.DataFrame | None, *names: str) -> pd.Series | None:
     if df is None or df.empty:
         return None
     for n in names:
@@ -132,7 +133,7 @@ def _cagr(s: pd.Series | None) -> tuple[float | None, str]:
     return float((s.iloc[-1] / s.iloc[0]) ** (1 / years) - 1), f"FY{s.index[0].year}–FY{s.index[-1].year}"
 
 
-def _last(s: pd.Series | None, k: int = -1):
+def _last(s: pd.Series | None, k: int = -1) -> float | None:
     if s is None:
         return None
     s = s.dropna()
@@ -148,7 +149,7 @@ def _series(s: pd.Series | None, scale: float = 1.0) -> list[dict]:
 def _yf_bundle(symbol: str) -> dict:
     """Statements + info + analyst data from yfinance, cached 1 day."""
 
-    def fetch():
+    def fetch() -> dict:
         t = yf.Ticker(get_stock(symbol).yf)
         out = {}
         for k in ("financials", "balance_sheet", "cashflow", "quarterly_financials"):
@@ -181,22 +182,18 @@ YF_URL = "https://finance.yahoo.com/quote/{}/financials"
 
 
 # ------------------------------------------------------------------ the engine
-def compute(symbol: str) -> dict:
-    stock = get_stock(symbol)
-    sym = stock.symbol
-    fin_sector = stock.sector in FIN_SECTORS
-    b = _yf_bundle(sym)
-    info = b.get("info") or {}
-    inc, bs, cf, q = b.get("financials"), b.get("balance_sheet"), b.get("cashflow"), b.get("quarterly_financials")
-    yf_src = "yfinance (Yahoo Finance) financial statements"
-    yf_url = YF_URL.format(stock.yf)
-    fy_asof = str(inc.columns.max().date()) if inc is not None and not inc.empty else ""
-    M: list[Metric] = []
-
-    def add(**kw):
-        M.append(Metric(**kw))
-
-    # ============================================================ 1 GROWTH
+def _growth_metrics(
+    add: Callable[..., None],
+    info: dict,
+    inc: pd.DataFrame | None,
+    bs: pd.DataFrame | None,
+    cf: pd.DataFrame | None,
+    q: pd.DataFrame | None,
+    yf_src: str,
+    yf_url: str,
+    fy_asof: str,
+) -> tuple[pd.Series | None, pd.Series | None, pd.Series | None, pd.Series | None]:
+    """Pillar 1: is the business getting bigger?"""
     rev = _row(inc, "Total Revenue", "Operating Revenue")
     ni = _row(inc, "Net Income", "Net Income Common Stockholders")
     eps = _row(inc, "Diluted EPS", "Basic EPS")
@@ -312,8 +309,22 @@ def compute(symbol: str) -> dict:
             source_url=yf_url,
             series=_series(s, 1e-7),
         )
+    return eps, fcf, ni, rev
 
-    # ============================================================ 2 QUALITY
+
+def _quality_metrics(
+    add: Callable[..., None],
+    fin_sector: bool,
+    info: dict,
+    inc: pd.DataFrame | None,
+    bs: pd.DataFrame | None,
+    cf: pd.DataFrame | None,
+    yf_src: str,
+    yf_url: str,
+    ni: pd.Series | None,
+    rev: pd.Series | None,
+) -> tuple[pd.Series | None, pd.Series | None]:
+    """Pillar 2: is it a good business (returns, margins, cash conversion)?"""
     ta = _row(bs, "Total Assets")
     for key, val, name, why, res, thr in (
         (
@@ -463,8 +474,125 @@ def compute(symbol: str) -> dict:
             series=[{"x": k, "y": int(v)} for k, v in checks.items()],
             flag="good" if fscore >= 7 else "warn" if fscore >= 4 else "bad",
         )
+    return cl, ebit
 
-    # ============================================================ 3 SAFETY
+
+def _distress_metrics(
+    add: Callable[..., None],
+    fin_sector: bool,
+    inc: pd.DataFrame | None,
+    bs: pd.DataFrame | None,
+    cf: pd.DataFrame | None,
+    info: dict,
+    yf_src: str,
+    yf_url: str,
+) -> None:
+    """Altman Z (bankruptcy risk) and Beneish M (earnings manipulation); not meaningful for lenders."""
+    if not fin_sector:
+        z = altman_z(inc, bs, info)
+        if z is not None:
+            add(
+                id="altman_z",
+                pillar="safety",
+                name="Altman Z-score",
+                value=z,
+                display=_num(z),
+                better="higher",
+                why="Bankruptcy-risk score: above 3 safe, 1.8–3 grey zone, below 1.8 distress.",
+                research="Altman (1968)",
+                source=yf_src,
+                source_url=yf_url,
+                flag="good" if z > 3 else "warn" if z > 1.8 else "bad",
+            )
+        m = beneish_m(inc, bs, cf)
+        if m is not None:
+            add(
+                id="beneish_m",
+                pillar="safety",
+                name="Beneish M-score",
+                value=m,
+                display=_num(m),
+                better="lower",
+                why="Earnings-manipulation risk: above −1.78 suggests possible manipulation.",
+                research="Beneish (1999)",
+                source=yf_src,
+                source_url=yf_url,
+                flag="good" if m < -2.22 else "warn" if m < -1.78 else "bad",
+            )
+
+
+def _nse_safety_metrics(add: Callable[..., None], sym: str) -> None:
+    """Promoter pledging / encumbrance and the latest credit-rating action, from NSE disclosures."""
+    try:
+        pl = nse.pledge(sym)
+        if pl:
+            v = (pl.get("pledged_pct_of_promoter") or 0) / 100
+            add(
+                id="promoter_pledge",
+                pillar="safety",
+                name="Promoter shares pledged",
+                value=v,
+                display=_pct(v, 2),
+                better="lower",
+                why="Owners borrowing against their shares. In a fall, lenders may force-sell.",
+                research="Insider pledging raises crash risk (Dou, Masulis & Zein 2019)",
+                source="NSE pledged data",
+                source_url=nse.nse_url("pledge", sym),
+                as_of=pl.get("as_of", ""),
+                flag="good" if v < 0.01 else "warn" if v < 0.2 else "bad",
+            )
+            enc = (pl.get("encumbered_pct") or 0) / 100
+            add(
+                id="encumbered",
+                pillar="safety",
+                name="Promoter shares encumbered (incl. NDU)",
+                value=enc,
+                display=_pct(enc, 2),
+                better="lower",
+                why="All promoter shares tied up as collateral in any form.",
+                research="Dou, Masulis & Zein (2019)",
+                source="NSE pledged data",
+                source_url=nse.nse_url("pledge", sym),
+                as_of=pl.get("as_of", ""),
+            )
+    except Exception:
+        log.debug("compute: degraded gracefully", exc_info=True)
+    try:
+        cr = nse.credit_ratings(sym)
+        if cr:
+            last = cr[0]
+            act = (last.get("action") or "").lower()
+            add(
+                id="credit_rating",
+                pillar="safety",
+                name=f"Credit rating ({last.get('agency')})",
+                value=None,
+                display=f"{last.get('rating')} · {last.get('action')} · {last.get('outlook') or ''}".strip(" ·"),
+                why="A professional agency's view of how safe the company's debt is.",
+                research="Downgrades are followed by negative returns (Holthausen & Leftwich 1986)",
+                source="NSE credit rating disclosures",
+                source_url=nse.nse_url("ratings", sym),
+                as_of=last.get("date", ""),
+                flag="bad" if "downgrad" in act else "good" if "upgrad" in act else None,
+            )
+    except Exception:
+        log.debug("compute: degraded gracefully", exc_info=True)
+
+
+def _safety_metrics(
+    add: Callable[..., None],
+    sym: str,
+    fin_sector: bool,
+    info: dict,
+    inc: pd.DataFrame | None,
+    bs: pd.DataFrame | None,
+    cf: pd.DataFrame | None,
+    yf_src: str,
+    yf_url: str,
+    cl: pd.Series | None,
+    ebit: pd.Series | None,
+) -> None:
+    """Pillar 3: can it survive bad times (leverage, liquidity, distress scores)?"""
     de = info.get("debtToEquity")
     de = de / 100 if _ok(de) else None
     add(
@@ -530,93 +658,14 @@ def compute(symbol: str) -> dict:
             source_url=yf_url,
             flag="good" if v < 1 else "warn" if v < 3 else "bad",
         )
-    if not fin_sector:
-        z = altman_z(inc, bs, info)
-        if z is not None:
-            add(
-                id="altman_z",
-                pillar="safety",
-                name="Altman Z-score",
-                value=z,
-                display=_num(z),
-                better="higher",
-                why="Bankruptcy-risk score: above 3 safe, 1.8–3 grey zone, below 1.8 distress.",
-                research="Altman (1968)",
-                source=yf_src,
-                source_url=yf_url,
-                flag="good" if z > 3 else "warn" if z > 1.8 else "bad",
-            )
-        m = beneish_m(inc, bs, cf)
-        if m is not None:
-            add(
-                id="beneish_m",
-                pillar="safety",
-                name="Beneish M-score",
-                value=m,
-                display=_num(m),
-                better="lower",
-                why="Earnings-manipulation risk: above −1.78 suggests possible manipulation.",
-                research="Beneish (1999)",
-                source=yf_src,
-                source_url=yf_url,
-                flag="good" if m < -2.22 else "warn" if m < -1.78 else "bad",
-            )
-    try:
-        pl = nse.pledge(sym)
-        if pl:
-            v = (pl.get("pledged_pct_of_promoter") or 0) / 100
-            add(
-                id="promoter_pledge",
-                pillar="safety",
-                name="Promoter shares pledged",
-                value=v,
-                display=_pct(v, 2),
-                better="lower",
-                why="Owners borrowing against their shares. In a fall, lenders may force-sell.",
-                research="Insider pledging raises crash risk (Dou, Masulis & Zein 2019)",
-                source="NSE pledged data",
-                source_url=nse.nse_url("pledge", sym),
-                as_of=pl.get("as_of", ""),
-                flag="good" if v < 0.01 else "warn" if v < 0.2 else "bad",
-            )
-            enc = (pl.get("encumbered_pct") or 0) / 100
-            add(
-                id="encumbered",
-                pillar="safety",
-                name="Promoter shares encumbered (incl. NDU)",
-                value=enc,
-                display=_pct(enc, 2),
-                better="lower",
-                why="All promoter shares tied up as collateral in any form.",
-                research="Dou, Masulis & Zein (2019)",
-                source="NSE pledged data",
-                source_url=nse.nse_url("pledge", sym),
-                as_of=pl.get("as_of", ""),
-            )
-    except Exception:
-        log.debug("compute: degraded gracefully", exc_info=True)
-    try:
-        cr = nse.credit_ratings(sym)
-        if cr:
-            last = cr[0]
-            act = (last.get("action") or "").lower()
-            add(
-                id="credit_rating",
-                pillar="safety",
-                name=f"Credit rating ({last.get('agency')})",
-                value=None,
-                display=f"{last.get('rating')} · {last.get('action')} · {last.get('outlook') or ''}".strip(" ·"),
-                why="A professional agency's view of how safe the company's debt is.",
-                research="Downgrades are followed by negative returns (Holthausen & Leftwich 1986)",
-                source="NSE credit rating disclosures",
-                source_url=nse.nse_url("ratings", sym),
-                as_of=last.get("date", ""),
-                flag="bad" if "downgrad" in act else "good" if "upgrad" in act else None,
-            )
-    except Exception:
-        log.debug("compute: degraded gracefully", exc_info=True)
+    _distress_metrics(add, fin_sector, inc, bs, cf, info, yf_src, yf_url)
+    _nse_safety_metrics(add, sym)
 
-    # ============================================================ 4 VALUATION
+
+def _valuation_metrics(
+    add: Callable[..., None], sym: str, fin_sector: bool, info: dict, yf_url: str, eps: pd.Series | None, fcf: pd.Series | None
+) -> tuple[pd.Series, pd.DataFrame]:
+    """Pillar 4: am I paying a fair price?"""
     px = stock_history(sym, "10y")
     close = px["Close"]
     for key, val, name, why, res, lower_is_better in (
@@ -765,13 +814,16 @@ def compute(symbol: str) -> dict:
             source="computed from yfinance EPS & book value",
             source_url=yf_url,
         )
+    return close, px
 
-    # ============================================================ 5 MOMENTUM & RISK
+
+def _momentum_metrics(add: Callable[..., None], stock: Stock, close: pd.Series, px: pd.DataFrame) -> tuple[str, pd.Series]:
+    """Pillar 5: how has the price behaved (trend, volatility, drawdown, beta)?"""
     mkt = benchmark_history("10y")["Close"].reindex(close.index).ffill()
     r, rm = close.pct_change(), mkt.pct_change()
     last_date = str(close.index[-1].date())
 
-    def pm(**kw):
+    def pm(**kw: object) -> None:
         add(
             pillar="momentum",
             source="computed from NSE prices via yfinance",
@@ -957,8 +1009,11 @@ def compute(symbol: str) -> dict:
         research="Technical indicator (limited academic support)",
         flag="warn" if rsi > 70 or rsi < 30 else None,
     )
+    return last_date, r
 
-    # ============================================================ 6 SMART MONEY
+
+def _shareholding_metrics(add: Callable[..., None], sym: str) -> None:
+    """Promoter / FII / DII / retail holdings and their quarterly change, from NSE shareholding filings."""
     try:
         shp = nse.shareholding(sym)
         if shp:
@@ -1011,6 +1066,10 @@ def compute(symbol: str) -> dict:
                 )
     except Exception:
         log.debug("compute: degraded gracefully", exc_info=True)
+
+
+def _insider_trade_metrics(add: Callable[..., None], sym: str) -> None:
+    """Net insider buying over the last 12 months (SEBI PIT disclosures)."""
     try:
         pit = nse.insider_trades(sym)
         cutoff = pd.Timestamp.now() - pd.Timedelta(days=365)
@@ -1049,6 +1108,12 @@ def compute(symbol: str) -> dict:
         )
     except Exception:
         log.debug("compute: degraded gracefully", exc_info=True)
+
+
+def _smart_money_metrics(add: Callable[..., None], stock: Stock, sym: str, info: dict) -> None:
+    """Pillar 6: who else is buying (promoters, institutions, insiders, deals)?"""
+    _shareholding_metrics(add, sym)
+    _insider_trade_metrics(add, sym)
     try:
         sa = nse.sast(sym)
         if sa:
@@ -1131,7 +1196,9 @@ def compute(symbol: str) -> dict:
     except Exception:
         log.debug("compute: degraded gracefully", exc_info=True)
 
-    # ============================================================ 7 EXPECTATIONS
+
+def _expectations_metrics(add: Callable[..., None], sym: str, b: dict, info: dict, yf_url: str, close: pd.Series) -> None:
+    """Pillar 7: what do professional analysts expect?"""
     rm_ = info.get("recommendationMean")
     add(
         id="analyst_consensus",
@@ -1176,7 +1243,7 @@ def compute(symbol: str) -> dict:
     recs = b.get("recs")
     if isinstance(recs, pd.DataFrame) and len(recs) >= 2:
 
-        def bull_share(row):
+        def bull_share(row: dict) -> float:
             tot = sum(row.get(k, 0) for k in ("strongBuy", "buy", "hold", "sell", "strongSell")) or 1
             return (row.get("strongBuy", 0) + row.get("buy", 0)) / tot
 
@@ -1233,7 +1300,9 @@ def compute(symbol: str) -> dict:
     except Exception:
         log.debug("compute: degraded gracefully", exc_info=True)
 
-    # ============================================================ 10 GOVERNANCE
+
+def _governance_metrics(add: Callable[..., None], sym: str, info: dict, bs: pd.DataFrame | None, yf_src: str, yf_url: str) -> None:
+    """Pillar 10: can I trust the people running it?"""
     try:
         acts = nse.corporate_actions(sym)
         divs = [a for a in acts if "dividend" in (a.get("subject") or "").lower()]
@@ -1319,7 +1388,9 @@ def compute(symbol: str) -> dict:
     except Exception:
         log.debug("compute: degraded gracefully", exc_info=True)
 
-    # ============================================================ 9 MACRO (stock-level)
+
+def _macro_metrics(add: Callable[..., None], stock: Stock, sym: str, close: pd.Series, r: pd.Series) -> None:
+    """Pillar 9: how exposed is it to rates, currency and crude?"""
     try:
         from ..risk.portfolio import rate_hike_sensitivity
 
@@ -1397,7 +1468,9 @@ def compute(symbol: str) -> dict:
         except Exception:
             log.debug("pm: degraded gracefully", exc_info=True)
 
-    # ============================================================ 8 NEWS & ATTENTION
+
+def _news_metrics(add: Callable[..., None], stock: Stock, sym: str) -> None:
+    """Pillar 8: what is being said (news volume, tone, hype, source quality)?"""
     try:
         from ..data.news import company_news
         from ..guard.verify import HYPE
@@ -1476,11 +1549,38 @@ def compute(symbol: str) -> dict:
         log.debug("compute: degraded gracefully", exc_info=True)
         print(f"[metrics] news for {sym} failed: {e!r}")
 
+
+def compute(symbol: str) -> dict:
+    stock = get_stock(symbol)
+    sym = stock.symbol
+    fin_sector = stock.sector in FIN_SECTORS
+    b = _yf_bundle(sym)
+    info = b.get("info") or {}
+    inc, bs, cf, q = b.get("financials"), b.get("balance_sheet"), b.get("cashflow"), b.get("quarterly_financials")
+    yf_src = "yfinance (Yahoo Finance) financial statements"
+    yf_url = YF_URL.format(stock.yf)
+    fy_asof = str(inc.columns.max().date()) if inc is not None and not inc.empty else ""
+    metrics: list[Metric] = []
+
+    def add(**kw: object) -> None:
+        metrics.append(Metric(**kw))
+
+    eps, fcf, ni, rev = _growth_metrics(add, info, inc, bs, cf, q, yf_src, yf_url, fy_asof)
+    cl, ebit = _quality_metrics(add, fin_sector, info, inc, bs, cf, yf_src, yf_url, ni, rev)
+    _safety_metrics(add, sym, fin_sector, info, inc, bs, cf, yf_src, yf_url, cl, ebit)
+    close, px = _valuation_metrics(add, sym, fin_sector, info, yf_url, eps, fcf)
+    last_date, r = _momentum_metrics(add, stock, close, px)
+    _smart_money_metrics(add, stock, sym, info)
+    _expectations_metrics(add, sym, b, info, yf_url, close)
+    _governance_metrics(add, sym, info, bs, yf_src, yf_url)
+    _macro_metrics(add, stock, sym, close, r)
+    _news_metrics(add, stock, sym)
+
     return {
         "symbol": sym,
         "name": stock.name,
         "sector": stock.sector,
-        "metrics": [m.to_dict() for m in M],
+        "metrics": [m.to_dict() for m in metrics],
         "business_summary": info.get("longBusinessSummary"),
         "market_cap": info.get("marketCap"),
         "price": float(close.iloc[-1]),
@@ -1497,7 +1597,7 @@ def _rsi(close: pd.Series, n: int = 14) -> float:
     return float(100 - 100 / (1 + up.iloc[-1] / dn.iloc[-1])) if dn.iloc[-1] else 100.0
 
 
-def piotroski(inc, bs, cf) -> tuple[int | None, dict]:
+def piotroski(inc: pd.DataFrame | None, bs: pd.DataFrame | None, cf: pd.DataFrame | None) -> tuple[int | None, dict]:
     try:
         ni, cfo, ta = _row(inc, "Net Income"), _row(cf, "Operating Cash Flow"), _row(bs, "Total Assets")
         if ni is None or cfo is None or ta is None or len(ta.dropna()) < 2 or len(ni.dropna()) < 2:
@@ -1508,7 +1608,7 @@ def piotroski(inc, bs, cf) -> tuple[int | None, dict]:
         sh = _row(bs, "Ordinary Shares Number", "Share Issued")
         gp, rev = _row(inc, "Gross Profit"), _row(inc, "Total Revenue", "Operating Revenue")
 
-        def up(s):
+        def up(s: pd.Series | None) -> bool | None:
             s = s.dropna() if s is not None else None
             return None if s is None or len(s) < 2 else bool(s.iloc[-1] > s.iloc[-2])
 
@@ -1534,7 +1634,7 @@ def piotroski(inc, bs, cf) -> tuple[int | None, dict]:
         return None, {}
 
 
-def altman_z(inc, bs, info) -> float | None:
+def altman_z(inc: pd.DataFrame | None, bs: pd.DataFrame | None, info: dict) -> float | None:
     try:
         ta = _last(_row(bs, "Total Assets"))
         wc = _last(_row(bs, "Working Capital"))
@@ -1552,11 +1652,11 @@ def altman_z(inc, bs, info) -> float | None:
         return None
 
 
-def beneish_m(inc, bs, cf) -> float | None:
+def beneish_m(inc: pd.DataFrame | None, bs: pd.DataFrame | None, cf: pd.DataFrame | None) -> float | None:
     """8-variable Beneish M-score from the last two fiscal years."""
     try:
 
-        def g(df, *n):
+        def g(df: pd.DataFrame | None, *n: str) -> pd.Series:
             return _row(df, *n).dropna()
 
         rev, cogs = g(inc, "Total Revenue"), g(inc, "Cost Of Revenue", "Reconciled Cost Of Revenue")
@@ -1655,57 +1755,69 @@ def score_against_universe(res: dict) -> dict:
             arr = np.array(vals)
             pctl = float((arr < m["value"]).mean() + 0.5 * (arr == m["value"]).mean())
             m["percentile"] = round(pctl if better[m["id"]] == "higher" else 1 - pctl, 3)
-    res["pillars"] = {}
-    for pid, label, q in PILLARS:
-        ps = [m["percentile"] for m in res["metrics"] if m["pillar"] == pid and m.get("percentile") is not None]
-        res["pillars"][pid] = {"label": label, "question": q, "score": round(100 * float(np.mean(ps))) if ps else None, "n": len(ps)}
+    res["pillars"] = _pillar_scores(res["metrics"])
     return res
+
+
+def _load_universe() -> dict[str, dict]:
+    results = {}
+    for s in UNIVERSE:
+        try:
+            results[s.symbol] = compute_cached(s.symbol)
+        except Exception as e:
+            log.warning("metrics for %s failed: %r", s.symbol, e, exc_info=True)
+    return results
+
+
+def _assign_percentiles(results: dict[str, dict]) -> None:
+    """Percentile of every metric across the universe, oriented so that 1.0 is always 'better'."""
+    values: dict[str, dict[str, float]] = {}
+    better: dict[str, str] = {}
+    for sym, res in results.items():
+        for m in res["metrics"]:
+            if m["better"] and _ok(m["value"]):
+                values.setdefault(m["id"], {})[sym] = m["value"]
+                better[m["id"]] = m["better"]
+    for sym, res in results.items():
+        for m in res["metrics"]:
+            vals = values.get(m["id"])
+            if vals and sym in vals and len(vals) >= 4:
+                arr = np.array(list(vals.values()))
+                pctl = float((arr < vals[sym]).mean() + 0.5 * (arr == vals[sym]).mean() - 0.5 / len(arr))
+                m["percentile"] = round(pctl if better[m["id"]] == "higher" else 1 - pctl, 3)
+
+
+def _pillar_scores(metrics: list[dict]) -> dict:
+    """0-100 score per pillar = mean percentile of the pillar's metrics."""
+    pillars = {}
+    for pid, label, q in PILLARS:
+        ps = [m["percentile"] for m in metrics if m["pillar"] == pid and m.get("percentile") is not None]
+        pillars[pid] = {"label": label, "question": q, "score": round(100 * float(np.mean(ps))) if ps else None, "n": len(ps)}
+    return pillars
+
+
+def _average_pillars(results: list[dict]) -> dict[str, int]:
+    scores: dict[str, list[int]] = {}
+    for res in results:
+        for pid, p in res["pillars"].items():
+            if p["score"] is not None:
+                scores.setdefault(pid, []).append(p["score"])
+    return {p: round(float(np.mean(v))) for p, v in scores.items()}
 
 
 def universe_scores() -> dict:
     """Pillar scores (0–100) for every stock: percentile of each metric across the universe."""
 
-    def build():
-        results = {}
-        for s in UNIVERSE:
-            try:
-                results[s.symbol] = compute_cached(s.symbol)
-            except Exception as e:
-                log.debug("build: degraded gracefully", exc_info=True)
-                print(f"[metrics] {s.symbol} failed: {e!r}")
-        # percentiles per metric id
-        values: dict[str, dict[str, float]] = {}
-        better: dict[str, str] = {}
-        for sym, res in results.items():
-            for m in res["metrics"]:
-                if m["better"] and _ok(m["value"]):
-                    values.setdefault(m["id"], {})[sym] = m["value"]
-                    better[m["id"]] = m["better"]
-        for sym, res in results.items():
-            for m in res["metrics"]:
-                vals = values.get(m["id"])
-                if vals and sym in vals and len(vals) >= 4:
-                    arr = np.array(list(vals.values()))
-                    pctl = float((arr < vals[sym]).mean() + 0.5 * (arr == vals[sym]).mean() - 0.5 / len(arr))
-                    m["percentile"] = round(pctl if better[m["id"]] == "higher" else 1 - pctl, 3)
-            pillars = {}
-            for pid, label, q in PILLARS:
-                ps = [m["percentile"] for m in res["metrics"] if m["pillar"] == pid and m.get("percentile") is not None]
-                pillars[pid] = {"label": label, "question": q, "score": round(100 * float(np.mean(ps))) if ps else None, "n": len(ps)}
-            res["pillars"] = pillars
-        sector_avg = {}
+    def build() -> dict:
+        results = _load_universe()
+        _assign_percentiles(results)
         for res in results.values():
-            sec = res["sector"]
-            for pid, p in res["pillars"].items():
-                if p["score"] is not None:
-                    sector_avg.setdefault(sec, {}).setdefault(pid, []).append(p["score"])
-        sector_avg = {s: {p: round(float(np.mean(v))) for p, v in d.items()} for s, d in sector_avg.items()}
-        universe_avg = {}
+            res["pillars"] = _pillar_scores(res["metrics"])
+        by_sector: dict[str, list[dict]] = {}
         for res in results.values():
-            for pid, p in res["pillars"].items():
-                if p["score"] is not None:
-                    universe_avg.setdefault(pid, []).append(p["score"])
-        universe_avg = {p: round(float(np.mean(v))) for p, v in universe_avg.items()}
+            by_sector.setdefault(res["sector"], []).append(res)
+        sector_avg = {sec: avg for sec, rs in by_sector.items() if (avg := _average_pillars(rs))}
+        universe_avg = _average_pillars(list(results.values()))
         return {"stocks": results, "sector_avg": sector_avg, "universe_avg": universe_avg, "pillars": PILLARS, "computed_at": time.time()}
 
     return cached("universe_scores", "v1", 6 * 3600, build)

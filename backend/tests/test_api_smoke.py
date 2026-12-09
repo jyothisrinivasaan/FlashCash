@@ -1,8 +1,8 @@
 """End-to-end API smoke test: every parameter-free GET route answers without a server error,
 returns strict JSON and carries the security and disclosure headers.
 
-Needs the full backend stack (LightGBM, NetworkX, market data cache), so it is skipped in the
-lightweight CI job and runs locally / in the container.
+Needs the full backend stack (LightGBM, NetworkX, a trained forecaster and the market-data
+cache), so it is skipped in CI and runs locally / in the container after `python -m app.ml.forecaster`.
 """
 
 import json
@@ -11,6 +11,12 @@ import pytest
 
 pytest.importorskip("lightgbm")
 pytest.importorskip("networkx")
+pytest.importorskip("langgraph")
+
+from app.config import MODELS_DIR
+
+if not (MODELS_DIR / "forecaster.joblib").exists():
+    pytest.skip("needs a trained forecaster: run `python -m app.ml.forecaster` first", allow_module_level=True)
 
 from fastapi.testclient import TestClient
 
@@ -33,20 +39,20 @@ def _get_routes():
 
 
 @pytest.mark.parametrize("path", list(_get_routes()))
-def test_get_routes_answer_with_strict_json(path):
+def test_get_routes_answer_with_strict_json(path) -> None:
     r = client.get(path)
     assert r.status_code < 500, r.text[:300]
     if r.headers.get("content-type", "").startswith("application/json"):
         json.loads(r.text, parse_constant=lambda c: pytest.fail(f"non-standard JSON constant {c} in {path}"))
 
 
-def test_health_reports_mode_and_disclosure():
+def test_health_reports_mode_and_disclosure() -> None:
     body = client.get("/api/health").json()
     assert body["ok"] is True
     assert "not investment advice" in body["disclosure"]
 
 
-def test_security_and_disclosure_headers_are_set():
+def test_security_and_disclosure_headers_are_set() -> None:
     h = client.get("/api/health").headers
     assert h["X-Content-Type-Options"] == "nosniff"
     assert h["X-Frame-Options"] == "DENY"
@@ -54,21 +60,21 @@ def test_security_and_disclosure_headers_are_set():
     assert "not investment advice" in h["X-Disclosure"]
 
 
-def test_cors_rejects_unknown_origins():
+def test_cors_rejects_unknown_origins() -> None:
     r = client.options("/api/health", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"})
     assert r.headers.get("access-control-allow-origin") != "https://evil.example"
 
 
-def test_unknown_symbol_is_a_clean_404():
+def test_unknown_symbol_is_a_clean_404() -> None:
     assert client.get("/api/company/NOTASTOCK").status_code == 404
 
 
-def test_knowledge_graph_path_between_company_and_macro_factor():
+def test_knowledge_graph_path_between_company_and_macro_factor() -> None:
     body = client.get("/api/kg/path", params={"src": "co:TCS", "dst": "macro:repo"}).json()
     assert "path" in body
 
 
-def test_oversized_and_empty_inputs_are_rejected_before_reaching_the_llm():
+def test_oversized_and_empty_inputs_are_rejected_before_reaching_the_llm() -> None:
     assert client.post("/api/chat", json={"message": "x" * 8_001}).status_code == 422
     assert client.post("/api/chat", json={"message": ""}).status_code == 422
     assert client.post("/api/feed", json={"title": "t" * 301, "text": "body"}).status_code == 422

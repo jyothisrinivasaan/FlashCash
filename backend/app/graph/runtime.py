@@ -5,6 +5,12 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    import pandas as pd
 
 from ..data.documents import TIER_UNVERIFIED, Document, make_doc_id, now_iso, tier_for
 
@@ -28,7 +34,7 @@ def emit(run_id: str, event: dict) -> None:
             RUNS[run_id]["events"].append(event)
 
 
-def _db():
+def _db() -> sqlite3.Connection:
     import sqlite3
 
     from ..config import DB_PATH
@@ -140,7 +146,7 @@ def update_feed_status(docs: list[Document]) -> None:
                 f.status, f.flags = by_id[f.doc_id].status, by_id[f.doc_id].flags
 
 
-def latest_panel():
+def latest_panel() -> pd.DataFrame:
     """Feature panel for prediction, cached 30 min."""
     from ..ml.features import build_panel
 

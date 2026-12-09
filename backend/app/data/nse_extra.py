@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from rapidfuzz import fuzz
 
@@ -16,13 +17,13 @@ BASE = "https://www.nseindia.com"
 HOUR, DAY = 3600, 86400
 
 
-def _get(path: str):
+def _get(path: str) -> Any:  # noqa: ANN401 - raw NSE JSON payload
     r = _nse().get(BASE + path, timeout=25)
     r.raise_for_status()
     return r.json()
 
 
-def _f(x, default=None):
+def _f(x: object, default: float | None = None) -> float | None:
     try:
         return float(str(x).replace(",", "").strip())
     except Exception:
@@ -52,7 +53,7 @@ def shareholding(symbol: str) -> list[dict]:
     """Quarterly promoter / public split, newest first."""
     sym = get_stock(symbol).symbol
 
-    def fetch():
+    def fetch() -> list[dict]:
         rows = _get(f"/api/corporate-share-holdings-master?index=equities&symbol={quote(sym)}")
         return [
             {
@@ -71,7 +72,7 @@ def shareholding(symbol: str) -> list[dict]:
 def insider_trades(symbol: str) -> list[dict]:
     sym = get_stock(symbol).symbol
 
-    def fetch():
+    def fetch() -> list[dict]:
         d = _get(f"/api/corporates-pit?index=equities&symbol={quote(sym)}")
         out = []
         for r in d.get("data", []):
@@ -96,7 +97,7 @@ def insider_trades(symbol: str) -> list[dict]:
 def pledge(symbol: str) -> dict:
     sym = get_stock(symbol).symbol
 
-    def fetch():
+    def fetch() -> list[dict]:
         d = _get(f"/api/corporate-pledgedata?index=equities&symbol={quote(sym)}")
         rows = d.get("data", [])
         if not rows:
@@ -117,7 +118,7 @@ def sast(symbol: str) -> list[dict]:
     """Regulation 29 disclosures: an investor crossing 5% or changing a 5%+ stake by 2%."""
     sym = get_stock(symbol).symbol
 
-    def fetch():
+    def fetch() -> list[dict]:
         d = _get(f"/api/corporate-sast-reg29?index=equities&symbol={quote(sym)}")
         return [
             {
@@ -139,7 +140,7 @@ def sast(symbol: str) -> list[dict]:
 def corporate_actions(symbol: str) -> list[dict]:
     sym = get_stock(symbol).symbol
 
-    def fetch():
+    def fetch() -> list[dict]:
         rows = _get(f"/api/corporates-corporateActions?index=equities&symbol={quote(sym)}")
         return [{"subject": r.get("subject"), "ex_date": r.get("exDate"), "record_date": r.get("recDate")} for r in rows]
 
@@ -149,7 +150,7 @@ def corporate_actions(symbol: str) -> list[dict]:
 def board_meetings(symbol: str) -> list[dict]:
     sym = get_stock(symbol).symbol
 
-    def fetch():
+    def fetch() -> list[dict]:
         rows = _get(f"/api/corporate-board-meetings?index=equities&symbol={quote(sym)}")
         return [
             {
@@ -167,7 +168,7 @@ def board_meetings(symbol: str) -> list[dict]:
 def results_filings(symbol: str) -> list[dict]:
     sym = get_stock(symbol).symbol
 
-    def fetch():
+    def fetch() -> list[dict]:
         rows = _get(f"/api/corporates-financial-results?index=equities&symbol={quote(sym)}&period=Quarterly")
         return [
             {
@@ -188,7 +189,7 @@ def credit_ratings(symbol: str) -> list[dict]:
     """The endpoint ignores the symbol filter, so match by company name."""
     stock = get_stock(symbol)
 
-    def fetch_all():
+    def fetch_all() -> Any:  # noqa: ANN401 - raw NSE JSON payload
         return _get(f"/api/corporate-credit-rating?index=equities&symbol={quote(stock.symbol)}")
 
     rows = cached("nse_cr_all", "all", DAY, fetch_all)
@@ -210,10 +211,10 @@ def credit_ratings(symbol: str) -> list[dict]:
 
 
 def large_deals() -> dict:
-    def fetch():
+    def fetch() -> list[dict]:
         d = _get("/api/snapshot-capital-market-largedeal")
 
-        def conv(rows):
+        def conv(rows: list[dict] | None) -> list[dict]:
             return [
                 {
                     "symbol": r.get("symbol"),
@@ -233,7 +234,7 @@ def large_deals() -> dict:
 
 
 def fii_dii() -> list[dict]:
-    def fetch():
+    def fetch() -> list[dict]:
         return [
             {
                 "category": r.get("category"),
@@ -249,7 +250,7 @@ def fii_dii() -> list[dict]:
 
 
 def indices() -> dict:
-    def fetch():
+    def fetch() -> list[dict]:
         d = _get("/api/allIndices")
         keep = {}
         for x in d.get("data", []):
@@ -287,7 +288,7 @@ def indices() -> dict:
 def surveillance() -> set[str]:
     """Symbols on NSE's Additional Surveillance Measure (ASM) lists."""
 
-    def fetch():
+    def fetch() -> list[dict]:
         d = _get("/api/reportASM")
         syms = set()
         for k in ("longterm", "shortterm"):

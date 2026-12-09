@@ -44,7 +44,7 @@ export default function Graph() {
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-8">
-      <Eyebrow color="#22c55e">The financial knowledge graph</Eyebrow>
+      <Eyebrow color="#15803d">The financial knowledge graph</Eyebrow>
       <h1 className="text-3xl md:text-4xl font-extrabold">A database stores data. A knowledge graph understands it.</h1>
       <p className="text-slate-400 mt-1 mb-5">Ownership from NSE filings, insider trades, sectors, business groups and macro sensitivities, connected into one graph you can question.</p>
 
@@ -94,15 +94,15 @@ export default function Graph() {
                 {(kg.data?.graph.links ?? []).filter((l: any) => l.source === selected.id || l.target === selected.id).slice(0, 10).map((l: any, i: number) => {
                   const other = l.source === selected.id ? l.target : l.source
                   const on = kg.data.graph.nodes.find((n: any) => n.id === other)
-                  return <p key={i} className="text-[11px] mt-1"><span style={{ color: REL_COLOR[l.rel] }}>{l.rel}</span> {on?.label}{l.pct ? ` (${l.pct}%)` : ''}{l.weight != null && l.rel === 'SENSITIVE_TO' ? ` β ${Number(l.weight).toFixed(3)}` : ''} {l.url && <SourceLink href={l.url} label="" />}</p>
+                  return <p key={i} className="text-[11px] mt-1"><span style={{ color: REL_COLOR[l.rel] }}>{l.rel}</span> {on?.label}{l.pct ? ` (${l.pct}%)` : ''}{l.weight != null && l.rel === 'SENSITIVE_TO' ? ` β ${Number(l.weight).toFixed(3)}` : ''}{l.provenance && <span className="text-slate-500"> · {l.provenance}</span>} {l.url && <SourceLink href={l.url} label="" />}</p>
                 })}
               </div>
             ) : <p className="text-xs text-slate-500 mt-2">Click a node.</p>}
           </Card>
           <Card>
-            <Eyebrow color="#16a34a">Most central (PageRank)</Eyebrow>
+            <Eyebrow color="#15803d">Most central (PageRank)</Eyebrow>
             {(st?.pagerank_top ?? []).slice(0, 6).map((x: any, i: number) => <p key={x.id} className="text-xs mt-1">{i + 1}. {x.label} <span className="text-slate-500">({x.type}) {x.score}</span></p>)}
-            <Eyebrow color="#16a34a"><span className="block mt-3">Communities (Louvain)</span></Eyebrow>
+            <Eyebrow color="#15803d"><span className="block mt-3">Communities (Louvain)</span></Eyebrow>
             {(st?.communities ?? []).slice(0, 5).map((c: any, i: number) => <p key={i} className="text-xs mt-1">● {c.companies.join(', ')} <span className="text-slate-500">({c.size})</span></p>)}
           </Card>
         </div>
@@ -110,7 +110,7 @@ export default function Graph() {
 
       <div className="grid lg:grid-cols-2 gap-5 mt-5">
         <Card>
-          <Eyebrow color="#16a34a"><Route size={12} className="inline" /> Exposure path explorer</Eyebrow>
+          <Eyebrow color="#15803d"><Route size={12} className="inline" /> Exposure path explorer</Eyebrow>
           <div className="flex gap-2 mt-3">
             <select aria-label="From entity" value={src} onChange={(e) => setSrc(e.target.value)} className="flex-1 bg-ink border border-line rounded-lg text-xs px-2 py-2">
               {[...investors, ...companies].map((n: any) => <option key={n.id} value={n.id}>{n.label}</option>)}
@@ -128,7 +128,7 @@ export default function Graph() {
           ) : <p className="text-xs text-red-300 mt-3">{pathRes.error || 'No path'}</p>)}
         </Card>
         <Card glow="#22c55e">
-          <Eyebrow color="#22c55e"><MessageSquareText size={12} className="inline" /> Ask the desk · Graph RAG copilot</Eyebrow>
+          <Eyebrow color="#15803d"><MessageSquareText size={12} className="inline" /> Ask the desk · Graph RAG copilot</Eyebrow>
           <div className="flex gap-2 mt-3">
             <input aria-label="Ask the knowledge graph" value={q} onChange={(e) => setQ(e.target.value)} className="flex-1 bg-ink border border-line rounded-lg px-3 py-2 text-sm" />
             <button disabled={asking} onClick={async () => { setAsking(true); setAns(await api.ask(q).finally(() => setAsking(false))) }} aria-label="Ask" className="px-3 rounded-lg btn-primary font-bold"><Send size={14} /></button>

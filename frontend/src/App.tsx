@@ -1,19 +1,22 @@
+import { lazy, Suspense } from 'react'
 import { NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { Gavel, Map, Radio } from 'lucide-react'
 import { api } from './api'
-import Road from './pages/Road'
-import TimeMachine from './pages/TimeMachine'
-import KnowYourself from './pages/KnowYourself'
-import Desk from './pages/Desk'
-import NoiseFilter from './pages/NoiseFilter'
-import Portfolio from './pages/Portfolio'
-import Judge from './pages/Judge'
-import MemoPage from './pages/MemoPage'
-import Graph from './pages/Graph'
 import Chat from './pages/Chat'
 import Logo from './components/Logo'
+
+// The chat home loads first; every other page is code-split and fetched on first visit.
+const Road = lazy(() => import('./pages/Road'))
+const TimeMachine = lazy(() => import('./pages/TimeMachine'))
+const KnowYourself = lazy(() => import('./pages/KnowYourself'))
+const Desk = lazy(() => import('./pages/Desk'))
+const NoiseFilter = lazy(() => import('./pages/NoiseFilter'))
+const Portfolio = lazy(() => import('./pages/Portfolio'))
+const Judge = lazy(() => import('./pages/Judge'))
+const MemoPage = lazy(() => import('./pages/MemoPage'))
+const Graph = lazy(() => import('./pages/Graph'))
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -60,6 +63,7 @@ export default function App() {
       </header>
 
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
+        <Suspense fallback={<p role="status" aria-live="polite" className="p-8 text-center text-sm text-slate-500">Loading…</p>}>
         <Routes>
           <Route path="/" element={<Chat />} />
           <Route path="/tour" element={<Road />} />
@@ -73,6 +77,7 @@ export default function App() {
           <Route path="/graph" element={<Graph />} />
           <Route path="/memo/:runId" element={<MemoPage />} />
         </Routes>
+        </Suspense>
       </main>
 
       <footer className="border-t border-line/80 text-center text-xs text-slate-500 py-3 px-4">

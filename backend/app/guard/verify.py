@@ -40,7 +40,23 @@ def _similar(a: str, b: str) -> float:
     return fuzz.token_set_ratio(a.lower(), b.lower()) / 100.0
 
 
+def _corroborating(item: Document, text: str, corpus: list[Document]) -> list[dict]:
+    """Accepted documents about the same company that report a similar material event."""
+    out = []
+    for d in corpus:
+        if d.doc_id == item.doc_id or d.status != "accepted":
+            continue
+        if item.tickers and d.tickers and not set(item.tickers) & set(d.tickers):
+            continue
+        other = f"{d.title} {d.text}"
+        sim = _similar(text, other)
+        if sim >= 0.55 and MATERIAL.search(other):
+            out.append({"doc_id": d.doc_id, "source": d.source, "tier": d.tier, "title": d.title, "similarity": round(sim, 2)})
+    return out
+
+
 def verify(item: Document, corpus: list[Document]) -> Verification:
+    """Accept official or corroborated material claims; quarantine unverified ones and hype."""
     text = f"{item.title} {item.text}"
     material = bool(MATERIAL.search(text))
     reasons: list[str] = []
@@ -58,16 +74,7 @@ def verify(item: Document, corpus: list[Document]) -> Verification:
         return Verification("accepted", material, reasons)
 
     # Material claim from a non-official source: look for corroboration.
-    corroborating = []
-    for d in corpus:
-        if d.doc_id == item.doc_id or d.status != "accepted":
-            continue
-        if item.tickers and d.tickers and not set(item.tickers) & set(d.tickers):
-            continue
-        sim = _similar(text, f"{d.title} {d.text}")
-        if sim >= 0.55 and MATERIAL.search(f"{d.title} {d.text}"):
-            corroborating.append({"doc_id": d.doc_id, "source": d.source, "tier": d.tier, "title": d.title, "similarity": round(sim, 2)})
-
+    corroborating = _corroborating(item, text, corpus)
     official = [c for c in corroborating if c["tier"] == TIER_OFFICIAL]
     majors = {c["source"] for c in corroborating if c["tier"] == TIER_MAJOR}
     if official:

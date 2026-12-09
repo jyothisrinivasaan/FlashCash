@@ -1,11 +1,21 @@
-name: ci
-on: [push, pull_request]
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend-lint:
+    name: Backend lint and format (ruff)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -14,13 +24,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - run: pip install ruff
+          python-version: "3.12"
+      - run: pip install "ruff>=0.6"
       - run: ruff check .
       - run: ruff format --check .
 
   backend-tests:
+    name: Backend tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
     defaults:
       run:
         working-directory: backend
@@ -28,15 +43,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      # Lightweight set: guard, frozen-dataset, config and JSON tests. The full-stack API smoke test
-      # (test_api_smoke.py) and provider tests skip themselves when LightGBM / LangChain are absent.
-      - run: pip install pytest fastapi httpx rapidfuzz datasketch python-dotenv numpy pandas yfinance
-      - run: python -m pytest --ignore=tests/test_market_shocks.py
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      # Everything in requirements.txt except the CPU-heavy NLP models (torch, transformers),
+      # which the tests never load: the guard falls back to its rule layer, sentiment to a lexicon.
+      - name: Install dependencies
+        run: |
+          grep -vE '^(torch|transformers|sentence-transformers)$' requirements.txt > "$RUNNER_TEMP/requirements-ci.txt"
+          pip install -r "$RUNNER_TEMP/requirements-ci.txt" -r requirements-dev.txt
+      - name: Unit and integration tests with coverage (offline, no API key)
+        run: python -m pytest --ignore=tests/test_market_shocks.py --cov=app --cov-report=term-missing:skip-covered
         env:
           LLM_PROVIDER: offline
 
   frontend:
+    name: Frontend lint, tests and type-checked build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,6 +68,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build

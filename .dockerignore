@@ -1,10 +1,17 @@
+# Keep the build context small and secret-free.
 **/.venv
 **/node_modules
 **/__pycache__
 **/.pytest_cache
+**/.ruff_cache
+**/.coverage
 backend/cache
+backend/tests
 backend/.env
 .env
+*.env
 .git
-docs/samples
+.github
+docs
+frontend/dist
 *.pdf

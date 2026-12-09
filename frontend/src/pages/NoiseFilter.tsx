@@ -70,7 +70,7 @@ export default function NoiseFilter() {
       <div className="grid lg:grid-cols-[1.2fr_1fr] gap-6">
         <Card glow="#0d9488">
           <div className="flex justify-between items-center">
-            <Eyebrow color="#16a34a">Game · Real or Rumour?</Eyebrow>
+            <Eyebrow color="#15803d">Game · Real or Rumour?</Eyebrow>
             <span className="text-sm font-bold">Score {score}/{i + (guess !== null ? 1 : 0)}</span>
           </div>
           <AnimatePresence mode="wait">
@@ -99,7 +99,7 @@ export default function NoiseFilter() {
         </Card>
 
         <Card>
-          <Eyebrow color="#16a34a">Live feed · what the desk accepted, quarantined or blocked</Eyebrow>
+          <Eyebrow color="#15803d">Live feed · what the desk accepted, quarantined or blocked</Eyebrow>
           <div className="flex flex-col gap-2 mt-4 max-h-[420px] overflow-auto">
             {(feed.data?.items ?? []).length === 0 && <p className="text-sm text-slate-500">No feed items yet. Judges add them in Judge Mode.</p>}
             {[...(feed.data?.items ?? [])].reverse().map((d: any) => {

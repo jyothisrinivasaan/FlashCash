@@ -4,6 +4,10 @@ version = "1.0.0"
 description = "FlashCash: multi-agent, manipulation-resistant AI research desk for Indian equities"
 requires-python = ">=3.11"
 readme = "../README.md"
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+dev = ["ruff>=0.6", "pytest>=8", "pytest-cov>=5"]
 
 [tool.ruff]
 line-length = 140
@@ -11,8 +15,21 @@ target-version = "py311"
 extend-exclude = ["cache", "snapshot", ".venv"]
 
 [tool.ruff.lint]
-# pyflakes, pycodestyle, import order, bugbear, pyupgrade, simplify, bandit-security, blind-except
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "S", "BLE", "C4", "RUF"]
+select = [
+  "E", "W", "F",  # pycodestyle, pyflakes
+  "I",            # import order
+  "B",            # bugbear
+  "UP",           # pyupgrade
+  "SIM",          # simplify
+  "C4",           # comprehensions
+  "S",            # bandit security checks
+  "BLE",          # no blind `except Exception` unless the failure is logged
+  "RET",          # return hygiene
+  "N",            # PEP 8 naming
+  "C90",          # McCabe complexity (limit below)
+  "ANN",          # type hints on every function
+  "RUF",          # ruff-specific checks
+]
 ignore = [
   "E501",    # long prompt strings and data tables are kept on one line for readability
   "S101",    # assert is used in tests
@@ -22,13 +39,20 @@ ignore = [
   "SIM108",  # ternaries are not always clearer
 ]
 
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S", "BLE"]
-"scripts/*" = ["S", "BLE"]
+"tests/*" = ["S", "BLE", "ANN"]
+"scripts/*" = ["S", "BLE", "ANN", "C90"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-q"
+
+[tool.coverage.run]
+source = ["app"]

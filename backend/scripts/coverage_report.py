@@ -57,7 +57,7 @@ for s in uni:
 L += [
     "",
     f"**Full desk analyses in this session: {analysed} of {len(uni)}.** "
-    "Pillar columns are 0-100 scores relative to the universe (see METRICS.md).",
+    "Pillar columns are 0-100 scores relative to the universe (see docs/METRICS.md).",
     "",
 ]
 L.append(

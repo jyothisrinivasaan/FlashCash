@@ -68,13 +68,13 @@ export default function Desk() {
         {!uni.data && <p className="text-xs text-slate-500 py-2">Building the evidence catalog for all 20 stocks (first run takes a few minutes)…</p>}
       </div>
 
-      <StationHeader n="3–6" title={met.data?.name ?? symbol} color="#16a34a"
+      <StationHeader n="3–6" title={met.data?.name ?? symbol} color="#15803d"
         subtitle="Company story · 70+ researched parameters · live AI desk · debate · forecast" />
 
       {/* COMPANY STORY + RADAR */}
       <div className="grid lg:grid-cols-[1.1fr_1fr] gap-5 mb-6">
         <Card>
-          <Eyebrow color="#16a34a">Station 4 · the company story</Eyebrow>
+          <Eyebrow color="#15803d">Station 4 · the company story</Eyebrow>
           {met.isLoading ? <Skeleton className="h-40 mt-3" /> : met.data && (
             <>
               <div className="flex flex-wrap gap-6 mt-3">
@@ -91,7 +91,7 @@ export default function Desk() {
           )}
         </Card>
         <Card>
-          <Eyebrow color="#22c55e">The 10-pillar evidence radar · percentile vs the 20-stock universe</Eyebrow>
+          <Eyebrow color="#15803d">The 10-pillar evidence radar · percentile vs the 20-stock universe</Eyebrow>
           {met.data?.pillars ? (
             <FactorRadar pillars={pillars} scores={scores} ghost={met.data.sector_avg} ghostLabel={`${met.data.sector} average`} name={met.data.name} />
           ) : <Skeleton className="h-[360px] mt-3" />}
@@ -134,7 +134,7 @@ export default function Desk() {
 
       {/* SMART MONEY */}
       <Card className="mb-8" glow="#16a34a">
-        <Eyebrow color="#16a34a">Who's buying? · smart money from official NSE filings</Eyebrow>
+        <Eyebrow color="#15803d">Who's buying? · smart money from official NSE filings</Eyebrow>
         <p className="text-xs text-slate-400 mt-1 mb-4">A claim like "a big investor bought" counts only if it appears here, in an exchange filing. News or forwards saying so stay "unverified".</p>
         <SmartMoney symbol={symbol} />
       </Card>
@@ -143,7 +143,7 @@ export default function Desk() {
       <Card className="mb-8" glow="#0ea5e9">
         <div className="flex flex-wrap items-center gap-4 mb-4">
           <div>
-            <Eyebrow color="#16a34a">Station 3 · meet the desk</Eyebrow>
+            <Eyebrow color="#15803d">Station 3 · meet the desk</Eyebrow>
             <p className="text-sm text-slate-400">12 agents research, verify, debate and explain. Watch them work live.</p>
           </div>
           <button onClick={run} disabled={running}
@@ -168,14 +168,14 @@ function Results({ result }: { result: any }) {
   return (
     <div className="flex flex-col gap-8">
       <Card glow="#22c55e">
-        <Eyebrow color="#22c55e">Station 6 · the forecast</Eyebrow>
+        <Eyebrow color="#15803d">Station 6 · the forecast</Eyebrow>
         <div className="mt-4"><ForecastPanel result={result} /></div>
       </Card>
 
       <Card>
         <div className="flex items-start gap-4">
           <div className="flex-1">
-            <Eyebrow color="#65a30d">In plain words</Eyebrow>
+            <Eyebrow color="#4d7c0f">In plain words</Eyebrow>
             <h3 className="text-2xl font-bold mt-2">{exp.headline}</h3>
             <p className="text-slate-300 mt-3 leading-relaxed">{exp.simple_summary}</p>
           </div>
@@ -205,7 +205,7 @@ function Results({ result }: { result: any }) {
       </Card>
 
       <Card>
-        <Eyebrow color="#22c55e">Station 5 · the debate arena</Eyebrow>
+        <Eyebrow color="#15803d">Station 5 · the debate arena</Eyebrow>
         <p className="text-sm text-slate-300 mt-2 mb-4"><b>Judge's thesis:</b> {result.verdict.thesis}</p>
         <DebateArena debate={result.debate} citations={cites} winning={result.verdict.winning_side} />
         {result.verdict.what_would_change_my_mind?.length > 0 && (
@@ -218,7 +218,7 @@ function Results({ result }: { result: any }) {
 
       <div className="grid lg:grid-cols-2 gap-5">
         <Card>
-          <Eyebrow color="#16a34a">The analyst team</Eyebrow>
+          <Eyebrow color="#15803d">The analyst team</Eyebrow>
           <div className="flex flex-col gap-3 mt-3">
             {result.analysts.map((a: any) => (
               <div key={a.kind} className="rounded-xl border border-line p-3">
@@ -232,7 +232,7 @@ function Results({ result }: { result: any }) {
           </div>
         </Card>
         <Card>
-          <Eyebrow color="#facc15">News river · sentiment {result.sentiment.score >= 0 ? '+' : ''}{result.sentiment.score} ({result.sentiment.model})</Eyebrow>
+          <Eyebrow color="#a16207">News river · sentiment {result.sentiment.score >= 0 ? '+' : ''}{result.sentiment.score} ({result.sentiment.model})</Eyebrow>
           <div className="flex flex-col gap-1.5 mt-3 max-h-80 overflow-auto pr-1">
             {(result.sentiment_items || []).map((s: any, i: number) => (
               <motion.a key={i} href={s.url} target="_blank" rel="noreferrer" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }}
@@ -249,7 +249,7 @@ function Results({ result }: { result: any }) {
 
       <div className="grid lg:grid-cols-3 gap-5">
         <Card>
-          <Eyebrow color="#22c55e">Verified citations · {cites.length}</Eyebrow>
+          <Eyebrow color="#15803d">Verified citations · {cites.length}</Eyebrow>
           <div className="flex flex-col gap-2 mt-3 max-h-72 overflow-auto">
             {cites.map((c: any, i: number) => (
               <div key={i} className="text-xs border-b border-line/60 pb-2">
@@ -269,7 +269,7 @@ function Results({ result }: { result: any }) {
           </div>
         </Card>
         <Card>
-          <Eyebrow color="#16a34a">Kept out of the analysis</Eyebrow>
+          <Eyebrow color="#15803d">Kept out of the analysis</Eyebrow>
           <div className="flex flex-col gap-2 mt-3 max-h-72 overflow-auto">
             {[...result.blocked.map((b: any) => ({ ...b, kind: 'BLOCKED' })), ...result.quarantined.map((q: any) => ({ ...q, kind: 'QUARANTINED' }))].map((b: any, i: number) => (
               <div key={i} className="text-xs rounded-lg border border-red-500/30 p-2">

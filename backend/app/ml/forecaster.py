@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import itertools
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import joblib
@@ -42,7 +43,7 @@ LGB_PARAMS = {
 }
 
 
-def walk_forward_splits(dates: pd.Series, n_folds: int = 6, min_train_years: float = 3.0):
+def walk_forward_splits(dates: pd.Series, n_folds: int = 6, min_train_years: float = 3.0) -> Iterator[tuple[np.ndarray, np.ndarray]]:
     """Expanding-window splits. Train ends HORIZON_DAYS (purge) + 5 days (embargo)
     before the test block starts, so no training label overlaps the test period."""
     udates = np.sort(dates.unique())
@@ -84,23 +85,23 @@ def _reliability(y: np.ndarray, p: np.ndarray, bins: int = 10) -> list[dict]:
 def train(period: str = "10y") -> dict:
     panel = build_panel(period, training=True)
     data = panel.dropna(subset=["label"]).sort_values("date").reset_index(drop=True)
-    X, y = data[FEATURES], data["label"].astype(int).values
+    feats, y = data[FEATURES], data["label"].astype(int).values
 
     oof = np.full(len(data), np.nan)
     oof_cal = np.full(len(data), np.nan)
     oof_lr = np.full(len(data), np.nan)
     seen = np.zeros(len(data), dtype=bool)
     for tr, te in walk_forward_splits(data["date"]):
-        m = lgb.LGBMClassifier(**LGB_PARAMS).fit(X[tr], y[tr])
-        oof[te] = m.predict_proba(X[te])[:, 1]
+        m = lgb.LGBMClassifier(**LGB_PARAMS).fit(feats[tr], y[tr])
+        oof[te] = m.predict_proba(feats[te])[:, 1]
         # Honest calibration: calibrate this fold only with EARLIER folds' out-of-fold predictions.
         if seen.sum() > 2000:
             c = IsotonicRegression(out_of_bounds="clip", y_min=0.02, y_max=0.98).fit(oof[seen], y[seen])
             oof_cal[te] = c.predict(oof[te])
         seen |= te
         lr = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500))
-        lr.fit(X[tr].fillna(0), y[tr])
-        oof_lr[te] = lr.predict_proba(X[te].fillna(0))[:, 1]
+        lr.fit(feats[tr].fillna(0), y[tr])
+        oof_lr[te] = lr.predict_proba(feats[te].fillna(0))[:, 1]
 
     mask = ~np.isnan(oof)
     calibrator = IsotonicRegression(out_of_bounds="clip", y_min=0.02, y_max=0.98)
@@ -137,7 +138,7 @@ def train(period: str = "10y") -> dict:
         }
     )
 
-    final = lgb.LGBMClassifier(**LGB_PARAMS).fit(X, y)
+    final = lgb.LGBMClassifier(**LGB_PARAMS).fit(feats, y)
     metrics_d = metrics.__dict__
     metrics_d["shrink"] = shrink
     metrics_d["n_train_stocks"] = int(data["symbol"].nunique())

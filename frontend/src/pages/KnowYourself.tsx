@@ -43,10 +43,10 @@ export default function KnowYourself() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10">
-      <StationHeader n={2} title="Know yourself" color="#16a34a" subtitle="Investing is as much about your nerves as about numbers. Feel a real crash first, then tell us about you." />
+      <StationHeader n={2} title="Know yourself" color="#15803d" subtitle="Investing is as much about your nerves as about numbers. Feel a real crash first, then tell us about you." />
 
       <Card className="mb-6" glow={step === 1 ? '#ef4444' : undefined}>
-        <Eyebrow color="#16a34a">The crash simulator · real NIFTY 50 data, 2020</Eyebrow>
+        <Eyebrow color="#15803d">The crash simulator · real NIFTY 50 data, 2020</Eyebrow>
         {crash.isLoading ? <Skeleton className="h-72 mt-4" /> : (
           <div className="grid md:grid-cols-[1.4fr_1fr] gap-6 mt-4 items-center">
             <div className="h-72">
@@ -96,7 +96,7 @@ export default function KnowYourself() {
       </Card>
 
       <Card>
-        <Eyebrow color="#16a34a">Your risk profile</Eyebrow>
+        <Eyebrow color="#15803d">Your risk profile</Eyebrow>
         <div className="grid md:grid-cols-2 gap-4 mt-4">
           {QUIZ.map((item, qi) => (
             <div key={qi} className="rounded-xl border border-line p-4">

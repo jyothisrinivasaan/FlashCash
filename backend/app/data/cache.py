@@ -8,9 +8,11 @@ import pickle
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TypeVar
 
 from ..config import CACHE_DIR, SNAPSHOT_DIR
+
+T = TypeVar("T")
 
 
 def _path(namespace: str, key: str, ext: str) -> Path:
@@ -20,7 +22,7 @@ def _path(namespace: str, key: str, ext: str) -> Path:
     return d / f"{h}.{ext}"
 
 
-def cached(namespace: str, key: str, ttl_seconds: int, fn: Callable[[], Any]) -> Any:
+def cached(namespace: str, key: str, ttl_seconds: int, fn: Callable[[], T]) -> T:
     """Return a cached value if fresh; otherwise call fn. On failure, fall back to stale cache
     or the committed snapshot."""
     p = _path(namespace, key, "pkl")
@@ -39,6 +41,6 @@ def cached(namespace: str, key: str, ttl_seconds: int, fn: Callable[[], Any]) ->
         raise
 
 
-def write_json(path: Path, obj: Any) -> None:
+def write_json(path: Path, obj: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(obj, indent=2, default=str), encoding="utf-8")

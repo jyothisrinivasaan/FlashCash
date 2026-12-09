@@ -1,6 +1,19 @@
 # Evaluation map: where each scoring criterion is met
 
-Maps the handbook's scoring table to evidence in this repository.
+FlashCash is scored twice: by the Hack2Skill AI evaluator in Round 1, and by the technical jury against the handbook's criteria in Round 2. This page maps both to evidence in the repository.
+
+## Round 1: engineering criteria
+
+| Criterion | Evidence | Where to look |
+|---|---|---|
+| Code quality | Layered packages, typed agent contracts, central config; ruff with 15 rule sets incl. type annotations and McCabe complexity ≤ 10, 0 issues; ruff format; strict TypeScript + oxlint | `backend/pyproject.toml`, `backend/app/`, `frontend/tsconfig.app.json` |
+| Security | Threat model mapping each threat to mitigation, code and test; input limits, headers, CORS, strict JSON, secrets via env, non-root container | [SECURITY.md](../SECURITY.md) |
+| Efficiency | Rules-first routing, parallel analysts and debaters, TTL disk caches, LLM response cache, code-split frontend, SSE streaming, measured timings | README "How the evaluation criteria are addressed" |
+| Testing | 180 offline tests (155 backend, 25 frontend); CI on Python 3.11–3.13 with coverage | `backend/tests/`, `frontend/src/*.test.ts`, `.github/workflows/ci.yml` |
+| Accessibility | Three languages, read-aloud, skip link, landmarks, labels, live regions, focus ring, AA contrast, chart text alternatives, reduced motion | [ACCESSIBILITY.md](../ACCESSIBILITY.md) |
+| Problem statement alignment | All 8 requirements and 3 Market Shocks mapped to code and tests; every rule of the brief | [PROBLEM_STATEMENT.md](PROBLEM_STATEMENT.md), README |
+
+## Round 2: handbook criteria
 
 | Criterion (weight) | What we do | Where to look |
 |---|---|---|
@@ -21,4 +34,4 @@ Maps the handbook's scoring table to evidence in this repository.
 
 ## The 8 requirements
 
-See the table in the root `README.md`.
+See the table in the root [README](../README.md#the-eight-requirements-and-where-each-one-lives).
