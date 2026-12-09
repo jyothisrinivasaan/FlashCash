@@ -1,0 +1,1760 @@
+{
+  "run_id": "cbf61caaacdb",
+  "symbol": "HDFCBANK",
+  "name": "HDFC Bank",
+  "sector": "Banking",
+  "created": "2026-12-09T17:47:27+00:00",
+  "ml": {
+    "symbol": "HDFCBANK",
+    "as_of": "2026-12-09",
+    "horizon_days": 20,
+    "prob_beat_index": 0.5079768115337173,
+    "raw_model_prob": 0.4767969810946957,
+    "drivers": [
+      {
+        "feature": "rel_strength_60",
+        "label": "3-month strength vs NIFTY",
+        "value": 0.15304416558538247,
+        "push": -0.0767854619839084
+      },
+      {
+        "feature": "mkt_vol_20",
+        "label": "market volatility",
+        "value": 0.15696581954767136,
+        "push": -0.07078064132382436
+      },
+      {
+        "feature": "dist_52w_high",
+        "label": "distance from 52-week high",
+        "value": -0.12206574221609645,
+        "push": 0.06670655669572588
+      },
+      {
+        "feature": "beta_120",
+        "label": "sensitivity to the market (beta)",
+        "value": 1.2344978013380257,
+        "push": -0.0608138590846805
+      },
+      {
+        "feature": "ret_60",
+        "label": "3-month price change",
+        "value": 0.2610974105494266,
+        "push": -0.05769869862812694
+      },
+      {
+        "feature": "mkt_ret_20",
+        "label": "NIFTY 1-month trend",
+        "value": 0.03668245331521569,
+        "push": 0.048383238501683704
+      }
+    ],
+    "model_metrics": {
+      "brier": 0.24984201784431231,
+      "brier_baseline": 0.24994752712607224,
+      "log_loss": 0.6928307317271309,
+      "auc": 0.5193415310609091,
+      "hit_rate": 0.507037691401649,
+      "base_rate": 0.507243816254417,
+      "n_oof": 33960,
+      "lr_brier": 0.252212946854902,
+      "reliability": [
+        {
+          "predicted": 0.5153403223988585,
+          "observed": 0.5071422260183195,
+          "n": 33953
+        },
+        {
+          "top_quintile_excess_20d": 0.00823695070186555,
+          "bottom_quintile_excess_20d": 0.0052478932392983745
+        }
+      ],
+      "shrink": 0.2,
+      "n_train_stocks": 50
+    }
+  },
+  "sentiment": {
+    "score": 0.117,
+    "n": 16,
+    "model": "lexicon",
+    "positive": 3,
+    "negative": 1,
+    "neutral": 12,
+    "half_life_days": 7.0
+  },
+  "final_prob": 0.508,
+  "verdict": {
+    "thesis": "The evidence is thin on both sides and none of it measures HDFC Bank's return versus NIFTY over the next 20 trading days. The bull points (3 of 4 earnings beats, a 27.4% revenue CAGR, 12.0% analyst target upside) are backward-looking or rest on targets the source calls often optimistic. The bear points (a 5.29% earnings yield below the ~6.5% FD rate, a 45.3% target spread, ESOP allotments, undetailed management-change filings) are valuation and uncertainty flags, not hard negatives. The evidence is balanced, so the quant model's 51% stands as the anchor.",
+    "winning_side": "balanced",
+    "logit_shift": 0.0,
+    "shift_reason": "No passage contains news or filing evidence that the quant model cannot see and that clearly favors one side. The management-change and ESOP filings carry no detail, and the +0.97% RBI-hike reaction comes from only six events.",
+    "key_claims": [
+      {
+        "text": "HDFC Bank beat analyst earnings estimates in 3 of its last 4 results, with an average surprise of 3.8%.",
+        "doc_id": "d8cbf3f3a5#p0",
+        "quote": "Average earnings surprise (last 4 results): 3.8% \u00b7 beat 3/4"
+      },
+      {
+        "text": "The earnings yield of 5.29% is below the roughly 6.5% FD rate used as the comparison.",
+        "doc_id": "d7453fb94d#p0",
+        "quote": "comparable with an FD rate (~6.5%)"
+      },
+      {
+        "text": "The 12.0% analyst target upside rests on targets the source says are often optimistic.",
+        "doc_id": "f1d9f5bb05#p0",
+        "quote": "Targets are often optimistic."
+      },
+      {
+        "text": "Analysts disagree widely, with a 45.3% spread between the highest and lowest targets.",
+        "doc_id": "ae4e8064d6#p0",
+        "quote": "How far apart the highest and lowest targets are."
+      },
+      {
+        "text": "The +0.97% RBI-hike reaction covers only six hikes in 2022\u201323 and a 5-day window, not the 20-day horizon.",
+        "doc_id": "629a1d0a03#p0",
+        "quote": "How this stock moved vs NIFTY in the 5 days after 6 real RBI hikes (2022\u201323)."
+      },
+      {
+        "text": "The Change in Management filing gives no detail on what changed, so it cannot be read as bullish or bearish.",
+        "doc_id": "ebd25f8a1b#p0",
+        "quote": "has informed the Exchange about change in Management"
+      }
+    ],
+    "what_would_change_my_mind": [
+      "Details of the management-change filings showing a senior departure (bearish) or a clearly planned succession (mildly bullish).",
+      "Evidence of 20-day relative performance or earnings-revision momentum versus NIFTY.",
+      "Total share count or dilution size for the ESOP allotments, or newer financials than March 2026."
+    ],
+    "shock_adjustments": [],
+    "total_logit_shift": 0.0
+  },
+  "analysts": [
+    {
+      "agent": "Fundamental Analyst",
+      "kind": "fundamental",
+      "stance": "neutral",
+      "strength": 2,
+      "summary": "HDFC Bank's supplied fundamentals show strong multi-year revenue growth and a high net profit margin, but its return on equity and earnings yield look modest, and the evidence has no detail on its management changes. The evidence is mixed, so the overall fundamental picture is neutral. This is education, not investment advice.",
+      "claims": [
+        {
+          "text": "Revenue grew at a compound annual rate of 27.4% over FY2023 to FY2026.",
+          "doc_id": "b3389e3fee#p0",
+          "quote": "HDFC Bank Revenue CAGR (FY2023\u2013FY2026): 27.4%."
+        },
+        {
+          "text": "Net profit margin is 26.5%, meaning about 26.5 paise of every rupee of sales is kept as profit.",
+          "doc_id": "312d0ccbf3#p0",
+          "quote": "HDFC Bank Net profit margin: 26.5%"
+        },
+        {
+          "text": "Return on equity is 11.0%, meaning the bank earned about \u20b911 for every \u20b9100 of shareholders' money.",
+          "doc_id": "0e54482c00#p0",
+          "quote": "HDFC Bank Return on equity (ROE): 11.0%"
+        },
+        {
+          "text": "The earnings yield is 5.29%, which is below the roughly 6.5% FD rate cited in the evidence.",
+          "doc_id": "d7453fb94d#p0",
+          "quote": "comparable with an FD rate (~6.5%)"
+        },
+        {
+          "text": "The dividend yield is 1.50%, so the cash payout is small relative to the share price.",
+          "doc_id": "4b68189fdb#p0",
+          "quote": "HDFC Bank Dividend yield: 1.50%"
+        },
+        {
+          "text": "HDFC Bank has announced changes in management, and the evidence does not say what these changes are or whether they matter for the business.",
+          "doc_id": "ebd25f8a1b#p0",
+          "quote": "HDFC Bank Limited has informed the Exchange about change in Management"
+        }
+      ],
+      "risks": [
+        "The shareholding filing lists promoter holding at 0.00%, which may matter for how the company is governed and how investors judge alignment with owners.",
+        "Earnings yield of 5.29% is below the ~6.5% FD rate cited in the evidence, so the valuation case depends on future earnings growth.",
+        "Return on equity of 11.0% is modest, and the evidence does not compare it with peers or the bank's own history.",
+        "Three management-change announcements appear in the evidence with no details, leaving the reason and impact unclear."
+      ]
+    },
+    {
+      "agent": "Technical/Quant Analyst",
+      "kind": "technical",
+      "stance": "neutral",
+      "strength": 2,
+      "summary": "HDFC Bank has beaten NIFTY over the last three months by 13.0%, and its banking sector has also outperformed, which is encouraging. However, the stock is 12.2% below its 52-week high and tends to move more than the market, so the technical picture is mixed. The evidence supports a neutral reading rather than a clear buy or sell signal.",
+      "claims": [
+        {
+          "text": "HDFC Bank's 3-month return was 13.0% ahead of NIFTY over the recent period.",
+          "doc_id": "a1b3d01bf8#p0",
+          "quote": "HDFC Bank 3-month return vs NIFTY: 13.0%"
+        },
+        {
+          "text": "The banking sector index outperformed NIFTY by 3.4% over the last three months, so the industry trend is also positive.",
+          "doc_id": "12003c10a2#p0",
+          "quote": "HDFC Bank Banking sector vs NIFTY (3 months): 3.4%"
+        },
+        {
+          "text": "The stock is 12.2% below its 52-week high. The source says stocks near their 52-week high have tended to keep doing well, so this distance is a less favourable signal.",
+          "doc_id": "7a78728f3b#p0",
+          "quote": "Stocks near their 52-week high have tended to keep doing well."
+        },
+        {
+          "text": "The 1-year beta against NIFTY is 1.27, so the stock has tended to move about 1.27% for each 1% move in NIFTY, which amplifies both gains and losses.",
+          "doc_id": "d5cf0bfe20#p0",
+          "quote": "If NIFTY moves 1%, this tends to move about this much."
+        },
+        {
+          "text": "Across six RBI rate hikes in 2022\u201323, the stock's average excess return over the following 5 days was 0.97% versus NIFTY, a small positive reaction.",
+          "doc_id": "629a1d0a03#p0",
+          "quote": "Reaction to RBI rate hikes (avg 5-day excess return): 0.97%"
+        },
+        {
+          "text": "The stock is liquid, with average daily traded value of \u20b92,692 Cr over three months, so shares can usually be bought or sold without moving the price much.",
+          "doc_id": "6df528d1ca#p0",
+          "quote": "Average daily traded value (3m): \u20b92,692 Cr."
+        }
+      ],
+      "risks": [
+        "The 13.0% three-month outperformance is a single window, and the quant model's 3-month-strength driver points down, so the model and the raw return disagree.",
+        "Beta of 1.27 means losses could be amplified if NIFTY falls, and the stock is already 12.2% below its 52-week high.",
+        "HDFC Bank filed three 'Change in Management' notices (2026-10-31, 2026-11-06, 2026-11-30). The evidence does not say what changed, so the impact is unknown.",
+        "The RBI-hike reaction rests on only six episodes and a 5-day window, so it is weak evidence. The model's 51% probability is close to a coin flip."
+      ]
+    },
+    {
+      "agent": "News & Sentiment Analyst",
+      "kind": "news",
+      "stance": "neutral",
+      "strength": 1,
+      "summary": "HDFC Bank's recent news flow is thin and mostly from less established sources: 25 headlines in 30 days, with only 12% from established outlets. Three NSE notices about management changes were filed between late October and late November 2026, but the evidence gives no detail on what changed. Today's trading volume shows no unusual burst of attention, so there is no clear sign of hype.",
+      "claims": [
+        {
+          "text": "Google News RSS shows 25 headlines about HDFC Bank over the last 30 days.",
+          "doc_id": "f47cffaa0f#p0",
+          "quote": "News volume (30 days): 25 headlines"
+        },
+        {
+          "text": "Only about 12% of those headlines come from established outlets.",
+          "doc_id": "8e14466f29#p0",
+          "quote": "Share of news from established outlets: 12%"
+        },
+        {
+          "text": "HDFC Bank filed an NSE corporate announcement about a change in management on 2026-10-31.",
+          "doc_id": "514218e394#p0",
+          "quote": "HDFC Bank Limited has informed the Exchange about change in Management"
+        },
+        {
+          "text": "HDFC Bank filed another NSE corporate announcement about a change in management on 2026-11-06.",
+          "doc_id": "da13865534#p0",
+          "quote": "HDFC Bank Limited has informed the Exchange about change in Management"
+        },
+        {
+          "text": "HDFC Bank filed a further NSE corporate announcement about a change in management on 2026-11-30.",
+          "doc_id": "ebd25f8a1b#p0",
+          "quote": "HDFC Bank Limited has informed the Exchange about change in Management"
+        },
+        {
+          "text": "Today's volume surprise z-score is -0.88, which is below normal and does not show an unusual burst of trading attention.",
+          "doc_id": "8547616ab9#p0",
+          "quote": "Volume surprise today (z-score): -0.88"
+        }
+      ],
+      "risks": [
+        "The news base is small (25 headlines) and mostly from sources that are not established outlets, so sentiment readings may be unreliable.",
+        "The three management-change notices give no detail in the evidence, so it is unclear whether they are routine or material to the bank's outlook.",
+        "Sudden bursts of news attention are often followed by reversals, so any future spike should be treated with caution.",
+        "This is educational material only and not investment advice."
+      ]
+    },
+    {
+      "agent": "Macro Analyst",
+      "kind": "macro",
+      "stance": "neutral",
+      "strength": 2,
+      "summary": "The macro evidence is mixed. The banking sector has outperformed NIFTY over three months, and HDFC Bank's past reaction to RBI rate hikes was modestly positive, but its earnings yield is below the fixed-deposit rate cited in the data. The evidence has no current RBI policy rate or inflation figures, so it cannot show where the rate cycle is heading. This is educational analysis, not investment advice.",
+      "claims": [
+        {
+          "text": "The banking sector index (^NSEBANK) outperformed NIFTY by 3.4% over the last 3 months.",
+          "doc_id": "12003c10a2#p0",
+          "quote": "Banking sector vs NIFTY (3 months): 3.4%"
+        },
+        {
+          "text": "In the 5 days after 6 RBI rate hikes in 2022\u201323, HDFC Bank's average excess return versus NIFTY was 0.97%.",
+          "doc_id": "629a1d0a03#p0",
+          "quote": "Reaction to RBI rate hikes (avg 5-day excess return): 0.97%."
+        },
+        {
+          "text": "HDFC Bank's earnings yield is 5.29%, which is below the roughly 6.5% FD rate the data uses as a comparison, so the valuation looks less attractive than a fixed deposit on this measure.",
+          "doc_id": "d7453fb94d#p0",
+          "quote": "comparable with an FD rate (~6.5%)"
+        },
+        {
+          "text": "HDFC Bank's 1-year correlation with USD/INR is -0.20, a weak negative link, so currency moves are a minor factor.",
+          "doc_id": "77e3826b57#p0",
+          "quote": "Sensitivity to USD/INR (1-year correlation): -0.20"
+        },
+        {
+          "text": "HDFC Bank's 1-year correlation with Brent crude is -0.19, a weak negative link, so oil prices are a minor factor.",
+          "doc_id": "3212d02af3#p0",
+          "quote": "Sensitivity to Brent crude (1-year correlation): -0.19"
+        }
+      ],
+      "risks": [
+        "The evidence has no current RBI repo rate, inflation or net interest margin data, so the effect of the current rate cycle cannot be judged.",
+        "The rate-hike reaction rests on only 6 episodes from 2022\u201323, which is a small sample and not a forecast.",
+        "The earnings yield is below the FD benchmark cited, which argues against valuation support from rates.",
+        "The sector outperformance covers only 3 months and may not persist."
+      ]
+    }
+  ],
+  "debate": [
+    {
+      "position": "bull",
+      "argument": "HDFC Bank's reported results lean positive: it beat analyst earnings estimates in 3 of the last 4 results (average surprise 3.8%) and shows a 27.4% revenue CAGR for FY2023\u2013FY2026. The average analyst target sits 12.0% above today's price, and its average 5-day excess return after six RBI rate hikes was +0.97%, which suggests some resilience to tightening, though six events is a small sample. An RBI-approved re-appointment of an executive director points to leadership continuity. The quant model's 51% is close to a coin flip, so this case rests on the fundamentals, not on the model.",
+      "claims": [
+        {
+          "text": "HDFC Bank beat analyst earnings estimates in 3 of its last 4 results, with an average surprise of 3.8%.",
+          "doc_id": "d8cbf3f3a5#p0",
+          "quote": "Average earnings surprise (last 4 results): 3.8% \u00b7 beat 3/4"
+        },
+        {
+          "text": "HDFC Bank's revenue grew at a 27.4% CAGR over FY2023\u2013FY2026.",
+          "doc_id": "b3389e3fee#p0",
+          "quote": "Revenue CAGR (FY2023\u2013FY2026): 27.4%"
+        },
+        {
+          "text": "The average analyst target implies 12.0% upside from today's price.",
+          "doc_id": "f1d9f5bb05#p0",
+          "quote": "Analyst target upside: 12.0%"
+        },
+        {
+          "text": "Over the 5 days after six RBI rate hikes (2022\u201323), HDFC Bank's average excess return versus NIFTY was 0.97%.",
+          "doc_id": "629a1d0a03#p0",
+          "quote": "Reaction to RBI rate hikes (avg 5-day excess return): 0.97%"
+        },
+        {
+          "text": "The RBI approved the re-appointment of V. Srinivasa Rangan as Executive Director, supporting leadership continuity.",
+          "doc_id": "2cf25a44c4#p0",
+          "quote": "Approval from the Reserve Bank of India for re-appointment of Mr. V. Srinivasa Rangan"
+        }
+      ],
+      "rebuttals": [
+        "Bear point: the 5.29% earnings yield is below the ~6.5% FD benchmark (d7453fb94d#p0). Response: that is a single point-in-time valuation reading, and the earnings beats (d8cbf3f3a5#p0) and 27.4% revenue growth (b3389e3fee#p0) suggest the earnings base may be growing, though revenue growth alone does not prove profit growth.",
+        "Bear point: 45.3% analyst target spread (ae4e8064d6#p0) signals deep disagreement. Response: dispersion measures uncertainty about value, not direction; the average target still sits 12.0% above price (f1d9f5bb05#p0), so the consensus-average view is not negative.",
+        "Bear point: several 'Change in Management' filings in Oct\u2013Nov 2026 could signal turnover (ebd25f8a1b#p0, da13865534#p0, 514218e394#p0). Response: those filings' text does not say what changed, so they do not show negative turnover; the RBI-approved re-appointment (2cf25a44c4#p0) is the one specific governance item in the evidence, and it points to continuity."
+      ],
+      "strength": 2,
+      "round": 1
+    },
+    {
+      "position": "bear",
+      "argument": "The bear case rests on valuation and uncertainty rather than hard negatives. At about 5.29% earnings yield, HDFC Bank pays less than the roughly 6.5% FD rate, and analysts disagree widely (45.3% target spread), so the 12% upside depends on targets the source itself calls often optimistic. Three 'Change in Management' filings dated 31 Oct, 6 Nov and 30 Nov 2026 add governance churn, and ESOP allotments of about 1.2 million and 1.4 million shares may dilute holders. The bull data points (27.4% revenue CAGR, 3 of 4 earnings beats, +0.97% RBI-hike reaction) are backward-looking or small and do not show the stock will beat NIFTY over 20 trading days; the quant model's negative drivers are not backed by any evidence passage here, so strength is limited to 1.",
+      "claims": [
+        {
+          "text": "At today's price, HDFC Bank's earnings yield of 5.29% is below the ~6.5% FD rate the source uses as a comparison.",
+          "doc_id": "d7453fb94d#p0",
+          "quote": "Profit per \u20b9100 invested at today's price, comparable with an FD rate (~6.5%)."
+        },
+        {
+          "text": "Analysts' price targets are widely dispersed, with a 45.3% spread between the highest and lowest targets.",
+          "doc_id": "ae4e8064d6#p0",
+          "quote": "Analyst disagreement (target spread): 45.3%"
+        },
+        {
+          "text": "The 12.0% analyst target upside rests on targets that the source flags as often optimistic.",
+          "doc_id": "f1d9f5bb05#p0",
+          "quote": "Targets are often optimistic."
+        },
+        {
+          "text": "HDFC Bank filed a 'Change in Management' notice with the exchange, dated 30 Nov 2026; similar notices are dated 31 Oct and 6 Nov 2026.",
+          "doc_id": "ebd25f8a1b#p0",
+          "quote": "has informed the Exchange about change in Management"
+        },
+        {
+          "text": "HDFC Bank allotted 1,194,520 shares under ESOP/ESOS/ESPS, which may dilute existing holders; the passage does not state the size of the dilution.",
+          "doc_id": "7378eb1e28#p0",
+          "quote": "Allotment of 1194520 Shares."
+        }
+      ],
+      "rebuttals": [
+        "The bull's growth case relies on the 27.4% revenue CAGR for FY2023\u2013FY2026, which is trailing history. The passage gives no forecast, so past growth does not establish outperformance over the next 20 trading days.",
+        "The bull's earnings record is 'beat 3/4' with an average surprise of 3.8%, meaning one miss in four quarters and a modest size. That is supportive but too thin to offset the valuation and dispersion concerns.",
+        "The RBI-hike reaction of +0.97% average excess return over 5 days is positive and does contradict the bear view. It is a small average over six events, so it is not enough to override the valuation and governance evidence."
+      ],
+      "strength": 1,
+      "round": 1
+    },
+    {
+      "position": "skeptic",
+      "argument": "The evidence does not show that HDFC Bank will beat NIFTY over the next 20 trading days. The 51% quant reading is close to a coin flip, and its drivers conflict: proximity to the 52-week high pushes up, while 3-month relative strength and beta push down. The positive inputs are thin, resting on six RBI events, four earnings results, and financials dated March 2026, and the +0.12 sentiment score from 16 lexicon items is too weak to count as support.",
+      "claims": [
+        {
+          "text": "The RBI reaction figure of +0.97% comes from only six rate-hike events, which is too small a sample to establish a reliable pattern.",
+          "doc_id": "629a1d0a03#p0",
+          "quote": "after 6 real RBI hikes (2022\u201323)"
+        },
+        {
+          "text": "The 5.29% earnings yield sits below the roughly 6.5% FD benchmark cited in the same evidence, so the valuation cushion is thin.",
+          "doc_id": "d7453fb94d#p0",
+          "quote": "comparable with an FD rate (~6.5%)"
+        },
+        {
+          "text": "The 27.4% revenue CAGR relies on financial statements as of 2026-03-31, several months before today's date of 2026-12-09, so it is stale.",
+          "doc_id": "b3389e3fee#p0",
+          "quote": "financial statements, as of 2026-03-31"
+        },
+        {
+          "text": "Three of the four NSE 'Change in Management' items give no detail on who changed or why, so they cannot be read as bullish or bearish.",
+          "doc_id": "ebd25f8a1b#p0",
+          "quote": "HDFC Bank Limited has informed the Exchange about change in Management"
+        },
+        {
+          "text": "The evidence itself calls analyst targets optimistic, and a 45.3% target spread shows little agreement, so the 12.0% upside is weak support.",
+          "doc_id": "f1d9f5bb05#p0",
+          "quote": "Targets are often optimistic."
+        }
+      ],
+      "rebuttals": [
+        "To the bull: a 27.4% revenue CAGR and a 3/4 earnings beat are backward-looking and say nothing about the next 20 trading days relative to NIFTY. The revenue figure also ends at March 2026 data.",
+        "To the bear: citing the 5.29% earnings yield overreads one comparison. The RBI reaction is positive (+0.97%), so rate hikes have not clearly hurt the stock, though six events is far too few to rely on.",
+        "The 12.0% analyst upside should not be dismissed only because targets are optimistic. The 45.3% spread means the average target carries little information, so neither side can lean on it."
+      ],
+      "strength": 1,
+      "round": 1
+    },
+    {
+      "position": "bull",
+      "argument": "The bull case is thin but has some support: HDFC Bank beat earnings estimates in 3 of its last 4 results, and revenue grew at a 27.4% CAGR over FY2023\u2013FY2026. Its average 5-day excess return after six RBI rate hikes was +0.97%, and analysts' average target sits 12.0% above today's price. These points support a modest case for resilience relative to NIFTY, but none of the evidence measures the next 20 trading days directly.",
+      "claims": [
+        {
+          "text": "HDFC Bank's average 5-day excess return after six RBI rate hikes (2022\u201323) was +0.97% versus NIFTY.",
+          "doc_id": "629a1d0a03#p0",
+          "quote": "How this stock moved vs NIFTY in the 5 days after 6 real RBI hikes"
+        },
+        {
+          "text": "The average analyst target sits 12.0% above today's price.",
+          "doc_id": "f1d9f5bb05#p0",
+          "quote": "Gap between today's price and the average analyst target."
+        },
+        {
+          "text": "HDFC Bank beat earnings estimates in 3 of its last 4 results, with an average surprise of 3.8%.",
+          "doc_id": "d8cbf3f3a5#p0",
+          "quote": "Average earnings surprise (last 4 results): 3.8% \u00b7 beat 3/4."
+        },
+        {
+          "text": "Revenue grew at a 27.4% compound annual rate over FY2023\u2013FY2026.",
+          "doc_id": "b3389e3fee#p0",
+          "quote": "Revenue CAGR (FY2023\u2013FY2026): 27.4%"
+        },
+        {
+          "text": "The RBI approved the re-appointment of Mr. V. Srinivasa Rangan as Executive Director, which points to leadership continuity.",
+          "doc_id": "2cf25a44c4#p0",
+          "quote": "Approval from the Reserve Bank of India for re-appointment of Mr. V. Srinivasa Rangan"
+        }
+      ],
+      "rebuttals": [
+        "Bear's governance-churn point: the three 'Change in Management' filings (ebd25f8a1b, da13865534, 514218e394) say only that HDFC Bank 'has informed the Exchange about change in Management'. They give no detail of a negative change, so the evidence does not show governance harm.",
+        "Bear's dilution point: the ESOP allotments are 1194520 and 1412278 shares, but the evidence gives no share count to measure them against. Dilution is therefore unquantified, not shown to be material.",
+        "Bear's valuation point: the bull concedes that the 5.29% earnings yield is below the ~6.5% FD rate in the evidence, and that the 12.0% upside comes from analyst targets the source says are often optimistic. That is why the strength is rated 1, not higher."
+      ],
+      "strength": 1,
+      "round": 2
+    },
+    {
+      "position": "bear",
+      "argument": "The evidence supports a narrow bear case: at a 5.29% earnings yield, HDFC Bank pays less than the roughly 6.5% FD benchmark cited in its own data, and the 45.3% target spread means the 12.0% average upside rests on targets the source calls often optimistic. Two ESOP allotments (1,194,520 and 1,412,278 shares) may add dilution, and three change-in-management filings add uncertainty, though the filing text gives no detail on what changed. Nothing in the passages measures HDFC Bank against NIFTY over 20 trading days, so the bear case shows weak valuation support rather than proof of underperformance. Strength is 1 because an underperformance call needs assumptions the evidence does not supply.",
+      "claims": [
+        {
+          "text": "The earnings yield of 5.29% sits below the roughly 6.5% FD rate used as the comparison benchmark.",
+          "doc_id": "d7453fb94d#p0",
+          "quote": "Profit per \u20b9100 invested at today's price, comparable with an FD rate (~6.5%)."
+        },
+        {
+          "text": "Analysts disagree widely, with a target spread of 45.3% between the highest and lowest targets.",
+          "doc_id": "ae4e8064d6#p0",
+          "quote": "Analyst disagreement (target spread): 45.3%."
+        },
+        {
+          "text": "The source states that analyst targets are often optimistic, which weakens the 12.0% upside as a forecast.",
+          "doc_id": "f1d9f5bb05#p0",
+          "quote": "Targets are often optimistic."
+        },
+        {
+          "text": "HDFC Bank allotted 1,194,520 shares under an ESOP, a source of possible dilution for existing holders.",
+          "doc_id": "7378eb1e28#p0",
+          "quote": "Allotment of 1194520 Shares."
+        },
+        {
+          "text": "The +0.97% RBI-hike reaction is computed from only six events, so it is too small a sample to show resilience.",
+          "doc_id": "629a1d0a03#p0",
+          "quote": "How this stock moved vs NIFTY in the 5 days after 6 real RBI hikes (2022\u201323)."
+        }
+      ],
+      "rebuttals": [
+        "The bull's 27.4% revenue CAGR and 3-of-4 earnings beats are backward-looking: the CAGR is described as 'smoothed over several years', and neither figure measures return relative to NIFTY over the next 20 trading days.",
+        "The bull's 12.0% analyst upside is a weak anchor because the same source calls targets often optimistic and the target spread is 45.3%, so the average hides large disagreement.",
+        "I do not rely on the quant model's drivers, since no passage supports them; the skeptic's point that the 51% reading is close to a coin flip stands. The three change-in-management filings also say only that the company 'has informed the Exchange', so I do not present them as proof of harm."
+      ],
+      "strength": 1,
+      "round": 2
+    },
+    {
+      "position": "skeptic",
+      "argument": "The evidence does not show that HDFC Bank will beat NIFTY over the next 20 trading days. None of the passages measures forward relative return, and the 51% quant reading has no supporting passage here. The bull's positives are backward-looking or small: a 27.4% CAGR dated 2026-03-31, three beats in four results, and six RBI events averaging +0.97% over five days. The bear also overreaches: the filings disclose only that a change occurred, and the ESOP passages give share counts without a total to measure dilution, so strength stays at 1.",
+      "claims": [
+        {
+          "text": "The revenue CAGR figure is dated to 2026-03-31, so it describes financials that are roughly eight months old as of 2026-12-09.",
+          "doc_id": "b3389e3fee#p0",
+          "quote": "Source: yfinance (Yahoo Finance) financial statements, as of 2026-03-31."
+        },
+        {
+          "text": "The earnings-surprise figure covers only the last four results, with 3 beats out of 4.",
+          "doc_id": "d8cbf3f3a5#p0",
+          "quote": "Average earnings surprise (last 4 results): 3.8% \u00b7 beat 3/4."
+        },
+        {
+          "text": "The +0.97% RBI-hike reaction is measured over a 5-day window across six events, not over the 20-day horizon in question.",
+          "doc_id": "629a1d0a03#p0",
+          "quote": "How this stock moved vs NIFTY in the 5 days after 6 real RBI hikes (2022\u201323)."
+        },
+        {
+          "text": "The source itself describes analyst price targets as often optimistic, which weakens the 12.0% upside as evidence.",
+          "doc_id": "f1d9f5bb05#p0",
+          "quote": "Targets are often optimistic."
+        },
+        {
+          "text": "The earnings-yield comparison is to an FD rate that the source frames only as a rough comparison (~6.5%), not as a like-for-like return.",
+          "doc_id": "d7453fb94d#p0",
+          "quote": "comparable with an FD rate (~6.5%)."
+        }
+      ],
+      "rebuttals": [
+        "Bull: three beats in four results and a 27.4% CAGR describe past performance; a 3.8% average surprise on four reports does not forecast 20-day relative return, and the CAGR is stale as of 2026-03-31.",
+        "Bull: the +0.97% RBI-hike reaction is an average over six events with no spread shown and a 5-day window that does not reach the 20-day horizon, so it cannot show resilience over the period asked.",
+        "Bear: calling the Change in Management filings governance churn goes beyond their text, which says only that a change was informed, and the ESOP allotments give share counts with no total shares outstanding, so dilution size is unknown. The bear's FD comparison also sets an earnings yield against a fixed deposit rate, which are not like-for-like."
+      ],
+      "strength": 1,
+      "round": 2
+    }
+  ],
+  "citations": [
+    {
+      "text": "HDFC Bank beat analyst earnings estimates in 3 of its last 4 results, with an average surprise of 3.8%.",
+      "doc_id": "d8cbf3f3a5#p0",
+      "quote": "Average earnings surprise (last 4 results): 3.8% \u00b7 beat 3/4",
+      "source": "yfinance earnings dates",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Average earnings surprise (last 4 results)",
+      "published": "",
+      "passage": "HDFC Bank Average earnings surprise (last 4 results): 3.8% \u00b7 beat 3/4. Did profits come in above or below what analysts expected? Source: yfinance earnings dates."
+    },
+    {
+      "text": "The earnings yield of 5.29% is below the roughly 6.5% FD rate used as the comparison.",
+      "doc_id": "d7453fb94d#p0",
+      "quote": "comparable with an FD rate (~6.5%)",
+      "source": "computed from yfinance P/E",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Earnings yield (1 \u00f7 P/E)",
+      "published": "",
+      "passage": "HDFC Bank Earnings yield (1 \u00f7 P/E): 5.29%. Profit per \u20b9100 invested at today's price, comparable with an FD rate (~6.5%). Source: computed from yfinance P/E."
+    },
+    {
+      "text": "The 12.0% analyst target upside rests on targets the source says are often optimistic.",
+      "doc_id": "f1d9f5bb05#p0",
+      "quote": "Targets are often optimistic.",
+      "source": "yfinance analyst estimates",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Analyst target upside",
+      "published": "",
+      "passage": "HDFC Bank Analyst target upside: 12.0%. Gap between today's price and the average analyst target. Targets are often optimistic. Source: yfinance analyst estimates."
+    },
+    {
+      "text": "Analysts disagree widely, with a 45.3% spread between the highest and lowest targets.",
+      "doc_id": "ae4e8064d6#p0",
+      "quote": "How far apart the highest and lowest targets are.",
+      "source": "yfinance analyst estimates",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Analyst disagreement (target spread)",
+      "published": "",
+      "passage": "HDFC Bank Analyst disagreement (target spread): 45.3%. How far apart the highest and lowest targets are. Source: yfinance analyst estimates."
+    },
+    {
+      "text": "The Change in Management filing gives no detail on what changed, so it cannot be read as bullish or bearish.",
+      "doc_id": "ebd25f8a1b#p0",
+      "quote": "has informed the Exchange about change in Management",
+      "source": "NSE corporate announcement",
+      "tier": 1,
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_30112026203613_Stock_exchange_intimation_-_Srini_V.pdf",
+      "title": "HDFC Bank: Change in Management",
+      "published": "2026-11-30 20:39:12",
+      "passage": "HDFC Bank Limited has informed the Exchange about change in Management"
+    },
+    {
+      "text": "Revenue grew at a compound annual rate of 27.4% over FY2023 to FY2026.",
+      "doc_id": "b3389e3fee#p0",
+      "quote": "HDFC Bank Revenue CAGR (FY2023\u2013FY2026): 27.4%.",
+      "source": "yfinance (Yahoo Finance) financial statements",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Revenue CAGR (FY2023\u2013FY2026)",
+      "published": "2026-03-31",
+      "passage": "HDFC Bank Revenue CAGR (FY2023\u2013FY2026): 27.4%. How fast revenue grew per year, smoothed over several years. Source: yfinance (Yahoo Finance) financial statements, as of 2026-03-31."
+    },
+    {
+      "text": "Net profit margin is 26.5%, meaning about 26.5 paise of every rupee of sales is kept as profit.",
+      "doc_id": "312d0ccbf3#p0",
+      "quote": "HDFC Bank Net profit margin: 26.5%",
+      "source": "yfinance quote summary",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Net profit margin",
+      "published": "",
+      "passage": "HDFC Bank Net profit margin: 26.5%. Share of every \u20b9 of sales kept as profit. Source: yfinance quote summary."
+    },
+    {
+      "text": "The dividend yield is 1.50%, so the cash payout is small relative to the share price.",
+      "doc_id": "4b68189fdb#p0",
+      "quote": "HDFC Bank Dividend yield: 1.50%",
+      "source": "yfinance quote summary",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Dividend yield",
+      "published": "",
+      "passage": "HDFC Bank Dividend yield: 1.50%. Yearly cash dividend as % of price. Source: yfinance quote summary."
+    },
+    {
+      "text": "HDFC Bank has announced changes in management, and the evidence does not say what these changes are or whether they matter for the business.",
+      "doc_id": "ebd25f8a1b#p0",
+      "quote": "HDFC Bank Limited has informed the Exchange about change in Management",
+      "source": "NSE corporate announcement",
+      "tier": 1,
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_30112026203613_Stock_exchange_intimation_-_Srini_V.pdf",
+      "title": "HDFC Bank: Change in Management",
+      "published": "2026-11-30 20:39:12",
+      "passage": "HDFC Bank Limited has informed the Exchange about change in Management"
+    },
+    {
+      "text": "HDFC Bank's 3-month return was 13.0% ahead of NIFTY over the recent period.",
+      "doc_id": "a1b3d01bf8#p0",
+      "quote": "HDFC Bank 3-month return vs NIFTY: 13.0%",
+      "source": "computed from NSE prices via yfinance",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/history",
+      "title": "HDFC Bank: 3-month return vs NIFTY",
+      "published": "2026-12-09",
+      "passage": "HDFC Bank 3-month return vs NIFTY: 13.0%. Has it beaten the market recently? Source: computed from NSE prices via yfinance, as of 2026-12-09."
+    },
+    {
+      "text": "The banking sector index outperformed NIFTY by 3.4% over the last three months, so the industry trend is also positive.",
+      "doc_id": "12003c10a2#p0",
+      "quote": "HDFC Bank Banking sector vs NIFTY (3 months): 3.4%",
+      "source": "yfinance sector index ^NSEBANK",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/^NSEBANK",
+      "title": "HDFC Bank: Banking sector vs NIFTY (3 months)",
+      "published": "",
+      "passage": "HDFC Bank Banking sector vs NIFTY (3 months): 3.4%. Is the whole industry in or out of favour? Source: yfinance sector index ^NSEBANK."
+    },
+    {
+      "text": "The stock is 12.2% below its 52-week high. The source says stocks near their 52-week high have tended to keep doing well, so this distance is a less favourable signal.",
+      "doc_id": "7a78728f3b#p0",
+      "quote": "Stocks near their 52-week high have tended to keep doing well.",
+      "source": "computed from NSE prices via yfinance",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/history",
+      "title": "HDFC Bank: Distance from 52-week high",
+      "published": "2026-12-09",
+      "passage": "HDFC Bank Distance from 52-week high: -12.2%. Stocks near their 52-week high have tended to keep doing well. Source: computed from NSE prices via yfinance, as of 2026-12-09."
+    },
+    {
+      "text": "The 1-year beta against NIFTY is 1.27, so the stock has tended to move about 1.27% for each 1% move in NIFTY, which amplifies both gains and losses.",
+      "doc_id": "d5cf0bfe20#p0",
+      "quote": "If NIFTY moves 1%, this tends to move about this much.",
+      "source": "computed from NSE prices via yfinance",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/history",
+      "title": "HDFC Bank: Beta vs NIFTY (1 year)",
+      "published": "2026-12-09",
+      "passage": "HDFC Bank Beta vs NIFTY (1 year): 1.27. If NIFTY moves 1%, this tends to move about this much. Source: computed from NSE prices via yfinance, as of 2026-12-09."
+    },
+    {
+      "text": "Across six RBI rate hikes in 2022\u201323, the stock's average excess return over the following 5 days was 0.97% versus NIFTY, a small positive reaction.",
+      "doc_id": "629a1d0a03#p0",
+      "quote": "Reaction to RBI rate hikes (avg 5-day excess return): 0.97%",
+      "source": "computed from yfinance prices + RBI policy dates",
+      "tier": 1,
+      "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+      "title": "HDFC Bank: Reaction to RBI rate hikes (avg 5-day excess return)",
+      "published": "",
+      "passage": "HDFC Bank Reaction to RBI rate hikes (avg 5-day excess return): 0.97%. How this stock moved vs NIFTY in the 5 days after 6 real RBI hikes (2022\u201323). Source: computed from yfinance prices + RBI policy dates."
+    },
+    {
+      "text": "The stock is liquid, with average daily traded value of \u20b92,692 Cr over three months, so shares can usually be bought or sold without moving the price much.",
+      "doc_id": "6df528d1ca#p0",
+      "quote": "Average daily traded value (3m): \u20b92,692 Cr.",
+      "source": "computed from NSE prices via yfinance",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/history",
+      "title": "HDFC Bank: Average daily traded value (3m)",
+      "published": "2026-12-09",
+      "passage": "HDFC Bank Average daily traded value (3m): \u20b92,692 Cr. How easily shares can be bought or sold without moving the price. Source: computed from NSE prices via yfinance, as of 2026-12-09."
+    },
+    {
+      "text": "Google News RSS shows 25 headlines about HDFC Bank over the last 30 days.",
+      "doc_id": "f47cffaa0f#p0",
+      "quote": "News volume (30 days): 25 headlines",
+      "source": "Google News RSS",
+      "tier": 2,
+      "url": "https://news.google.com/search?q=HDFC+Bank",
+      "title": "HDFC Bank: News volume (30 days)",
+      "published": "",
+      "passage": "HDFC Bank News volume (30 days): 25 headlines. Sudden bursts of attention are often followed by reversals. Source: Google News RSS."
+    },
+    {
+      "text": "Only about 12% of those headlines come from established outlets.",
+      "doc_id": "8e14466f29#p0",
+      "quote": "Share of news from established outlets: 12%",
+      "source": "computed from Google News RSS",
+      "tier": 2,
+      "url": "",
+      "title": "HDFC Bank: Share of news from established outlets",
+      "published": "",
+      "passage": "HDFC Bank Share of news from established outlets: 12%. Official and established sources are more reliable than unknown blogs. Source: computed from Google News RSS."
+    },
+    {
+      "text": "HDFC Bank filed an NSE corporate announcement about a change in management on 2026-10-31.",
+      "doc_id": "514218e394#p0",
+      "quote": "HDFC Bank Limited has informed the Exchange about change in Management",
+      "source": "NSE corporate announcement",
+      "tier": 1,
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_31102026221631_SE_INTIMATION-_Sanjay_Dsouza.pdf",
+      "title": "HDFC Bank: Change in Management",
+      "published": "2026-10-31 22:16:44",
+      "passage": "HDFC Bank Limited has informed the Exchange about change in Management"
+    },
+    {
+      "text": "HDFC Bank filed another NSE corporate announcement about a change in management on 2026-11-06.",
+      "doc_id": "da13865534#p0",
+      "quote": "HDFC Bank Limited has informed the Exchange about change in Management",
+      "source": "NSE corporate announcement",
+      "tier": 1,
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_06112026152141_SE_Intimation-Srivatsan.pdf",
+      "title": "HDFC Bank: Change in Management",
+      "published": "2026-11-06 15:21:56",
+      "passage": "HDFC Bank Limited has informed the Exchange about change in Management"
+    },
+    {
+      "text": "Today's volume surprise z-score is -0.88, which is below normal and does not show an unusual burst of trading attention.",
+      "doc_id": "8547616ab9#p0",
+      "quote": "Volume surprise today (z-score): -0.88",
+      "source": "computed from NSE prices via yfinance",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/history",
+      "title": "HDFC Bank: Volume surprise today (z-score)",
+      "published": "2026-12-09",
+      "passage": "HDFC Bank Volume surprise today (z-score): -0.88. Unusually high volume shows a burst of attention. Source: computed from NSE prices via yfinance, as of 2026-12-09."
+    },
+    {
+      "text": "The banking sector index (^NSEBANK) outperformed NIFTY by 3.4% over the last 3 months.",
+      "doc_id": "12003c10a2#p0",
+      "quote": "Banking sector vs NIFTY (3 months): 3.4%",
+      "source": "yfinance sector index ^NSEBANK",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/^NSEBANK",
+      "title": "HDFC Bank: Banking sector vs NIFTY (3 months)",
+      "published": "",
+      "passage": "HDFC Bank Banking sector vs NIFTY (3 months): 3.4%. Is the whole industry in or out of favour? Source: yfinance sector index ^NSEBANK."
+    },
+    {
+      "text": "HDFC Bank's 1-year correlation with USD/INR is -0.20, a weak negative link, so currency moves are a minor factor.",
+      "doc_id": "77e3826b57#p0",
+      "quote": "Sensitivity to USD/INR (1-year correlation): -0.20",
+      "source": "computed from yfinance INR=X",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/INR=X",
+      "title": "HDFC Bank: Sensitivity to USD/INR (1-year correlation)",
+      "published": "",
+      "passage": "HDFC Bank Sensitivity to USD/INR (1-year correlation): -0.20. Exporters (IT, pharma) tend to gain when the rupee weakens; importers lose. Source: computed from yfinance INR=X."
+    },
+    {
+      "text": "HDFC Bank's 1-year correlation with Brent crude is -0.19, a weak negative link, so oil prices are a minor factor.",
+      "doc_id": "3212d02af3#p0",
+      "quote": "Sensitivity to Brent crude (1-year correlation): -0.19",
+      "source": "computed from yfinance BZ=F",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/BZ=F",
+      "title": "HDFC Bank: Sensitivity to Brent crude (1-year correlation)",
+      "published": "",
+      "passage": "HDFC Bank Sensitivity to Brent crude (1-year correlation): -0.19. Oil prices hit fuel users (paints, auto, aviation) and help producers. Source: computed from yfinance BZ=F."
+    },
+    {
+      "text": "HDFC Bank's revenue grew at a 27.4% CAGR over FY2023\u2013FY2026.",
+      "doc_id": "b3389e3fee#p0",
+      "quote": "Revenue CAGR (FY2023\u2013FY2026): 27.4%",
+      "source": "yfinance (Yahoo Finance) financial statements",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Revenue CAGR (FY2023\u2013FY2026)",
+      "published": "2026-03-31",
+      "passage": "HDFC Bank Revenue CAGR (FY2023\u2013FY2026): 27.4%. How fast revenue grew per year, smoothed over several years. Source: yfinance (Yahoo Finance) financial statements, as of 2026-03-31."
+    },
+    {
+      "text": "The average analyst target implies 12.0% upside from today's price.",
+      "doc_id": "f1d9f5bb05#p0",
+      "quote": "Analyst target upside: 12.0%",
+      "source": "yfinance analyst estimates",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Analyst target upside",
+      "published": "",
+      "passage": "HDFC Bank Analyst target upside: 12.0%. Gap between today's price and the average analyst target. Targets are often optimistic. Source: yfinance analyst estimates."
+    },
+    {
+      "text": "The RBI approved the re-appointment of V. Srinivasa Rangan as Executive Director, supporting leadership continuity.",
+      "doc_id": "2cf25a44c4#p0",
+      "quote": "Approval from the Reserve Bank of India for re-appointment of Mr. V. Srinivasa Rangan",
+      "source": "NSE corporate announcement",
+      "tier": 1,
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_12112026173223_SE_Intimation-_VSR.pdf",
+      "title": "HDFC Bank: General Updates",
+      "published": "2026-11-12 17:33:25",
+      "passage": "HDFC Bank Limited has informed the Exchange about Approval from the Reserve Bank of India for re-appointment of Mr. V. Srinivasa Rangan asthe Whole-time Director (designated as Executive Director) of HDFC Bank Limited"
+    },
+    {
+      "text": "At today's price, HDFC Bank's earnings yield of 5.29% is below the ~6.5% FD rate the source uses as a comparison.",
+      "doc_id": "d7453fb94d#p0",
+      "quote": "Profit per \u20b9100 invested at today's price, comparable with an FD rate (~6.5%).",
+      "source": "computed from yfinance P/E",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Earnings yield (1 \u00f7 P/E)",
+      "published": "",
+      "passage": "HDFC Bank Earnings yield (1 \u00f7 P/E): 5.29%. Profit per \u20b9100 invested at today's price, comparable with an FD rate (~6.5%). Source: computed from yfinance P/E."
+    },
+    {
+      "text": "Analysts' price targets are widely dispersed, with a 45.3% spread between the highest and lowest targets.",
+      "doc_id": "ae4e8064d6#p0",
+      "quote": "Analyst disagreement (target spread): 45.3%",
+      "source": "yfinance analyst estimates",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Analyst disagreement (target spread)",
+      "published": "",
+      "passage": "HDFC Bank Analyst disagreement (target spread): 45.3%. How far apart the highest and lowest targets are. Source: yfinance analyst estimates."
+    },
+    {
+      "text": "HDFC Bank allotted 1,194,520 shares under ESOP/ESOS/ESPS, which may dilute existing holders; the passage does not state the size of the dilution.",
+      "doc_id": "7378eb1e28#p0",
+      "quote": "Allotment of 1194520 Shares.",
+      "source": "NSE corporate announcement",
+      "tier": 1,
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK_30112026122539_SELetterESOP30112026.pdf",
+      "title": "HDFC Bank: ESOP/ESOS/ESPS",
+      "published": "2026-11-30 12:26:11",
+      "passage": "HDFC Bank Limited has informed the Exchange regarding Allotment of 1194520 Shares."
+    },
+    {
+      "text": "The RBI reaction figure of +0.97% comes from only six rate-hike events, which is too small a sample to establish a reliable pattern.",
+      "doc_id": "629a1d0a03#p0",
+      "quote": "after 6 real RBI hikes (2022\u201323)",
+      "source": "computed from yfinance prices + RBI policy dates",
+      "tier": 1,
+      "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+      "title": "HDFC Bank: Reaction to RBI rate hikes (avg 5-day excess return)",
+      "published": "",
+      "passage": "HDFC Bank Reaction to RBI rate hikes (avg 5-day excess return): 0.97%. How this stock moved vs NIFTY in the 5 days after 6 real RBI hikes (2022\u201323). Source: computed from yfinance prices + RBI policy dates."
+    },
+    {
+      "text": "The average analyst target sits 12.0% above today's price.",
+      "doc_id": "f1d9f5bb05#p0",
+      "quote": "Gap between today's price and the average analyst target.",
+      "source": "yfinance analyst estimates",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Analyst target upside",
+      "published": "",
+      "passage": "HDFC Bank Analyst target upside: 12.0%. Gap between today's price and the average analyst target. Targets are often optimistic. Source: yfinance analyst estimates."
+    },
+    {
+      "text": "The earnings-yield comparison is to an FD rate that the source frames only as a rough comparison (~6.5%), not as a like-for-like return.",
+      "doc_id": "d7453fb94d#p0",
+      "quote": "comparable with an FD rate (~6.5%).",
+      "source": "computed from yfinance P/E",
+      "tier": 2,
+      "url": "https://finance.yahoo.com/quote/HDFCBANK.NS/financials",
+      "title": "HDFC Bank: Earnings yield (1 \u00f7 P/E)",
+      "published": "",
+      "passage": "HDFC Bank Earnings yield (1 \u00f7 P/E): 5.29%. Profit per \u20b9100 invested at today's price, comparable with an FD rate (~6.5%). Source: computed from yfinance P/E."
+    }
+  ],
+  "hallucinations_caught": [
+    {
+      "text": "The +0.97% RBI-hike reaction covers only six hikes in 2022\u201323 and a 5-day window, not the 20-day horizon.",
+      "doc_id": "629a1d0a03#p0",
+      "quote": "How this stock moved vs NIFTY in the 5 days after 6 real RBI hikes (2022\u201323).",
+      "reason": "numbers not in source: 20"
+    },
+    {
+      "text": "Return on equity is 11.0%, meaning the bank earned about \u20b911 for every \u20b9100 of shareholders' money.",
+      "doc_id": "0e54482c00#p0",
+      "quote": "HDFC Bank Return on equity (ROE): 11.0%",
+      "reason": "numbers not in source: 11"
+    },
+    {
+      "text": "The 27.4% revenue CAGR relies on financial statements as of 2026-03-31, several months before today's date of 2026-12-09, so it is stale.",
+      "doc_id": "b3389e3fee#p0",
+      "quote": "financial statements, as of 2026-03-31",
+      "reason": "numbers not in source: 12, 09"
+    },
+    {
+      "text": "The revenue CAGR figure is dated to 2026-03-31, so it describes financials that are roughly eight months old as of 2026-12-09.",
+      "doc_id": "b3389e3fee#p0",
+      "quote": "Source: yfinance (Yahoo Finance) financial statements, as of 2026-03-31.",
+      "reason": "numbers not in source: 12, 09"
+    }
+  ],
+  "blocked": [],
+  "quarantined": [
+    {
+      "doc_id": "bfddbd119d",
+      "title": "HDFC Bank shares recover 22% in Nov, adds \u20b92.38 lakh crore in market value. What's fuelling the rebound? - Livemint",
+      "source": "Livemint",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "c1543cd297",
+      "title": "HDFC Bank stock can double in 4 years; IT and consumer stocks offer value: Renaissance\u2019s Pankaj Murarka - CNBC TV18",
+      "source": "CNBC TV18",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "59d1110e95",
+      "title": "HDFC Bank: Free cash flow CAGR (FY2023\u2013FY2026)",
+      "source": "yfinance (Yahoo Finance) financial statements",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": [
+        {
+          "doc_id": "b3389e3fee",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Revenue CAGR (FY2023\u2013FY2026)",
+          "similarity": 0.73
+        },
+        {
+          "doc_id": "f96cc3e58f",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Net profit CAGR (FY2023\u2013FY2026)",
+          "similarity": 0.74
+        },
+        {
+          "doc_id": "e5b5740d36",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Book value CAGR (FY2023\u2013FY2026)",
+          "similarity": 0.72
+        },
+        {
+          "doc_id": "c12d17afd2",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Growth consistency (years with rising sales)",
+          "similarity": 0.61
+        },
+        {
+          "doc_id": "2b445ade6d",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Cash conversion (operating cash \u00f7 profit)",
+          "similarity": 0.65
+        },
+        {
+          "doc_id": "0d49d59500",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Accruals ratio",
+          "similarity": 0.69
+        },
+        {
+          "doc_id": "df8cf41b28",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Asset turnover",
+          "similarity": 0.68
+        },
+        {
+          "doc_id": "268418c5d6",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Asset growth (last year)",
+          "similarity": 0.63
+        },
+        {
+          "doc_id": "9e22a7a7f6",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Piotroski F-score (0\u20139)",
+          "similarity": 0.68
+        },
+        {
+          "doc_id": "bef8bc9777",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Share count change (2023\u20132026)",
+          "similarity": 0.73
+        }
+      ]
+    },
+    {
+      "doc_id": "2b445ade6d",
+      "title": "HDFC Bank: Cash conversion (operating cash \u00f7 profit)",
+      "source": "yfinance (Yahoo Finance) financial statements",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": [
+        {
+          "doc_id": "b3389e3fee",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Revenue CAGR (FY2023\u2013FY2026)",
+          "similarity": 0.58
+        },
+        {
+          "doc_id": "f96cc3e58f",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Net profit CAGR (FY2023\u2013FY2026)",
+          "similarity": 0.61
+        },
+        {
+          "doc_id": "e5b5740d36",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Book value CAGR (FY2023\u2013FY2026)",
+          "similarity": 0.6
+        },
+        {
+          "doc_id": "c12d17afd2",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Growth consistency (years with rising sales)",
+          "similarity": 0.63
+        },
+        {
+          "doc_id": "0d49d59500",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Accruals ratio",
+          "similarity": 0.68
+        },
+        {
+          "doc_id": "df8cf41b28",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Asset turnover",
+          "similarity": 0.68
+        },
+        {
+          "doc_id": "268418c5d6",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Asset growth (last year)",
+          "similarity": 0.64
+        },
+        {
+          "doc_id": "9e22a7a7f6",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Piotroski F-score (0\u20139)",
+          "similarity": 0.62
+        },
+        {
+          "doc_id": "bef8bc9777",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Share count change (2023\u20132026)",
+          "similarity": 0.61
+        }
+      ]
+    },
+    {
+      "doc_id": "9e22a7a7f6",
+      "title": "HDFC Bank: Piotroski F-score (0\u20139)",
+      "source": "yfinance (Yahoo Finance) financial statements",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": [
+        {
+          "doc_id": "b3389e3fee",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Revenue CAGR (FY2023\u2013FY2026)",
+          "similarity": 0.6
+        },
+        {
+          "doc_id": "f96cc3e58f",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Net profit CAGR (FY2023\u2013FY2026)",
+          "similarity": 0.62
+        },
+        {
+          "doc_id": "e5b5740d36",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Book value CAGR (FY2023\u2013FY2026)",
+          "similarity": 0.6
+        },
+        {
+          "doc_id": "c12d17afd2",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Growth consistency (years with rising sales)",
+          "similarity": 0.62
+        },
+        {
+          "doc_id": "0d49d59500",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Accruals ratio",
+          "similarity": 0.67
+        },
+        {
+          "doc_id": "df8cf41b28",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Asset turnover",
+          "similarity": 0.68
+        },
+        {
+          "doc_id": "268418c5d6",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Asset growth (last year)",
+          "similarity": 0.62
+        },
+        {
+          "doc_id": "bef8bc9777",
+          "source": "yfinance (Yahoo Finance) financial statements",
+          "tier": 2,
+          "title": "HDFC Bank: Share count change (2023\u20132026)",
+          "similarity": 0.64
+        }
+      ]
+    },
+    {
+      "doc_id": "8266fe14be",
+      "title": "HDFC Bank: P/E (trailing)",
+      "source": "yfinance quote summary",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": [
+        {
+          "doc_id": "9b86614c7a",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Revenue growth YoY (latest quarter)",
+          "similarity": 0.57
+        },
+        {
+          "doc_id": "eb8ba945c6",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Profit growth YoY (latest quarter)",
+          "similarity": 0.63
+        },
+        {
+          "doc_id": "0e54482c00",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Return on equity (ROE)",
+          "similarity": 0.71
+        },
+        {
+          "doc_id": "0c416ae66d",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Return on assets (ROA)",
+          "similarity": 0.74
+        },
+        {
+          "doc_id": "7929b5a55e",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Operating margin",
+          "similarity": 0.59
+        },
+        {
+          "doc_id": "312d0ccbf3",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Net profit margin",
+          "similarity": 0.71
+        },
+        {
+          "doc_id": "c7f91c4403",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: P/E (forward)",
+          "similarity": 0.72
+        },
+        {
+          "doc_id": "5614aac1ee",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: PEG ratio",
+          "similarity": 0.62
+        },
+        {
+          "doc_id": "89de6cef9e",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Price to book (P/B)",
+          "similarity": 0.66
+        },
+        {
+          "doc_id": "1d8c6fd2b2",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Price to sales",
+          "similarity": 0.74
+        },
+        {
+          "doc_id": "4b68189fdb",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Dividend yield",
+          "similarity": 0.71
+        },
+        {
+          "doc_id": "36f19ce594",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Dividend payout ratio",
+          "similarity": 0.66
+        }
+      ]
+    },
+    {
+      "doc_id": "c7f91c4403",
+      "title": "HDFC Bank: P/E (forward)",
+      "source": "yfinance quote summary",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": [
+        {
+          "doc_id": "9b86614c7a",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Revenue growth YoY (latest quarter)",
+          "similarity": 0.6
+        },
+        {
+          "doc_id": "eb8ba945c6",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Profit growth YoY (latest quarter)",
+          "similarity": 0.6
+        },
+        {
+          "doc_id": "0e54482c00",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Return on equity (ROE)",
+          "similarity": 0.66
+        },
+        {
+          "doc_id": "0c416ae66d",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Return on assets (ROA)",
+          "similarity": 0.69
+        },
+        {
+          "doc_id": "7929b5a55e",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Operating margin",
+          "similarity": 0.59
+        },
+        {
+          "doc_id": "312d0ccbf3",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Net profit margin",
+          "similarity": 0.65
+        },
+        {
+          "doc_id": "5614aac1ee",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: PEG ratio",
+          "similarity": 0.63
+        },
+        {
+          "doc_id": "89de6cef9e",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Price to book (P/B)",
+          "similarity": 0.69
+        },
+        {
+          "doc_id": "1d8c6fd2b2",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Price to sales",
+          "similarity": 0.76
+        },
+        {
+          "doc_id": "4b68189fdb",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Dividend yield",
+          "similarity": 0.63
+        },
+        {
+          "doc_id": "36f19ce594",
+          "source": "yfinance quote summary",
+          "tier": 2,
+          "title": "HDFC Bank: Dividend payout ratio",
+          "similarity": 0.6
+        }
+      ]
+    },
+    {
+      "doc_id": "5a8b9df5cf",
+      "title": "HDFC Bank: News sentiment (FinBERT, recency-weighted)",
+      "source": "Google News RSS (30 days)",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "c3be92bf27",
+      "title": "HDFC Bank: Hype-language share of headlines",
+      "source": "computed from Google News RSS",
+      "reasons": [
+        "hype-language",
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": [
+        {
+          "doc_id": "8e14466f29",
+          "source": "computed from Google News RSS",
+          "tier": 2,
+          "title": "HDFC Bank: Share of news from established outlets",
+          "similarity": 0.58
+        }
+      ]
+    },
+    {
+      "doc_id": "1e7462dcb2",
+      "title": "HDFC Bank Market Capitalisation Reclaims \u20b913 Lakh Crore After \u20b92.38 Lakh Crore Addition in 15 Sessions - Kotak Neo",
+      "source": "Kotak Neo",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "0f5fc56ded",
+      "title": "What\u2019s behind the pause in HDFC Bank\u2019s share price rally? - BusinessLine",
+      "source": "BusinessLine",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "9e571c7b5a",
+      "title": "HDFC Bank vaults 30% from Oct low; surpasses Airtel in market cap ranking - Business Standard",
+      "source": "Business Standard",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "e8b068fd20",
+      "title": "HDFC Bank shares edge higher, but heavy selling keeps pressure on stock - TradingView",
+      "source": "TradingView",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "47f7882b7f",
+      "title": "HDFC Bank shares fall over 1% amid market weakness; stock turns positive over 6 months - Upstox",
+      "source": "Upstox",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "df539e163f",
+      "title": "HDFC Bank Stock Price Slips as Senior Executive Rakesh Singh Resigns After 15 Years Amid Leadership Changes - Kotak Neo",
+      "source": "Kotak Neo",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "f43d6a8eb4",
+      "title": "HDFC Bank regains \u20b913 trillion market-cap; stock hits 8-month high - Business Standard",
+      "source": "Business Standard",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "98dd75bfc0",
+      "title": "HDFC Bank shares, Bank Nifty retreat sharply from record highs - TradingView",
+      "source": "TradingView",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "47acec6484",
+      "title": "HDFC Bank shares edge higher amid heavy selling keeps pressure - BusinessLine",
+      "source": "BusinessLine",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": [
+        {
+          "doc_id": "06ee479213",
+          "source": "BusinessLine",
+          "tier": 3,
+          "title": "HDFC Bank shares rise 2.5% as board approves key Director re-appointment - BusinessLine",
+          "similarity": 0.61
+        }
+      ]
+    },
+    {
+      "doc_id": "88bdc1e1d2",
+      "title": "Up 25.3% in a month, HDFC Bank regains No.2 spot by market capitalisation - Business Standard",
+      "source": "Business Standard",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    },
+    {
+      "doc_id": "d925966f7a",
+      "title": "HDFC Bank shares surges 1.6% as banking stocks rally to fresh highs - BusinessLine",
+      "source": "BusinessLine",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": [
+        {
+          "doc_id": "06ee479213",
+          "source": "BusinessLine",
+          "tier": 3,
+          "title": "HDFC Bank shares rise 2.5% as board approves key Director re-appointment - BusinessLine",
+          "similarity": 0.62
+        }
+      ]
+    },
+    {
+      "doc_id": "222343057e",
+      "title": "Nifty Bank at new high, tops 64,000; HDFC, ICICI Bank soar up to 21% in Nov - Business Standard",
+      "source": "Business Standard",
+      "reasons": [
+        "material-claim-unverified: no official source and fewer than 2 independent major outlets"
+      ],
+      "corroborating": []
+    }
+  ],
+  "explanation": {
+    "headline": "HDFC Bank's chance of doing better than the NIFTY 50 index over the next four weeks looks close to a coin toss, so there is no strong signal either way.",
+    "simple_summary": "HDFC Bank is one of India's largest private banks, and this look at it is about whether its share price might beat the NIFTY 50 over the next 20 trading days. The company has mostly met or beaten profit forecasts and has grown its revenue quickly over the last few years. Analysts' price targets suggest some room to rise, but those targets are often too hopeful and analysts disagree widely about them. The company's shares also look expensive compared with a bank fixed deposit, and some filings give too little detail to judge. The model's 51% is only slightly better than a coin flip, and no one can promise a gain or a loss, so this is information to learn from, not advice to buy or sell.",
+    "why_points": [
+      "HDFC Bank beat analysts' profit estimates in 3 of its last 4 results, by about 3.8% on average, which shows the business has recently done better than expected [1]",
+      "Its revenue grew at a compound rate of about 27.4% a year from FY2023 to FY2026, a strong track record, though it describes the past and does not show what happens next [6]",
+      "Analysts' average price targets imply about 12.0% upside, but the source says such targets are often optimistic, so this number should not be taken at face value [3]"
+    ],
+    "risks_in_plain_words": [
+      "The shares look expensive next to a bank fixed deposit: the earnings yield is 5.29%, below the roughly 6.5% fixed deposit rate, so the company earns less per rupee of share price than a safe deposit pays [2]",
+      "Analysts strongly disagree: the gap between the highest and lowest price targets is 45.3%, so the 'expected' price is very uncertain [4]",
+      "Some company filings are unclear, such as a change in management with no details on what changed, so the impact cannot be judged as good or bad [5]"
+    ],
+    "glossary": {
+      "NIFTY 50": "A basket of 50 large Indian companies listed on the National Stock Exchange. Its movement is used as a yardstick for the overall market.",
+      "Probability (quant model)": "A computer-based estimate of how likely something is, based on past patterns. 51% means only slightly more likely than not, which is close to a coin toss.",
+      "Trading days": "Days when the stock market is open. 20 trading days is roughly four weeks.",
+      "Earnings beat": "When a company's reported profit is higher than what analysts had predicted.",
+      "Earnings yield": "Yearly profit divided by the share price, shown as a percentage. It lets you compare a share with a fixed deposit.",
+      "FD (fixed deposit) rate": "The interest a bank pays for money kept locked in a deposit for a set time. It is a low-risk benchmark.",
+      "Analyst target": "A price that a professional research analyst expects a share to reach, usually over 12 months. Targets are estimates, not guarantees.",
+      "Upside": "How much higher the target price is than the current share price, shown as a percentage.",
+      "Target spread": "The gap between the highest and lowest analyst price targets. A wide gap means analysts disagree.",
+      "Revenue": "The total money a company brings in from selling its products or services, before costs are subtracted.",
+      "CAGR (compound annual growth rate)": "The steady yearly growth rate that would take a number from its starting value to its ending value over several years.",
+      "FY2023 to FY2026": "Indian financial years, which run from April to March. FY2026 means April 2025 to March 2026.",
+      "ESOP (employee stock option plan)": "A plan that lets employees buy company shares at a set price. New shares issued for it can slightly reduce each existing shareholder's stake.",
+      "Change in Management filing": "A regulatory notice a listed company sends to the stock exchange when a senior leader joins or leaves.",
+      "Valuation": "How expensive or cheap a share is compared with the company's profits, sales or assets."
+    }
+  },
+  "modes": {
+    "fundamental": "llm",
+    "technical": "llm",
+    "news": "llm",
+    "macro": "llm",
+    "bull_r1": "llm",
+    "bear_r1": "llm",
+    "skeptic_r1": "llm",
+    "bull_r2": "llm",
+    "bear_r2": "llm",
+    "skeptic_r2": "llm",
+    "judge": "llm",
+    "explainer": "llm"
+  },
+  "evidence_count": 97,
+  "sentiment_items": [
+    {
+      "doc_id": "25b7204d21",
+      "title": "HDFC Bank: Shareholders meeting",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_09122026160728_SE_Intimation-_Postal_Ballot_Notice-_Dec_2026.pdf",
+      "tier": 1,
+      "published": "2026-12-09 16:08:37",
+      "score": 1.0,
+      "weight": 0.993,
+      "label": "positive"
+    },
+    {
+      "doc_id": "3356768121",
+      "title": "HDFC Bank: Change in Management",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_07122026232143_SE_Intimation-_Rakesh_Singh.pdf",
+      "tier": 1,
+      "published": "2026-12-07 23:22:07",
+      "score": -1.0,
+      "weight": 0.84,
+      "label": "negative"
+    },
+    {
+      "doc_id": "ebd25f8a1b",
+      "title": "HDFC Bank: Change in Management",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_30112026203613_Stock_exchange_intimation_-_Srini_V.pdf",
+      "tier": 1,
+      "published": "2026-11-30 20:39:12",
+      "score": 0.0,
+      "weight": 0.415,
+      "label": "neutral"
+    },
+    {
+      "doc_id": "7378eb1e28",
+      "title": "HDFC Bank: ESOP/ESOS/ESPS",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK_30112026122539_SELetterESOP30112026.pdf",
+      "tier": 1,
+      "published": "2026-11-30 12:26:11",
+      "score": 0.0,
+      "weight": 0.401,
+      "label": "neutral"
+    },
+    {
+      "doc_id": "3807a4fc2b",
+      "title": "HDFC Bank: Copy of Newspaper Publication",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK_27112026160926_SEspecialwindowfortransferAdv27112026.pdf",
+      "tier": 1,
+      "published": "2026-11-27 16:12:40",
+      "score": 0.0,
+      "weight": 0.303,
+      "label": "neutral"
+    },
+    {
+      "doc_id": "06ee479213",
+      "title": "HDFC Bank shares rise 2.5% as board approves key Director re-appointment - BusinessLine",
+      "source": "BusinessLine",
+      "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxPdGRiNU5uYWI5bWFfNTBja3BvT1I2WGhxeng5MW8xVGRCclgwMzRIenVpZ1N1cFFiYXd5R19jNGNFcFRsMnAtTDRZclVzWDFWUjlWRnNsTWk1NEttZ04wV2c3U1lCM1lwYklfa3RLMzRJMkZaZVk4M1FnTU43Rk41SENUQ1lhaWJlMHp5WG5CLXctYnY3NzJISHBGLVlwT1hMSGpzLU54YzF1UUdWWldZMGxFaVFwTnM2MTZ0QkZYNHFFbmx1WkFzbDAzSW9WN1EzSGZ3X2FsRGxSdHVGSU45dWdONNIB6gFBVV95cUxPRjkxSkJtdHdGOWRQcWI0V2dlRzFyT2llSkl4Z1lpdndHNkhwUWVqS0FZVTRiU3hWZTVkYVNERGNSU2d6YTBWOHNjXzZKRjdUUTBFeDZseW0yMFlkOF9ybWlRclNCTl9WTUVlT0ZrRU5CejBLMVhlTG5iVENPaHZNeUZ0ZHpGajdjSGNnNThWT0s3cnpqMjI2RVBrM2VndFNkZzZLQVhrd0FGczRBMmJJQlhuRUFIcnFDSXcyN2VtQ2FLZ3Q3ZFVWZS1kSHozRWhXRWlmVGFaOUU5UmtOcjdmZFdHOVZlVTRSaHc?oc=5",
+      "tier": 3,
+      "published": "Thu, 26 Nov 2026 08:00:00 GMT",
+      "score": 1.0,
+      "weight": 0.265,
+      "label": "positive"
+    },
+    {
+      "doc_id": "77b560fce7",
+      "title": "HDFC Bank: Change in Director(s)",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_25112026180104_SE_intimation-_HKB.pdf",
+      "tier": 1,
+      "published": "2026-11-25 18:01:30",
+      "score": 0.0,
+      "weight": 0.25,
+      "label": "neutral"
+    },
+    {
+      "doc_id": "b8cec043c9",
+      "title": "HDFC Bank: Shareholders meeting",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK_20112026204256_SE_Intimation_-_PB_Results_-20112026.pdf",
+      "tier": 1,
+      "published": "2026-11-20 20:43:09",
+      "score": 0.0,
+      "weight": 0.154,
+      "label": "neutral"
+    },
+    {
+      "doc_id": "ebcf4ab5cd",
+      "title": "HDFC Bank: Updates",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_17112026155359_SE_Intimation_grant_of_ESOP_17112026.pdf",
+      "tier": 1,
+      "published": "2026-11-17 15:54:23",
+      "score": 0.0,
+      "weight": 0.112,
+      "label": "neutral"
+    },
+    {
+      "doc_id": "23e2b3bf68",
+      "title": "HDFC Bank: ESOP/ESOS/ESPS",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_17112026135613_SELetterESOP17112026.pdf",
+      "tier": 1,
+      "published": "2026-11-17 13:59:06",
+      "score": 0.0,
+      "weight": 0.111,
+      "label": "neutral"
+    },
+    {
+      "doc_id": "53c795edc3",
+      "title": "HDFC Bank: Change in Director(s)",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_13112026163422_SE_Intimation-_VSR.pdf",
+      "tier": 1,
+      "published": "2026-11-13 16:35:23",
+      "score": 0.0,
+      "weight": 0.076,
+      "label": "neutral"
+    },
+    {
+      "doc_id": "2cf25a44c4",
+      "title": "HDFC Bank: General Updates",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_12112026173223_SE_Intimation-_VSR.pdf",
+      "tier": 1,
+      "published": "2026-11-12 17:33:25",
+      "score": 1.0,
+      "weight": 0.069,
+      "label": "positive"
+    },
+    {
+      "doc_id": "c3b14c19e0",
+      "title": "HDFC Bank: Analysts/Institutional Investor Meet/Con. Call Updates",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_12112026142725_Analystmeetintimation12112026.pdf",
+      "tier": 1,
+      "published": "2026-11-12 14:27:53",
+      "score": 0.0,
+      "weight": 0.068,
+      "label": "neutral"
+    },
+    {
+      "doc_id": "f4ebddaa9b",
+      "title": "HDFC Bank: Shareholders meeting",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK_06112026222722_SEIntimation_PBResults_06112026.pdf",
+      "tier": 1,
+      "published": "2026-11-06 22:27:43",
+      "score": 0.0,
+      "weight": 0.039,
+      "label": "neutral"
+    },
+    {
+      "doc_id": "da13865534",
+      "title": "HDFC Bank: Change in Management",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_06112026152141_SE_Intimation-Srivatsan.pdf",
+      "tier": 1,
+      "published": "2026-11-06 15:21:56",
+      "score": 0.0,
+      "weight": 0.038,
+      "label": "neutral"
+    },
+    {
+      "doc_id": "514218e394",
+      "title": "HDFC Bank: Change in Management",
+      "source": "NSE corporate announcement",
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_31102026221631_SE_INTIMATION-_Sanjay_Dsouza.pdf",
+      "tier": 1,
+      "published": "2026-10-31 22:16:44",
+      "score": 0.0,
+      "weight": 0.021,
+      "label": "neutral"
+    }
+  ],
+  "evidence_ids": [
+    "06ee479213",
+    "0f5fc56ded",
+    "1e7462dcb2",
+    "222343057e",
+    "23e2b3bf68",
+    "25b7204d21",
+    "2cf25a44c4",
+    "3356768121",
+    "3807a4fc2b",
+    "47acec6484",
+    "47f7882b7f",
+    "514218e394",
+    "53c795edc3",
+    "7378eb1e28",
+    "77b560fce7",
+    "88bdc1e1d2",
+    "98dd75bfc0",
+    "9e571c7b5a",
+    "b8cec043c9",
+    "bfddbd119d",
+    "c1543cd297",
+    "c3b14c19e0",
+    "d925966f7a",
+    "da13865534",
+    "df539e163f",
+    "e8b068fd20",
+    "ebcf4ab5cd",
+    "ebd25f8a1b",
+    "f43d6a8eb4",
+    "f4ebddaa9b"
+  ],
+  "evidence_mix": {
+    "facts": 65,
+    "filings": 15,
+    "news": 1,
+    "macro": 8,
+    "feed": 0
+  },
+  "disclosure": "Education, not investment advice. Forecasts are probabilities, not promises; markets can fall and you can lose money. Paper trades only \u2014 no real money is used.",
+  "_ts": 1796838447.42867,
+  "previous": {
+    "run_id": "fac3d56baee8",
+    "final_prob": 0.508,
+    "created": "2026-12-09T17:40:04+00:00",
+    "thesis": "The evidence for HDFC Bank beating NIFTY over 20 trading days is thin and roughly balanced. Positives include earnings beats in 3 of 4 results, a 27.4% revenue CAGR and 12.0% average analyst target upside. Against these, the 5.29% earnings yield sits below the ~6.5% FD comparison, targets are widely dispersed and described as often optimistic, and the management-change and ESOP filings give no detail. No passage measures 20-day relative performance, so nothing here justifies moving the quant anchor."
+  }
+}

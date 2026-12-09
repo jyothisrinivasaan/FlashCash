@@ -1,0 +1,32 @@
+# secrets
+.env
+*.env
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+.venv/
+backend/.venv/
+*.db
+*.sqlite
+
+# models / caches
+backend/cache/
+.hf_cache/
+
+# node
+node_modules/
+frontend/dist/
+
+# reference repos (study only, never submitted)
+references/
+
+# misc
+.DS_Store
+*.pdf
+!docs/samples/*.pdf
+
+.pytest_cache/
+backend/.env
+docs/samples/*.json.tmp
