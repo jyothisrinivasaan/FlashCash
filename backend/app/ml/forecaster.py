@@ -1,4 +1,4 @@
-﻿"""Calibrated probability that a stock beats NIFTY over the next ~4 weeks.
+"""Calibrated probability that a stock beats NIFTY over the next ~4 weeks.
 
 - Pooled cross-sectional LightGBM (+ logistic-regression baseline)
 - Walk-forward validation with purge + embargo (LÃ³pez de Prado) to avoid
@@ -7,8 +7,10 @@
 - Per-prediction feature contributions (LightGBM pred_contrib, SHAP-style)
   so the UI can say *why* the model leans one way
 """
+
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 
 import joblib
@@ -26,18 +28,18 @@ from .features import FEATURE_LABELS, FEATURES, build_panel
 
 MODEL_PATH = MODELS_DIR / ("forecaster_frozen.joblib" if FROZEN else "forecaster.joblib")
 
-LGB_PARAMS = dict(
-    objective="binary",
-    learning_rate=0.03,
-    n_estimators=300,
-    num_leaves=15,
-    min_child_samples=200,   # heavy regularisation: financial labels are noisy
-    subsample=0.8,
-    subsample_freq=1,
-    colsample_bytree=0.8,
-    reg_lambda=5.0,
-    verbose=-1,
-)
+LGB_PARAMS = {
+    "objective": "binary",
+    "learning_rate": 0.03,
+    "n_estimators": 300,
+    "num_leaves": 15,
+    "min_child_samples": 200,  # heavy regularisation: financial labels are noisy
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 5.0,
+    "verbose": -1,
+}
 
 
 def walk_forward_splits(dates: pd.Series, n_folds: int = 6, min_train_years: float = 3.0):
@@ -72,7 +74,7 @@ class Metrics:
 def _reliability(y: np.ndarray, p: np.ndarray, bins: int = 10) -> list[dict]:
     edges = np.linspace(0, 1, bins + 1)
     out = []
-    for lo, hi in zip(edges[:-1], edges[1:]):
+    for lo, hi in itertools.pairwise(edges):
         m = (p >= lo) & (p < hi)
         if m.sum() >= 30:
             out.append({"predicted": float(p[m].mean()), "observed": float(y[m].mean()), "n": int(m.sum())})
@@ -103,7 +105,7 @@ def train(period: str = "10y") -> dict:
     mask = ~np.isnan(oof)
     calibrator = IsotonicRegression(out_of_bounds="clip", y_min=0.02, y_max=0.98)
     calibrator.fit(oof[mask], y[mask])  # final calibrator for live use
-    mask = ~np.isnan(oof_cal)            # metrics only on honestly-calibrated folds
+    mask = ~np.isnan(oof_cal)  # metrics only on honestly-calibrated folds
     yt = y[mask]
     base = float(yt.mean())
     # Shrinkage toward the base rate, fitted on out-of-fold data: the honest answer when the edge is small.
@@ -128,8 +130,12 @@ def train(period: str = "10y") -> dict:
     dfm["q"] = dfm.groupby("date")["p"].rank(pct=True)
     top = dfm[dfm["q"] >= 0.8]["fwd_excess"].mean()
     bot = dfm[dfm["q"] <= 0.2]["fwd_excess"].mean()
-    metrics.reliability.append({"top_quintile_excess_20d": None if pd.isna(top) else float(top),
-                                "bottom_quintile_excess_20d": None if pd.isna(bot) else float(bot)})
+    metrics.reliability.append(
+        {
+            "top_quintile_excess_20d": None if pd.isna(top) else float(top),
+            "bottom_quintile_excess_20d": None if pd.isna(bot) else float(bot),
+        }
+    )
 
     final = lgb.LGBMClassifier(**LGB_PARAMS).fit(X, y)
     metrics_d = metrics.__dict__
@@ -167,6 +173,7 @@ def predict(symbol: str, latest_panel: pd.DataFrame | None = None) -> dict:
     rows = panel[panel["symbol"] == symbol].sort_values("date")
     if rows.empty:  # a stock outside the core universe: compute its features on the fly
         from .features import _market_frame, symbol_features
+
         rows = symbol_features(symbol, _market_frame("10y"), "10y").dropna(subset=["ret_60", "vol_60", "beta_120"])
         rows = rows.reset_index().rename(columns={"index": "date"}) if "date" not in rows.columns else rows
         if rows.empty:
@@ -186,7 +193,7 @@ def predict(symbol: str, latest_panel: pd.DataFrame | None = None) -> dict:
                 "value": None if pd.isna(row[f].iloc[0]) else float(row[f].iloc[0]),
                 "push": float(c),  # >0 pushes toward 'beats NIFTY'
             }
-            for f, c in zip(b["features"], contrib)
+            for f, c in zip(b["features"], contrib, strict=False)
         ),
         key=lambda d: abs(d["push"]),
         reverse=True,
@@ -204,4 +211,5 @@ def predict(symbol: str, latest_panel: pd.DataFrame | None = None) -> dict:
 
 if __name__ == "__main__":
     import json
+
     print(json.dumps(train(), indent=2))

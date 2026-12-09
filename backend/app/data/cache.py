@@ -1,18 +1,20 @@
 """Tiny disk cache with TTL, so sources aren't hammered and the demo survives outages."""
+
 from __future__ import annotations
 
 import hashlib
 import json
 import pickle
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from ..config import CACHE_DIR, SNAPSHOT_DIR
 
 
 def _path(namespace: str, key: str, ext: str) -> Path:
-    h = hashlib.sha1(key.encode()).hexdigest()[:16]
+    h = hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:16]
     d = CACHE_DIR / namespace
     d.mkdir(parents=True, exist_ok=True)
     return d / f"{h}.{ext}"
@@ -23,17 +25,17 @@ def cached(namespace: str, key: str, ttl_seconds: int, fn: Callable[[], Any]) ->
     or the committed snapshot."""
     p = _path(namespace, key, "pkl")
     if p.exists() and time.time() - p.stat().st_mtime < ttl_seconds:
-        return pickle.loads(p.read_bytes())
+        return pickle.loads(p.read_bytes())  # noqa: S301 - only our own cache/snapshot files, never user input
     try:
         value = fn()
         p.write_bytes(pickle.dumps(value))
         return value
     except Exception:
         if p.exists():
-            return pickle.loads(p.read_bytes())
+            return pickle.loads(p.read_bytes())  # noqa: S301 - only our own cache/snapshot files, never user input
         snap = SNAPSHOT_DIR / namespace / p.name
         if snap.exists():
-            return pickle.loads(snap.read_bytes())
+            return pickle.loads(snap.read_bytes())  # noqa: S301 - only our own cache/snapshot files, never user input
         raise
 
 

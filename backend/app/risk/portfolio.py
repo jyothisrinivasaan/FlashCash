@@ -7,7 +7,10 @@
 - Stress: historical replays (COVID crash, 2022 RBI hiking cycle) and a data-driven
   rate-hike shock from an event study over actual RBI hike dates
 """
+
 from __future__ import annotations
+
+import logging
 
 import numpy as np
 import pandas as pd
@@ -15,6 +18,8 @@ import pandas as pd
 from ..config import CASH_FLOOR, MAX_DRAWDOWN, MAX_POSITION, MAX_SECTOR
 from ..data.prices import closes, company_info
 from ..data.universe import UNIVERSE
+
+log = logging.getLogger(__name__)
 
 SECTOR_OF = {s.symbol: s.sector for s in UNIVERSE}
 
@@ -74,6 +79,7 @@ def build_portfolio(forecasts: dict[str, float], profile: dict | None = None, ca
         try:
             mcaps[s] = float(company_info(s).get("marketCap") or 0) or 1e11
         except Exception:
+            log.debug("build_portfolio: degraded gracefully", exc_info=True)
             mcaps[s] = 1e11
     delta = market_implied_risk_aversion(px["NIFTY"])
     prior = market_implied_prior_returns(mcaps, delta, S)
@@ -86,14 +92,16 @@ def build_portfolio(forecasts: dict[str, float], profile: dict | None = None, ca
         bl = BlackLittermanModel(S, pi=prior, absolute_views=views, omega="idzorek", view_confidences=conf)
         mu = bl.bl_returns()
         ef = EfficientFrontier(mu, bl.bl_cov(), weight_bounds=(0, lim["max_position"]))
-        sector_upper = {sec: lim["max_sector"] for sec in set(SECTOR_OF[s] for s in syms)}
+        sector_upper = dict.fromkeys({SECTOR_OF[s] for s in syms}, lim["max_sector"])
         ef.add_sector_constraints({s: SECTOR_OF[s] for s in syms}, {}, sector_upper)
         try:
             w = ef.max_sharpe(risk_free_rate=0.065)
         except Exception:
+            log.debug("build_portfolio: degraded gracefully", exc_info=True)
             w = ef.min_volatility()
         w = dict(ef.clean_weights())
     except Exception as e:
+        log.debug("build_portfolio: degraded gracefully", exc_info=True)
         method = f"HRP fallback ({type(e).__name__})"
         w = dict(HRPOpt(prices.pct_change().dropna()).optimize())
         w = {k: min(v, lim["max_position"]) for k, v in w.items()}
@@ -110,10 +118,8 @@ def build_portfolio(forecasts: dict[str, float], profile: dict | None = None, ca
         if k != "CASH":
             sectors[SECTOR_OF[k]] = round(sectors.get(SECTOR_OF[k], 0) + v, 4)
 
-    breaches = [f"{k} {v:.0%} > {lim['max_position']:.0%}" for k, v in weights.items()
-                if k != "CASH" and v > lim["max_position"] + 1e-6]
-    breaches += [f"{k} sector {v:.0%} > {lim['max_sector']:.0%}" for k, v in sectors.items()
-                 if v > lim["max_sector"] + 1e-6]
+    breaches = [f"{k} {v:.0%} > {lim['max_position']:.0%}" for k, v in weights.items() if k != "CASH" and v > lim["max_position"] + 1e-6]
+    breaches += [f"{k} sector {v:.0%} > {lim['max_sector']:.0%}" for k, v in sectors.items() if v > lim["max_sector"] + 1e-6]
     dd_ok = metrics["max_drawdown_2y"] > -lim["max_drawdown"] * 1.5
 
     return {
@@ -123,8 +129,7 @@ def build_portfolio(forecasts: dict[str, float], profile: dict | None = None, ca
         "sectors": sectors,
         "limits": lim,
         "limit_breaches": breaches,
-        "drawdown_note": ("Within drawdown tolerance" if dd_ok else
-                          "Historical drawdown exceeds tolerance: exposure should be reduced"),
+        "drawdown_note": ("Within drawdown tolerance" if dd_ok else "Historical drawdown exceeds tolerance: exposure should be reduced"),
         "metrics": metrics,
         "stress": stress_tests(weights, px_all),
         "views": {s: round(views[s], 4) for s in syms},
@@ -164,17 +169,26 @@ def stress_tests(weights: dict[str, float], px: pd.DataFrame) -> list[dict]:
             r[s] = float(col.iloc[-1] / col.iloc[0] - 1) if len(col) > 2 else float(seg["NIFTY"].iloc[-1] / seg["NIFTY"].iloc[0] - 1)
         port = sum(held[s] * r[s] for s in held)
         nifty = float(seg["NIFTY"].iloc[-1] / seg["NIFTY"].iloc[0] - 1)
-        path = (seg[list(held)].pct_change().fillna(0).values @ np.array(list(held.values())))
-        out.append({
-            "scenario": key, "label": label, "portfolio_return": round(port, 4), "nifty_return": round(nifty, 4),
-            "worst_holding": min(r, key=r.get), "worst_holding_return": round(min(r.values()), 4),
-            "path": [round(float(v), 4) for v in (1 + pd.Series(path)).cumprod().values[::2]],
-        })
+        path = seg[list(held)].pct_change().fillna(0).values @ np.array(list(held.values()))
+        out.append(
+            {
+                "scenario": key,
+                "label": label,
+                "portfolio_return": round(port, 4),
+                "nifty_return": round(nifty, 4),
+                "worst_holding": min(r, key=r.get),
+                "worst_holding_return": round(min(r.values()), 4),
+                "path": [round(float(v), 4) for v in (1 + pd.Series(path)).cumprod().values[::2]],
+            }
+        )
     sens = rate_hike_sensitivity(px)
     shock = sum(held[s] * sens.get(s, 0) for s in held)
-    out.append({
-        "scenario": "rate_hike_50bp", "label": "RBI hikes repo rate (event study, 6 actual hikes)",
-        "portfolio_excess_vs_nifty": round(shock, 4),
-        "most_hurt": sorted(((s, round(sens[s], 4)) for s in held if s in sens), key=lambda x: x[1])[:3],
-    })
+    out.append(
+        {
+            "scenario": "rate_hike_50bp",
+            "label": "RBI hikes repo rate (event study, 6 actual hikes)",
+            "portfolio_excess_vs_nifty": round(shock, 4),
+            "most_hurt": sorted(((s, round(sens[s], 4)) for s in held if s in sens), key=lambda x: x[1])[:3],
+        }
+    )
     return out

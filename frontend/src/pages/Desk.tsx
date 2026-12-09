@@ -48,7 +48,7 @@ export default function Desk() {
     })
   }
 
-  const metrics: Metric[] = met.data?.metrics ?? []
+  const metrics = useMemo<Metric[]>(() => met.data?.metrics ?? [], [met.data])
   const shown = pillar === 'all' ? metrics : metrics.filter((m) => m.pillar === pillar)
   const pillars = met.data?.pillar_meta ?? []
   const scores = useMemo(() => Object.fromEntries(Object.entries(met.data?.pillars ?? {}).map(([k, v]: any) => [k, v.score])), [met.data])

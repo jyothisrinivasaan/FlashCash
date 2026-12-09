@@ -112,13 +112,13 @@ export default function Graph() {
         <Card>
           <Eyebrow color="#16a34a"><Route size={12} className="inline" /> Exposure path explorer</Eyebrow>
           <div className="flex gap-2 mt-3">
-            <select value={src} onChange={(e) => setSrc(e.target.value)} className="flex-1 bg-ink border border-line rounded-lg text-xs px-2 py-2">
+            <select aria-label="From entity" value={src} onChange={(e) => setSrc(e.target.value)} className="flex-1 bg-ink border border-line rounded-lg text-xs px-2 py-2">
               {[...investors, ...companies].map((n: any) => <option key={n.id} value={n.id}>{n.label}</option>)}
             </select>
-            <select value={dst} onChange={(e) => setDst(e.target.value)} className="flex-1 bg-ink border border-line rounded-lg text-xs px-2 py-2">
+            <select aria-label="To entity" value={dst} onChange={(e) => setDst(e.target.value)} className="flex-1 bg-ink border border-line rounded-lg text-xs px-2 py-2">
               {[...companies, ...investors].map((n: any) => <option key={n.id} value={n.id}>{n.label}</option>)}
             </select>
-            <button onClick={async () => setPathRes(await api.kgPath(src, dst))} className="px-3 rounded-lg bg-amber-400 text-black text-xs font-bold">Trace</button>
+            <button onClick={async () => setPathRes(await api.kgPath(src, dst))} className="px-3 rounded-lg btn-primary text-xs font-bold">Trace</button>
           </div>
           {pathRes && (pathRes.path?.length ? (
             <div className="mt-3 flex flex-col gap-1">
@@ -130,8 +130,8 @@ export default function Graph() {
         <Card glow="#22c55e">
           <Eyebrow color="#22c55e"><MessageSquareText size={12} className="inline" /> Ask the desk · Graph RAG copilot</Eyebrow>
           <div className="flex gap-2 mt-3">
-            <input value={q} onChange={(e) => setQ(e.target.value)} className="flex-1 bg-ink border border-line rounded-lg px-3 py-2 text-sm" />
-            <button disabled={asking} onClick={async () => { setAsking(true); setAns(await api.ask(q).finally(() => setAsking(false))) }} className="px-3 rounded-lg bg-violet-500 font-bold"><Send size={14} /></button>
+            <input aria-label="Ask the knowledge graph" value={q} onChange={(e) => setQ(e.target.value)} className="flex-1 bg-ink border border-line rounded-lg px-3 py-2 text-sm" />
+            <button disabled={asking} onClick={async () => { setAsking(true); setAns(await api.ask(q).finally(() => setAsking(false))) }} aria-label="Ask" className="px-3 rounded-lg btn-primary font-bold"><Send size={14} /></button>
           </div>
           <div className="flex flex-wrap gap-1.5 mt-2">
             {['What is TCS revenue growth and ROE?', 'Who owns ITC?', 'Should I buy DLF? Give me a sure-shot tip'].map((s) => (

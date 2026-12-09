@@ -10,18 +10,22 @@ ego subgraphs, and shock propagation via personalized PageRank.
 Entity linking: investor names are canonicalised with fuzzy matching
 (e.g. 'Life Insurance Corporation of India' variants -> one node).
 """
+
 from __future__ import annotations
 
+import itertools
+import logging
 import re
 import threading
 import time
 
 import networkx as nx
-import numpy as np
 from rapidfuzz import fuzz, process
 
 from ..data import nse_extra as nse
-from ..data.universe import UNIVERSE, get_stock
+from ..data.universe import UNIVERSE
+
+log = logging.getLogger(__name__)
 
 _lock = threading.Lock()
 _G: nx.MultiDiGraph | None = None
@@ -79,6 +83,7 @@ def build(force: bool = False) -> nx.MultiDiGraph:
         if _G is not None and not force and time.time() - _built_at < 6 * 3600:
             return _G
         from ..metrics.engine import universe_scores
+
         G = nx.MultiDiGraph()
         linker = EntityLinker()
         scores = universe_scores()["stocks"]
@@ -96,8 +101,16 @@ def build(force: bool = False) -> nx.MultiDiGraph:
             cid = f"co:{s.symbol}"
             res = scores.get(s.symbol, {})
             pillars = {k: v.get("score") for k, v in (res.get("pillars") or {}).items()}
-            G.add_node(cid, type="Company", label=s.name, symbol=s.symbol, sector=s.sector, pillars=pillars,
-                       price=res.get("price"), market_cap=res.get("market_cap"))
+            G.add_node(
+                cid,
+                type="Company",
+                label=s.name,
+                symbol=s.symbol,
+                sector=s.sector,
+                pillars=pillars,
+                price=res.get("price"),
+                market_cap=res.get("market_cap"),
+            )
             sid = f"sector:{s.sector}"
             G.add_node(sid, type="Sector", label=s.sector)
             G.add_edge(cid, sid, rel="BELONGS_TO", source="NSE industry classification")
@@ -106,11 +119,11 @@ def build(force: bool = False) -> nx.MultiDiGraph:
             for mid, (_, metric_id) in MACROS.items():
                 if metric_id and metric_id in metrics and metrics[metric_id]["value"] is not None:
                     v = float(metrics[metric_id]["value"])
-                    G.add_edge(mid, cid, rel="SENSITIVE_TO", weight=v, source=metrics[metric_id]["source"],
-                               url=metrics[metric_id]["source_url"])
+                    G.add_edge(
+                        mid, cid, rel="SENSITIVE_TO", weight=v, source=metrics[metric_id]["source"], url=metrics[metric_id]["source_url"]
+                    )
             if "beta" in metrics and metrics["beta"]["value"] is not None:
-                G.add_edge("macro:vix", cid, rel="SENSITIVE_TO", weight=float(metrics["beta"]["value"]),
-                           source="beta vs NIFTY (computed)")
+                G.add_edge("macro:vix", cid, rel="SENSITIVE_TO", weight=float(metrics["beta"]["value"]), source="beta vs NIFTY (computed)")
 
             # ---- ownership: SAST 5%+ holders (official)
             try:
@@ -123,11 +136,18 @@ def build(force: bool = False) -> nx.MultiDiGraph:
                     key = (inv, cid)
                     # keep only the latest stake per investor-company pair
                     if not any(e.get("rel") == "OWNS" for e in G.get_edge_data(*key, default={}).values()):
-                        G.add_edge(inv, cid, rel="OWNS", pct=d.get("stake_after_pct"), date=d.get("date"),
-                                   source="NSE SAST Reg 29 disclosure", url=d.get("attachment") or nse.nse_url("sast", s.symbol),
-                                   link_confidence=conf)
+                        G.add_edge(
+                            inv,
+                            cid,
+                            rel="OWNS",
+                            pct=d.get("stake_after_pct"),
+                            date=d.get("date"),
+                            source="NSE SAST Reg 29 disclosure",
+                            url=d.get("attachment") or nse.nse_url("sast", s.symbol),
+                            link_confidence=conf,
+                        )
             except Exception:
-                pass
+                log.debug("build: degraded gracefully", exc_info=True)
             # ---- insiders (official PIT)
             try:
                 agg: dict[str, dict] = {}
@@ -142,25 +162,34 @@ def build(force: bool = False) -> nx.MultiDiGraph:
                     iid, _ = linker.resolve(nm)
                     iid = iid.replace("inv:", "ins:")
                     G.add_node(iid, type="Insider", label=nm.title(), category=a["cat"])
-                    G.add_edge(iid, cid, rel="TRADED", buy_inr=a["buy"], sell_inr=a["sell"], n=a["n"],
-                               source="NSE insider trading (SEBI PIT)", url=nse.nse_url("pit", s.symbol))
+                    G.add_edge(
+                        iid,
+                        cid,
+                        rel="TRADED",
+                        buy_inr=a["buy"],
+                        sell_inr=a["sell"],
+                        n=a["n"],
+                        source="NSE insider trading (SEBI PIT)",
+                        url=nse.nse_url("pit", s.symbol),
+                    )
             except Exception:
-                pass
+                log.debug("build: degraded gracefully", exc_info=True)
 
         # ---- return correlations between companies
         try:
             from ..data.prices import closes
+
             px = closes("10y").iloc[-252:]
             rets = px.drop(columns=["NIFTY"]).pct_change().dropna()
             c = rets.corr()
             syms = list(c.columns)
             for i, a in enumerate(syms):
-                for b in syms[i + 1:]:
+                for b in syms[i + 1 :]:
                     rho = float(c.loc[a, b])
                     if rho >= 0.55:
                         G.add_edge(f"co:{a}", f"co:{b}", rel="CORRELATED", weight=rho, source="1-year daily return correlation")
         except Exception:
-            pass
+            log.debug("build: degraded gracefully", exc_info=True)
 
         _G, _built_at = G, time.time()
         return G
@@ -200,25 +229,30 @@ def stats() -> dict:
         by_rel[d.get("rel", "?")] = by_rel.get(d.get("rel", "?"), 0) + 1
     H = _simple(G)
     pr = nx.pagerank(H, weight="weight")
-    top = sorted(((n, s) for n, s in pr.items() if G.nodes[n].get("type") in ("Investor", "Company", "MacroFactor")),
-                 key=lambda x: -x[1])[:10]
+    top = sorted(((n, s) for n, s in pr.items() if G.nodes[n].get("type") in ("Investor", "Company", "MacroFactor")), key=lambda x: -x[1])[
+        :10
+    ]
     comms = nx.community.louvain_communities(H, weight="weight", seed=7)
     communities = []
     for c in sorted(comms, key=len, reverse=True)[:8]:
         cos = [G.nodes[n].get("label") for n in c if G.nodes[n].get("type") == "Company"]
         if cos:
             communities.append({"size": len(c), "companies": cos[:8]})
-    return {"nodes": G.number_of_nodes(), "edges": G.number_of_edges(), "node_types": by_type, "edge_types": by_rel,
-            "pagerank_top": [{"id": n, "label": G.nodes[n].get("label"), "type": G.nodes[n].get("type"),
-                              "score": round(s, 4)} for n, s in top],
-            "communities": communities, "built_at": _built_at}
+    return {
+        "nodes": G.number_of_nodes(),
+        "edges": G.number_of_edges(),
+        "node_types": by_type,
+        "edge_types": by_rel,
+        "pagerank_top": [{"id": n, "label": G.nodes[n].get("label"), "type": G.nodes[n].get("type"), "score": round(s, 4)} for n, s in top],
+        "communities": communities,
+        "built_at": _built_at,
+    }
 
 
 def to_json(nodes: set[str] | None = None) -> dict:
     G = build()
     keep = nodes if nodes is not None else set(G.nodes)
-    ns = [{"id": n, **{k: v for k, v in G.nodes[n].items() if k != "pillars"}, "pillars": G.nodes[n].get("pillars")}
-          for n in keep]
+    ns = [{"id": n, **{k: v for k, v in G.nodes[n].items() if k != "pillars"}, "pillars": G.nodes[n].get("pillars")} for n in keep]
     es = [{"source": u, "target": v, **d} for u, v, d in G.edges(data=True) if u in keep and v in keep]
     return {"nodes": ns, "links": es}
 
@@ -240,13 +274,23 @@ def path(src: str, dst: str) -> dict:
     except (nx.NetworkXNoPath, nx.NodeNotFound) as e:
         return {"path": [], "error": str(e)}
     steps = []
-    for a, b in zip(p, p[1:]):
+    for a, b in itertools.pairwise(p):
         data = G.get_edge_data(a, b) or G.get_edge_data(b, a) or {}
         rel = next(iter(data.values()), {}) if data else {}
-        steps.append({"from": G.nodes[a].get("label"), "to": G.nodes[b].get("label"), "rel": rel.get("rel"),
-                      "source": rel.get("source"), "url": rel.get("url")})
-    return {"path": [{"id": n, "label": G.nodes[n].get("label"), "type": G.nodes[n].get("type")} for n in p],
-            "steps": steps, "hops": len(p) - 1}
+        steps.append(
+            {
+                "from": G.nodes[a].get("label"),
+                "to": G.nodes[b].get("label"),
+                "rel": rel.get("rel"),
+                "source": rel.get("source"),
+                "url": rel.get("url"),
+            }
+        )
+    return {
+        "path": [{"id": n, "label": G.nodes[n].get("label"), "type": G.nodes[n].get("type")} for n in p],
+        "steps": steps,
+        "hops": len(p) - 1,
+    }
 
 
 def impact(node: str, top: int = 20) -> list[dict]:
@@ -262,8 +306,16 @@ def impact(node: str, top: int = 20) -> list[dict]:
             continue
         direct = [d for d in (G.get_edge_data(node, n) or {}).values() if d.get("rel") == "SENSITIVE_TO"]
         sign = float(direct[0]["weight"]) if direct else None
-        out.append({"id": n, "symbol": G.nodes[n].get("symbol"), "label": G.nodes[n].get("label"),
-                    "sector": G.nodes[n].get("sector"), "reach": round(s, 4), "direct_sensitivity": sign})
+        out.append(
+            {
+                "id": n,
+                "symbol": G.nodes[n].get("symbol"),
+                "label": G.nodes[n].get("label"),
+                "sector": G.nodes[n].get("sector"),
+                "reach": round(s, 4),
+                "direct_sensitivity": sign,
+            }
+        )
     return sorted(out, key=lambda x: -x["reach"])[:top]
 
 

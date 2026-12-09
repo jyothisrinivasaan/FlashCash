@@ -5,8 +5,10 @@ id, pillar, name, value, display, better (higher/lower/None), why (plain words),
 research (citation), source, source_url, as_of, and optionally a sparkline series.
 Metrics become citable fact cards for the agents (numbers never come from an LLM).
 """
+
 from __future__ import annotations
 
+import logging
 import math
 import re
 import time
@@ -21,6 +23,8 @@ from ..data.cache import cached
 from ..data.documents import TIER_MAJOR, TIER_OFFICIAL, Document, make_doc_id
 from ..data.prices import benchmark_history, stock_history
 from ..data.universe import UNIVERSE, get_stock
+
+log = logging.getLogger(__name__)
 
 PILLARS = [
     ("growth", "Growth", "Is the business getting bigger?"),
@@ -37,10 +41,31 @@ PILLARS = [
 FIN_SECTORS = {"Banking", "NBFC"}
 
 MARQUEE = [
-    "life insurance corporation", "lic ", "sbi mutual", "hdfc mutual", "icici prudential", "nippon life",
-    "kotak mahindra mutual", "axis mutual", "government of singapore", "gic ", "vanguard", "blackrock",
-    "norges", "abu dhabi investment", "capital group", "fidelity", "rare enterprises", "jhunjhunwala",
-    "damani", "kacholia", "kedia", "dolly khanna", "mukul agrawal", "goldman sachs", "morgan stanley",
+    "life insurance corporation",
+    "lic ",
+    "sbi mutual",
+    "hdfc mutual",
+    "icici prudential",
+    "nippon life",
+    "kotak mahindra mutual",
+    "axis mutual",
+    "government of singapore",
+    "gic ",
+    "vanguard",
+    "blackrock",
+    "norges",
+    "abu dhabi investment",
+    "capital group",
+    "fidelity",
+    "rare enterprises",
+    "jhunjhunwala",
+    "damani",
+    "kacholia",
+    "kedia",
+    "dolly khanna",
+    "mukul agrawal",
+    "goldman sachs",
+    "morgan stanley",
 ]
 
 
@@ -51,15 +76,15 @@ class Metric:
     name: str
     value: float | None
     display: str
-    better: str | None = None          # "higher" | "lower" | None
+    better: str | None = None  # "higher" | "lower" | None
     why: str = ""
     research: str = ""
     source: str = ""
     source_url: str = ""
     as_of: str = ""
     series: list[dict] = field(default_factory=list)
-    flag: str | None = None            # "good" | "warn" | "bad" | None
-    percentile: float | None = None    # filled by universe scoring
+    flag: str | None = None  # "good" | "warn" | "bad" | None
+    percentile: float | None = None  # filled by universe scoring
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -117,12 +142,12 @@ def _last(s: pd.Series | None, k: int = -1):
 def _series(s: pd.Series | None, scale: float = 1.0) -> list[dict]:
     if s is None:
         return []
-    return [{"x": str(i.date() if hasattr(i, "date") else i), "y": round(float(v) * scale, 4)}
-            for i, v in s.dropna().items()]
+    return [{"x": str(i.date() if hasattr(i, "date") else i), "y": round(float(v) * scale, 4)} for i, v in s.dropna().items()]
 
 
 def _yf_bundle(symbol: str) -> dict:
     """Statements + info + analyst data from yfinance, cached 1 day."""
+
     def fetch():
         t = yf.Ticker(get_stock(symbol).yf)
         out = {}
@@ -130,18 +155,22 @@ def _yf_bundle(symbol: str) -> dict:
             try:
                 out[k] = getattr(t, k)
             except Exception:
+                log.debug("fetch: degraded gracefully", exc_info=True)
                 out[k] = None
         try:
             out["info"] = t.info or {}
         except Exception:
+            log.debug("fetch: degraded gracefully", exc_info=True)
             out["info"] = {}
         try:
             out["recs"] = t.recommendations
         except Exception:
+            log.debug("fetch: degraded gracefully", exc_info=True)
             out["recs"] = None
         try:
             out["earnings"] = t.earnings_dates
         except Exception:
+            log.debug("fetch: degraded gracefully", exc_info=True)
             out["earnings"] = None
         return out
 
@@ -172,222 +201,570 @@ def compute(symbol: str) -> dict:
     ni = _row(inc, "Net Income", "Net Income Common Stockholders")
     eps = _row(inc, "Diluted EPS", "Basic EPS")
     ebitda = _row(inc, "EBITDA", "Normalized EBITDA")
-    for key, s, label in (("rev_cagr", rev, "Revenue"), ("pat_cagr", ni, "Net profit"), ("eps_cagr", eps, "EPS"),
-                          ("ebitda_cagr", ebitda, "EBITDA")):
+    for key, s, label in (
+        ("rev_cagr", rev, "Revenue"),
+        ("pat_cagr", ni, "Net profit"),
+        ("eps_cagr", eps, "EPS"),
+        ("ebitda_cagr", ebitda, "EBITDA"),
+    ):
         v, span = _cagr(s)
-        add(id=key, pillar="growth", name=f"{label} CAGR ({span or 'n/a'})", value=v, display=_pct(v), better="higher",
+        add(
+            id=key,
+            pillar="growth",
+            name=f"{label} CAGR ({span or 'n/a'})",
+            value=v,
+            display=_pct(v),
+            better="higher",
             why=f"How fast {label.lower()} grew per year, smoothed over several years.",
             research="Growth must be judged with quality and price (Chan, Karceski & Lakonishok 2003)",
-            source=yf_src, source_url=yf_url, as_of=fy_asof, series=_series(s, 1e-7 if key != "eps_cagr" else 1),
-            flag=None if v is None else "good" if v > 0.12 else "warn" if v > 0.03 else "bad")
+            source=yf_src,
+            source_url=yf_url,
+            as_of=fy_asof,
+            series=_series(s, 1e-7 if key != "eps_cagr" else 1),
+            flag=None if v is None else "good" if v > 0.12 else "warn" if v > 0.03 else "bad",
+        )
     bv = _row(bs, "Stockholders Equity", "Common Stock Equity")
     v, span = _cagr(bv)
-    add(id="bv_cagr", pillar="growth", name=f"Book value CAGR ({span or 'n/a'})", value=v, display=_pct(v), better="higher",
-        why="Is the owners' wealth inside the company compounding?", research="Compounding of shareholder equity (Buffett heuristic)",
-        source=yf_src, source_url=yf_url, as_of=fy_asof, series=_series(bv, 1e-7))
+    add(
+        id="bv_cagr",
+        pillar="growth",
+        name=f"Book value CAGR ({span or 'n/a'})",
+        value=v,
+        display=_pct(v),
+        better="higher",
+        why="Is the owners' wealth inside the company compounding?",
+        research="Compounding of shareholder equity (Buffett heuristic)",
+        source=yf_src,
+        source_url=yf_url,
+        as_of=fy_asof,
+        series=_series(bv, 1e-7),
+    )
     v = info.get("revenueGrowth")
-    add(id="rev_yoy_q", pillar="growth", name="Revenue growth YoY (latest quarter)", value=v, display=_pct(v), better="higher",
-        why="Recent sales momentum vs the same quarter last year.", research="Post-earnings drift (Bernard & Thomas 1989)",
-        source="yfinance quote summary", source_url=yf_url)
+    add(
+        id="rev_yoy_q",
+        pillar="growth",
+        name="Revenue growth YoY (latest quarter)",
+        value=v,
+        display=_pct(v),
+        better="higher",
+        why="Recent sales momentum vs the same quarter last year.",
+        research="Post-earnings drift (Bernard & Thomas 1989)",
+        source="yfinance quote summary",
+        source_url=yf_url,
+    )
     v = info.get("earningsQuarterlyGrowth")
-    add(id="eps_yoy_q", pillar="growth", name="Profit growth YoY (latest quarter)", value=v, display=_pct(v), better="higher",
-        why="Recent profit momentum.", research="Post-earnings drift (Bernard & Thomas 1989)",
-        source="yfinance quote summary", source_url=yf_url)
+    add(
+        id="eps_yoy_q",
+        pillar="growth",
+        name="Profit growth YoY (latest quarter)",
+        value=v,
+        display=_pct(v),
+        better="higher",
+        why="Recent profit momentum.",
+        research="Post-earnings drift (Bernard & Thomas 1989)",
+        source="yfinance quote summary",
+        source_url=yf_url,
+    )
     if rev is not None and len(rev.dropna()) >= 3:
         g = rev.dropna().pct_change().dropna()
         v = float((g > 0).mean())
-        add(id="growth_consistency", pillar="growth", name="Growth consistency (years with rising sales)", value=v,
-            display=_pct(v, 0), better="higher", why="Steady growers are more predictable than lumpy ones.",
-            research="Earnings stability is a quality trait (Asness, Frazzini & Pedersen 2019)", source=yf_src, source_url=yf_url)
+        add(
+            id="growth_consistency",
+            pillar="growth",
+            name="Growth consistency (years with rising sales)",
+            value=v,
+            display=_pct(v, 0),
+            better="higher",
+            why="Steady growers are more predictable than lumpy ones.",
+            research="Earnings stability is a quality trait (Asness, Frazzini & Pedersen 2019)",
+            source=yf_src,
+            source_url=yf_url,
+        )
     fcf = _row(cf, "Free Cash Flow")
     v, span = _cagr(fcf)
-    add(id="fcf_cagr", pillar="growth", name=f"Free cash flow CAGR ({span or 'n/a'})", value=v, display=_pct(v), better="higher",
-        why="Is real spare cash, not just accounting profit, growing?", research="Cash-based profitability (Ball et al. 2016)",
-        source=yf_src, source_url=yf_url, series=_series(fcf, 1e-7))
+    add(
+        id="fcf_cagr",
+        pillar="growth",
+        name=f"Free cash flow CAGR ({span or 'n/a'})",
+        value=v,
+        display=_pct(v),
+        better="higher",
+        why="Is real spare cash, not just accounting profit, growing?",
+        research="Cash-based profitability (Ball et al. 2016)",
+        source=yf_src,
+        source_url=yf_url,
+        series=_series(fcf, 1e-7),
+    )
     qrev = _row(q, "Total Revenue", "Operating Revenue")
     if qrev is not None and len(qrev.dropna()) >= 2:
         s = qrev.dropna()
         v = float(s.iloc[-1] / s.iloc[-2] - 1)
-        add(id="rev_qoq", pillar="growth", name="Revenue change QoQ", value=v, display=_pct(v), better="higher",
-            why="Quarter-on-quarter sales change (watch for seasonality).", research="—",
-            source="yfinance quarterly statements", source_url=yf_url, series=_series(s, 1e-7))
+        add(
+            id="rev_qoq",
+            pillar="growth",
+            name="Revenue change QoQ",
+            value=v,
+            display=_pct(v),
+            better="higher",
+            why="Quarter-on-quarter sales change (watch for seasonality).",
+            research="—",
+            source="yfinance quarterly statements",
+            source_url=yf_url,
+            series=_series(s, 1e-7),
+        )
 
     # ============================================================ 2 QUALITY
     ta = _row(bs, "Total Assets")
     for key, val, name, why, res, thr in (
-        ("roe", info.get("returnOnEquity"), "Return on equity (ROE)", "Profit earned on every ₹100 of shareholders' money.",
-         "Profitability factor (Fama & French 2015)", (0.15, 0.08)),
-        ("roa", info.get("returnOnAssets"), "Return on assets (ROA)", "Profit earned on every ₹100 of assets.",
-         "Profitability factor (Fama & French 2015)", (0.08 if not fin_sector else 0.012, 0.03 if not fin_sector else 0.006)),
-        ("gross_margin", None if fin_sector else info.get("grossMargins"), "Gross margin", "Pricing power: what's left after direct costs.",
-         "Gross profitability premium (Novy-Marx 2013)", (0.4, 0.2)),
-        ("op_margin", info.get("operatingMargins"), "Operating margin", "How efficiently it runs the business.",
-         "Quality minus junk (Asness, Frazzini & Pedersen 2019)", (0.18, 0.08)),
-        ("net_margin", info.get("profitMargins"), "Net profit margin", "Share of every ₹ of sales kept as profit.",
-         "Quality minus junk (Asness, Frazzini & Pedersen 2019)", (0.12, 0.05)),
+        (
+            "roe",
+            info.get("returnOnEquity"),
+            "Return on equity (ROE)",
+            "Profit earned on every ₹100 of shareholders' money.",
+            "Profitability factor (Fama & French 2015)",
+            (0.15, 0.08),
+        ),
+        (
+            "roa",
+            info.get("returnOnAssets"),
+            "Return on assets (ROA)",
+            "Profit earned on every ₹100 of assets.",
+            "Profitability factor (Fama & French 2015)",
+            (0.08 if not fin_sector else 0.012, 0.03 if not fin_sector else 0.006),
+        ),
+        (
+            "gross_margin",
+            None if fin_sector else info.get("grossMargins"),
+            "Gross margin",
+            "Pricing power: what's left after direct costs.",
+            "Gross profitability premium (Novy-Marx 2013)",
+            (0.4, 0.2),
+        ),
+        (
+            "op_margin",
+            info.get("operatingMargins"),
+            "Operating margin",
+            "How efficiently it runs the business.",
+            "Quality minus junk (Asness, Frazzini & Pedersen 2019)",
+            (0.18, 0.08),
+        ),
+        (
+            "net_margin",
+            info.get("profitMargins"),
+            "Net profit margin",
+            "Share of every ₹ of sales kept as profit.",
+            "Quality minus junk (Asness, Frazzini & Pedersen 2019)",
+            (0.12, 0.05),
+        ),
     ):
-        add(id=key, pillar="quality", name=name, value=val, display=_pct(val), better="higher", why=why, research=res,
-            source="yfinance quote summary", source_url=yf_url,
-            flag=None if not _ok(val) else "good" if val >= thr[0] else "warn" if val >= thr[1] else "bad")
+        add(
+            id=key,
+            pillar="quality",
+            name=name,
+            value=val,
+            display=_pct(val),
+            better="higher",
+            why=why,
+            research=res,
+            source="yfinance quote summary",
+            source_url=yf_url,
+            flag=None if not _ok(val) else "good" if val >= thr[0] else "warn" if val >= thr[1] else "bad",
+        )
     ebit = _row(inc, "EBIT", "Operating Income")
     cl = _row(bs, "Current Liabilities")
     if not fin_sector and ebit is not None and ta is not None and cl is not None:
         ce = (ta - cl).dropna()
         v = _last(ebit) / _last(ce) if _ok(_last(ce)) and _last(ce) else None
-        add(id="roce", pillar="quality", name="Return on capital employed (ROCE)", value=v, display=_pct(v), better="higher",
-            why="Profit on ALL money used in the business, including debt.", research="Profitability factor (Fama & French 2015)",
-            source=yf_src, source_url=yf_url, flag=None if v is None else "good" if v > 0.18 else "warn" if v > 0.1 else "bad")
+        add(
+            id="roce",
+            pillar="quality",
+            name="Return on capital employed (ROCE)",
+            value=v,
+            display=_pct(v),
+            better="higher",
+            why="Profit on ALL money used in the business, including debt.",
+            research="Profitability factor (Fama & French 2015)",
+            source=yf_src,
+            source_url=yf_url,
+            flag=None if v is None else "good" if v > 0.18 else "warn" if v > 0.1 else "bad",
+        )
     cfo = _row(cf, "Operating Cash Flow")
     if cfo is not None and ni is not None and _ok(_last(ni)) and _last(ni):
         v = _last(cfo) / _last(ni)
-        add(id="cash_conversion", pillar="quality", name="Cash conversion (operating cash ÷ profit)", value=v, display=_num(v),
-            better="higher", why="Is reported profit turning into real cash? Below 0.8 is a warning sign.",
-            research="Low-accrual firms outperform (Sloan 1996)", source=yf_src, source_url=yf_url,
-            flag="good" if v >= 1 else "warn" if v >= 0.8 else "bad")
+        add(
+            id="cash_conversion",
+            pillar="quality",
+            name="Cash conversion (operating cash ÷ profit)",
+            value=v,
+            display=_num(v),
+            better="higher",
+            why="Is reported profit turning into real cash? Below 0.8 is a warning sign.",
+            research="Low-accrual firms outperform (Sloan 1996)",
+            source=yf_src,
+            source_url=yf_url,
+            flag="good" if v >= 1 else "warn" if v >= 0.8 else "bad",
+        )
         if ta is not None and _ok(_last(ta)):
             v2 = (_last(ni) - _last(cfo)) / _last(ta)
-            add(id="accruals", pillar="quality", name="Accruals ratio", value=v2, display=_pct(v2), better="lower",
-                why="Profit not backed by cash, as a share of assets. Lower is cleaner.", research="Sloan 1996",
-                source=yf_src, source_url=yf_url)
+            add(
+                id="accruals",
+                pillar="quality",
+                name="Accruals ratio",
+                value=v2,
+                display=_pct(v2),
+                better="lower",
+                why="Profit not backed by cash, as a share of assets. Lower is cleaner.",
+                research="Sloan 1996",
+                source=yf_src,
+                source_url=yf_url,
+            )
     if rev is not None and ta is not None and _ok(_last(ta)):
         v = _last(rev) / _last(ta)
-        add(id="asset_turnover", pillar="quality", name="Asset turnover", value=v, display=_num(v), better="higher",
-            why="Sales generated per ₹1 of assets.", research="DuPont analysis; Piotroski (2000) component",
-            source=yf_src, source_url=yf_url)
+        add(
+            id="asset_turnover",
+            pillar="quality",
+            name="Asset turnover",
+            value=v,
+            display=_num(v),
+            better="higher",
+            why="Sales generated per ₹1 of assets.",
+            research="DuPont analysis; Piotroski (2000) component",
+            source=yf_src,
+            source_url=yf_url,
+        )
     if ta is not None and len(ta.dropna()) >= 2:
         s = ta.dropna()
         v = float(s.iloc[-1] / s.iloc[-2] - 1)
-        add(id="asset_growth", pillar="quality", name="Asset growth (last year)", value=v, display=_pct(v), better="lower",
+        add(
+            id="asset_growth",
+            pillar="quality",
+            name="Asset growth (last year)",
+            value=v,
+            display=_pct(v),
+            better="lower",
             why="Very fast asset growth has historically been followed by weaker returns.",
-            research="Asset-growth anomaly (Cooper, Gulen & Schill 2008)", source=yf_src, source_url=yf_url)
+            research="Asset-growth anomaly (Cooper, Gulen & Schill 2008)",
+            source=yf_src,
+            source_url=yf_url,
+        )
     fscore, checks = piotroski(inc, bs, cf)
     if fscore is not None:
-        add(id="piotroski", pillar="quality", name="Piotroski F-score (0–9)", value=float(fscore), display=f"{fscore}/9",
-            better="higher", why="Nine yes/no health checks on profit, cash, debt and efficiency in one number.",
-            research="High F-score firms beat low F-score firms (Piotroski 2000)", source=yf_src, source_url=yf_url,
+        add(
+            id="piotroski",
+            pillar="quality",
+            name="Piotroski F-score (0–9)",
+            value=float(fscore),
+            display=f"{fscore}/9",
+            better="higher",
+            why="Nine yes/no health checks on profit, cash, debt and efficiency in one number.",
+            research="High F-score firms beat low F-score firms (Piotroski 2000)",
+            source=yf_src,
+            source_url=yf_url,
             series=[{"x": k, "y": int(v)} for k, v in checks.items()],
-            flag="good" if fscore >= 7 else "warn" if fscore >= 4 else "bad")
+            flag="good" if fscore >= 7 else "warn" if fscore >= 4 else "bad",
+        )
 
     # ============================================================ 3 SAFETY
     de = info.get("debtToEquity")
     de = de / 100 if _ok(de) else None
-    add(id="debt_equity", pillar="safety", name="Debt to equity", value=de, display=_num(de), better="lower",
-        why="How much it borrows for every ₹1 the owners put in." + (" (Banks borrow by design: compare with peers.)" if fin_sector else ""),
-        research="Leverage raises distress risk", source="yfinance quote summary", source_url=yf_url,
-        flag=None if de is None or fin_sector else "good" if de < 0.5 else "warn" if de < 1.5 else "bad")
+    add(
+        id="debt_equity",
+        pillar="safety",
+        name="Debt to equity",
+        value=de,
+        display=_num(de),
+        better="lower",
+        why="How much it borrows for every ₹1 the owners put in."
+        + (" (Banks borrow by design: compare with peers.)" if fin_sector else ""),
+        research="Leverage raises distress risk",
+        source="yfinance quote summary",
+        source_url=yf_url,
+        flag=None if de is None or fin_sector else "good" if de < 0.5 else "warn" if de < 1.5 else "bad",
+    )
     int_exp = _row(inc, "Interest Expense")
     if not fin_sector and ebit is not None and int_exp is not None and _ok(_last(int_exp)) and _last(int_exp):
         v = _last(ebit) / abs(_last(int_exp))
-        add(id="interest_cover", pillar="safety", name="Interest coverage (EBIT ÷ interest)", value=v, display=f"{v:,.1f}×",
-            better="higher", why="How many times over it can pay its interest bill.", research="Credit-analysis standard",
-            source=yf_src, source_url=yf_url, flag="good" if v > 5 else "warn" if v > 2 else "bad")
+        add(
+            id="interest_cover",
+            pillar="safety",
+            name="Interest coverage (EBIT ÷ interest)",
+            value=v,
+            display=f"{v:,.1f}×",
+            better="higher",
+            why="How many times over it can pay its interest bill.",
+            research="Credit-analysis standard",
+            source=yf_src,
+            source_url=yf_url,
+            flag="good" if v > 5 else "warn" if v > 2 else "bad",
+        )
     ca = _row(bs, "Current Assets")
     if not fin_sector and ca is not None and cl is not None and _ok(_last(cl)) and _last(cl):
         v = _last(ca) / _last(cl)
-        add(id="current_ratio", pillar="safety", name="Current ratio", value=v, display=_num(v), better="higher",
-            why="Short-term assets vs short-term bills. Above 1 means bills are covered.", research="Piotroski (2000) component",
-            source=yf_src, source_url=yf_url, flag="good" if v > 1.5 else "warn" if v > 1 else "bad")
+        add(
+            id="current_ratio",
+            pillar="safety",
+            name="Current ratio",
+            value=v,
+            display=_num(v),
+            better="higher",
+            why="Short-term assets vs short-term bills. Above 1 means bills are covered.",
+            research="Piotroski (2000) component",
+            source=yf_src,
+            source_url=yf_url,
+            flag="good" if v > 1.5 else "warn" if v > 1 else "bad",
+        )
     debt, cash = info.get("totalDebt"), info.get("totalCash")
     eb = info.get("ebitda")
     if not fin_sector and _ok(debt) and _ok(cash) and _ok(eb) and eb:
         v = (debt - cash) / eb
-        add(id="net_debt_ebitda", pillar="safety", name="Net debt ÷ EBITDA", value=v, display=f"{v:,.1f}×", better="lower",
+        add(
+            id="net_debt_ebitda",
+            pillar="safety",
+            name="Net debt ÷ EBITDA",
+            value=v,
+            display=f"{v:,.1f}×",
+            better="lower",
             why="Years of operating profit needed to clear debt. Negative means more cash than debt.",
-            research="Credit-analysis standard", source="yfinance quote summary", source_url=yf_url,
-            flag="good" if v < 1 else "warn" if v < 3 else "bad")
+            research="Credit-analysis standard",
+            source="yfinance quote summary",
+            source_url=yf_url,
+            flag="good" if v < 1 else "warn" if v < 3 else "bad",
+        )
     if not fin_sector:
         z = altman_z(inc, bs, info)
         if z is not None:
-            add(id="altman_z", pillar="safety", name="Altman Z-score", value=z, display=_num(z), better="higher",
-                why="Bankruptcy-risk score: above 3 safe, 1.8–3 grey zone, below 1.8 distress.", research="Altman (1968)",
-                source=yf_src, source_url=yf_url, flag="good" if z > 3 else "warn" if z > 1.8 else "bad")
+            add(
+                id="altman_z",
+                pillar="safety",
+                name="Altman Z-score",
+                value=z,
+                display=_num(z),
+                better="higher",
+                why="Bankruptcy-risk score: above 3 safe, 1.8–3 grey zone, below 1.8 distress.",
+                research="Altman (1968)",
+                source=yf_src,
+                source_url=yf_url,
+                flag="good" if z > 3 else "warn" if z > 1.8 else "bad",
+            )
         m = beneish_m(inc, bs, cf)
         if m is not None:
-            add(id="beneish_m", pillar="safety", name="Beneish M-score", value=m, display=_num(m), better="lower",
-                why="Earnings-manipulation risk: above −1.78 suggests possible manipulation.", research="Beneish (1999)",
-                source=yf_src, source_url=yf_url, flag="good" if m < -2.22 else "warn" if m < -1.78 else "bad")
+            add(
+                id="beneish_m",
+                pillar="safety",
+                name="Beneish M-score",
+                value=m,
+                display=_num(m),
+                better="lower",
+                why="Earnings-manipulation risk: above −1.78 suggests possible manipulation.",
+                research="Beneish (1999)",
+                source=yf_src,
+                source_url=yf_url,
+                flag="good" if m < -2.22 else "warn" if m < -1.78 else "bad",
+            )
     try:
         pl = nse.pledge(sym)
         if pl:
             v = (pl.get("pledged_pct_of_promoter") or 0) / 100
-            add(id="promoter_pledge", pillar="safety", name="Promoter shares pledged", value=v, display=_pct(v, 2),
-                better="lower", why="Owners borrowing against their shares. In a fall, lenders may force-sell.",
-                research="Insider pledging raises crash risk (Dou, Masulis & Zein 2019)", source="NSE pledged data",
-                source_url=nse.nse_url("pledge", sym), as_of=pl.get("as_of", ""),
-                flag="good" if v < 0.01 else "warn" if v < 0.2 else "bad")
+            add(
+                id="promoter_pledge",
+                pillar="safety",
+                name="Promoter shares pledged",
+                value=v,
+                display=_pct(v, 2),
+                better="lower",
+                why="Owners borrowing against their shares. In a fall, lenders may force-sell.",
+                research="Insider pledging raises crash risk (Dou, Masulis & Zein 2019)",
+                source="NSE pledged data",
+                source_url=nse.nse_url("pledge", sym),
+                as_of=pl.get("as_of", ""),
+                flag="good" if v < 0.01 else "warn" if v < 0.2 else "bad",
+            )
             enc = (pl.get("encumbered_pct") or 0) / 100
-            add(id="encumbered", pillar="safety", name="Promoter shares encumbered (incl. NDU)", value=enc, display=_pct(enc, 2),
-                better="lower", why="All promoter shares tied up as collateral in any form.",
-                research="Dou, Masulis & Zein (2019)", source="NSE pledged data", source_url=nse.nse_url("pledge", sym),
-                as_of=pl.get("as_of", ""))
+            add(
+                id="encumbered",
+                pillar="safety",
+                name="Promoter shares encumbered (incl. NDU)",
+                value=enc,
+                display=_pct(enc, 2),
+                better="lower",
+                why="All promoter shares tied up as collateral in any form.",
+                research="Dou, Masulis & Zein (2019)",
+                source="NSE pledged data",
+                source_url=nse.nse_url("pledge", sym),
+                as_of=pl.get("as_of", ""),
+            )
     except Exception:
-        pass
+        log.debug("compute: degraded gracefully", exc_info=True)
     try:
         cr = nse.credit_ratings(sym)
         if cr:
             last = cr[0]
             act = (last.get("action") or "").lower()
-            add(id="credit_rating", pillar="safety", name=f"Credit rating ({last.get('agency')})", value=None,
+            add(
+                id="credit_rating",
+                pillar="safety",
+                name=f"Credit rating ({last.get('agency')})",
+                value=None,
                 display=f"{last.get('rating')} · {last.get('action')} · {last.get('outlook') or ''}".strip(" ·"),
                 why="A professional agency's view of how safe the company's debt is.",
                 research="Downgrades are followed by negative returns (Holthausen & Leftwich 1986)",
-                source="NSE credit rating disclosures", source_url=nse.nse_url("ratings", sym), as_of=last.get("date", ""),
-                flag="bad" if "downgrad" in act else "good" if "upgrad" in act else None)
+                source="NSE credit rating disclosures",
+                source_url=nse.nse_url("ratings", sym),
+                as_of=last.get("date", ""),
+                flag="bad" if "downgrad" in act else "good" if "upgrad" in act else None,
+            )
     except Exception:
-        pass
+        log.debug("compute: degraded gracefully", exc_info=True)
 
     # ============================================================ 4 VALUATION
     px = stock_history(sym, "10y")
     close = px["Close"]
     for key, val, name, why, res, lower_is_better in (
-        ("pe", info.get("trailingPE"), "P/E (trailing)", "₹ you pay for every ₹1 of yearly profit.", "Value effect (Basu 1977; Fama & French 1992)", True),
+        (
+            "pe",
+            info.get("trailingPE"),
+            "P/E (trailing)",
+            "₹ you pay for every ₹1 of yearly profit.",
+            "Value effect (Basu 1977; Fama & French 1992)",
+            True,
+        ),
         ("fwd_pe", info.get("forwardPE"), "P/E (forward)", "Price vs next year's expected profit.", "Fama & French (1992)", True),
-        ("peg", info.get("trailingPegRatio") or info.get("pegRatio"), "PEG ratio", "P/E adjusted for growth. Around 1 is often called fair.", "Peter Lynch heuristic", True),
-        ("pb", info.get("priceToBook"), "Price to book (P/B)", "Price vs the net assets on the books.", "HML value factor (Fama & French 1993)", True),
-        ("ev_ebitda", None if fin_sector else info.get("enterpriseToEbitda"), "EV / EBITDA", "Whole-company price vs operating profit.", "Loughran & Wellman (2011)", True),
-        ("ps", info.get("priceToSalesTrailing12Months") or info.get("enterpriseToRevenue"), "Price to sales", "Price vs yearly sales.", "Relative valuation", True),
+        (
+            "peg",
+            info.get("trailingPegRatio") or info.get("pegRatio"),
+            "PEG ratio",
+            "P/E adjusted for growth. Around 1 is often called fair.",
+            "Peter Lynch heuristic",
+            True,
+        ),
+        (
+            "pb",
+            info.get("priceToBook"),
+            "Price to book (P/B)",
+            "Price vs the net assets on the books.",
+            "HML value factor (Fama & French 1993)",
+            True,
+        ),
+        (
+            "ev_ebitda",
+            None if fin_sector else info.get("enterpriseToEbitda"),
+            "EV / EBITDA",
+            "Whole-company price vs operating profit.",
+            "Loughran & Wellman (2011)",
+            True,
+        ),
+        (
+            "ps",
+            info.get("priceToSalesTrailing12Months") or info.get("enterpriseToRevenue"),
+            "Price to sales",
+            "Price vs yearly sales.",
+            "Relative valuation",
+            True,
+        ),
     ):
-        add(id=key, pillar="valuation", name=name, value=val if _ok(val) and val > 0 else None,
-            display=_num(val, 1) + ("×" if _ok(val) else ""), better="lower" if lower_is_better else "higher",
-            why=why, research=res, source="yfinance quote summary", source_url=yf_url)
+        add(
+            id=key,
+            pillar="valuation",
+            name=name,
+            value=val if _ok(val) and val > 0 else None,
+            display=_num(val, 1) + ("×" if _ok(val) else ""),
+            better="lower" if lower_is_better else "higher",
+            why=why,
+            research=res,
+            source="yfinance quote summary",
+            source_url=yf_url,
+        )
     dy = info.get("dividendYield")
     if _ok(dy):
         dy = dy / 100 if dy > 1 else dy
-    add(id="div_yield", pillar="valuation", name="Dividend yield", value=dy, display=_pct(dy, 2), better="higher",
-        why="Yearly cash dividend as % of price.", research="Dividend-yield predictability (Fama & French 1988)",
-        source="yfinance quote summary", source_url=yf_url)
+    add(
+        id="div_yield",
+        pillar="valuation",
+        name="Dividend yield",
+        value=dy,
+        display=_pct(dy, 2),
+        better="higher",
+        why="Yearly cash dividend as % of price.",
+        research="Dividend-yield predictability (Fama & French 1988)",
+        source="yfinance quote summary",
+        source_url=yf_url,
+    )
     pe = info.get("trailingPE")
     if _ok(pe) and pe > 0:
         ey = 1 / pe
-        add(id="earnings_yield", pillar="valuation", name="Earnings yield (1 ÷ P/E)", value=ey, display=_pct(ey, 2), better="higher",
+        add(
+            id="earnings_yield",
+            pillar="valuation",
+            name="Earnings yield (1 ÷ P/E)",
+            value=ey,
+            display=_pct(ey, 2),
+            better="higher",
             why="Profit per ₹100 invested at today's price, comparable with an FD rate (~6.5%).",
-            research="Earnings-yield vs bond-yield comparison (with caveats)", source="computed from yfinance P/E", source_url=yf_url)
+            research="Earnings-yield vs bond-yield comparison (with caveats)",
+            source="computed from yfinance P/E",
+            source_url=yf_url,
+        )
     fcf_last, mcap = _last(fcf), info.get("marketCap")
     if _ok(fcf_last) and _ok(mcap) and mcap:
         v = fcf_last / mcap
-        add(id="fcf_yield", pillar="valuation", name="Free cash flow yield", value=v, display=_pct(v, 2), better="higher",
-            why="Spare cash generated per ₹100 of market value.", research="Cash-flow yield as a value measure",
-            source="computed from yfinance", source_url=yf_url)
+        add(
+            id="fcf_yield",
+            pillar="valuation",
+            name="Free cash flow yield",
+            value=v,
+            display=_pct(v, 2),
+            better="higher",
+            why="Spare cash generated per ₹100 of market value.",
+            research="Cash-flow yield as a value measure",
+            source="computed from yfinance",
+            source_url=yf_url,
+        )
     band = pe_band(close, eps)
     if band:
-        add(id="pe_band", pillar="valuation", name="P/E vs its own history (percentile)", value=band["percentile"],
+        add(
+            id="pe_band",
+            pillar="valuation",
+            name="P/E vs its own history (percentile)",
+            value=band["percentile"],
             display=f"{band['percentile'] * 100:.0f}th pct · now {band['now']:.1f}× (range {band['min']:.0f}–{band['max']:.0f}×)",
-            better="lower", why="Is it expensive compared with its own past? High percentile = pricier than usual.",
-            research="Valuation multiples mean-revert (Campbell & Shiller 1998)", source="computed: price ÷ annual EPS (yfinance)",
-            source_url=yf_url, series=band["series"],
-            flag="good" if band["percentile"] < 0.35 else "warn" if band["percentile"] < 0.75 else "bad")
+            better="lower",
+            why="Is it expensive compared with its own past? High percentile = pricier than usual.",
+            research="Valuation multiples mean-revert (Campbell & Shiller 1998)",
+            source="computed: price ÷ annual EPS (yfinance)",
+            source_url=yf_url,
+            series=band["series"],
+            flag="good" if band["percentile"] < 0.35 else "warn" if band["percentile"] < 0.75 else "bad",
+        )
     tgt = info.get("targetMeanPrice")
     if _ok(tgt):
         v = tgt / float(close.iloc[-1]) - 1
-        add(id="target_upside", pillar="valuation", name="Analyst target upside", value=v, display=_pct(v), better="higher",
+        add(
+            id="target_upside",
+            pillar="valuation",
+            name="Analyst target upside",
+            value=v,
+            display=_pct(v),
+            better="higher",
             why="Gap between today's price and the average analyst target. Targets are often optimistic.",
-            research="Analyst targets are biased upward (Bradshaw 2002)", source="yfinance analyst estimates", source_url=yf_url)
+            research="Analyst targets are biased upward (Bradshaw 2002)",
+            source="yfinance analyst estimates",
+            source_url=yf_url,
+        )
     if _ok(info.get("trailingEps")) and _ok(info.get("bookValue")) and info["trailingEps"] > 0 and info["bookValue"] > 0:
         gn = math.sqrt(22.5 * info["trailingEps"] * info["bookValue"])
         v = float(close.iloc[-1]) / gn - 1
-        add(id="graham", pillar="valuation", name="Price vs Graham number", value=v, display=f"{_pct(v)} (Graham no. ₹{gn:,.0f})",
-            better="lower", why="Benjamin Graham's conservative fair-value estimate. Positive = price above it.",
-            research="Graham, The Intelligent Investor", source="computed from yfinance EPS & book value", source_url=yf_url)
+        add(
+            id="graham",
+            pillar="valuation",
+            name="Price vs Graham number",
+            value=v,
+            display=f"{_pct(v)} (Graham no. ₹{gn:,.0f})",
+            better="lower",
+            why="Benjamin Graham's conservative fair-value estimate. Positive = price above it.",
+            research="Graham, The Intelligent Investor",
+            source="computed from yfinance EPS & book value",
+            source_url=yf_url,
+        )
 
     # ============================================================ 5 MOMENTUM & RISK
     mkt = benchmark_history("10y")["Close"].reindex(close.index).ffill()
@@ -395,78 +772,191 @@ def compute(symbol: str) -> dict:
     last_date = str(close.index[-1].date())
 
     def pm(**kw):
-        add(pillar="momentum", source="computed from NSE prices via yfinance", source_url=f"https://finance.yahoo.com/quote/{stock.yf}/history",
-            as_of=last_date, **kw)
+        add(
+            pillar="momentum",
+            source="computed from NSE prices via yfinance",
+            source_url=f"https://finance.yahoo.com/quote/{stock.yf}/history",
+            as_of=last_date,
+            **kw,
+        )
 
     if len(close) > 260:
         v = float(close.iloc[-22] / close.iloc[-253] - 1)
-        pm(id="mom_12_1", name="12-month momentum (skip last month)", value=v, display=_pct(v), better="higher",
-           why="Last year's winners have tended to keep winning for a while.", research="Jegadeesh & Titman (1993); Carhart (1997)",
-           series=_series(close.iloc[-260::5]))
+        pm(
+            id="mom_12_1",
+            name="12-month momentum (skip last month)",
+            value=v,
+            display=_pct(v),
+            better="higher",
+            why="Last year's winners have tended to keep winning for a while.",
+            research="Jegadeesh & Titman (1993); Carhart (1997)",
+            series=_series(close.iloc[-260::5]),
+        )
     v = float(close.iloc[-1] / close.iloc[-22] - 1)
-    pm(id="ret_1m", name="1-month return", value=v, display=_pct(v), why="Very recent move; short-term moves often partly reverse.",
-       research="Short-term reversal (Jegadeesh 1990)")
+    pm(
+        id="ret_1m",
+        name="1-month return",
+        value=v,
+        display=_pct(v),
+        why="Very recent move; short-term moves often partly reverse.",
+        research="Short-term reversal (Jegadeesh 1990)",
+    )
     v = float(close.iloc[-1] / close.iloc[-64] - 1 - (mkt.iloc[-1] / mkt.iloc[-64] - 1))
-    pm(id="rel_strength_3m", name="3-month return vs NIFTY", value=v, display=_pct(v), better="higher",
-       why="Has it beaten the market recently?", research="Momentum (Jegadeesh & Titman 1993)",
-       flag="good" if v > 0.03 else "bad" if v < -0.03 else None)
+    pm(
+        id="rel_strength_3m",
+        name="3-month return vs NIFTY",
+        value=v,
+        display=_pct(v),
+        better="higher",
+        why="Has it beaten the market recently?",
+        research="Momentum (Jegadeesh & Titman 1993)",
+        flag="good" if v > 0.03 else "bad" if v < -0.03 else None,
+    )
     hi52 = float(close.iloc[-252:].max())
     v = float(close.iloc[-1] / hi52 - 1)
-    pm(id="dist_52w_high", name="Distance from 52-week high", value=v, display=_pct(v), better="higher",
-       why="Stocks near their 52-week high have tended to keep doing well.", research="George & Hwang (2004)")
+    pm(
+        id="dist_52w_high",
+        name="Distance from 52-week high",
+        value=v,
+        display=_pct(v),
+        better="higher",
+        why="Stocks near their 52-week high have tended to keep doing well.",
+        research="George & Hwang (2004)",
+    )
     v = float(close.iloc[-1] / close.iloc[-200:].mean() - 1)
-    pm(id="ma200_gap", name="Price vs 200-day average", value=v, display=_pct(v), better="higher",
-       why="Above its long-term average = uptrend.", research="Trend rules (Brock, Lakonishok & LeBaron 1992)")
+    pm(
+        id="ma200_gap",
+        name="Price vs 200-day average",
+        value=v,
+        display=_pct(v),
+        better="higher",
+        why="Above its long-term average = uptrend.",
+        research="Trend rules (Brock, Lakonishok & LeBaron 1992)",
+    )
     vol1y = float(r.iloc[-252:].std() * math.sqrt(252))
-    pm(id="vol_1y", name="Volatility (1 year, annualised)", value=vol1y, display=_pct(vol1y), better="lower",
-       why="How bumpy the ride is. Higher = bigger swings both ways.", research="Low-volatility anomaly (Ang et al. 2006)",
-       flag="good" if vol1y < 0.22 else "warn" if vol1y < 0.32 else "bad")
+    pm(
+        id="vol_1y",
+        name="Volatility (1 year, annualised)",
+        value=vol1y,
+        display=_pct(vol1y),
+        better="lower",
+        why="How bumpy the ride is. Higher = bigger swings both ways.",
+        research="Low-volatility anomaly (Ang et al. 2006)",
+        flag="good" if vol1y < 0.22 else "warn" if vol1y < 0.32 else "bad",
+    )
     rr, mm = r.iloc[-252:].fillna(0), rm.iloc[-252:].fillna(0)
     beta = float(np.cov(rr, mm)[0, 1] / np.var(mm)) if np.var(mm) > 0 else None
-    pm(id="beta", name="Beta vs NIFTY (1 year)", value=beta, display=_num(beta), better="lower",
-       why="If NIFTY moves 1%, this tends to move about this much.", research="Betting against beta (Frazzini & Pedersen 2014)")
+    pm(
+        id="beta",
+        name="Beta vs NIFTY (1 year)",
+        value=beta,
+        display=_num(beta),
+        better="lower",
+        why="If NIFTY moves 1%, this tends to move about this much.",
+        research="Betting against beta (Frazzini & Pedersen 2014)",
+    )
     if beta is not None:
         idio = float((rr - beta * mm).std() * math.sqrt(252))
-        pm(id="idio_vol", name="Company-specific volatility", value=idio, display=_pct(idio), better="lower",
-           why="Bumpiness not explained by the market.", research="Ang, Hodrick, Xing & Zhang (2006)")
+        pm(
+            id="idio_vol",
+            name="Company-specific volatility",
+            value=idio,
+            display=_pct(idio),
+            better="lower",
+            why="Bumpiness not explained by the market.",
+            research="Ang, Hodrick, Xing & Zhang (2006)",
+        )
     v = float(r.iloc[-21:].max())
-    pm(id="max_day", name="Largest daily gain (1 month)", value=v, display=_pct(v), better="lower",
-       why="'Lottery-like' spikes have historically been followed by weaker returns.", research="MAX effect (Bali, Cakici & Whitelaw 2011)")
+    pm(
+        id="max_day",
+        name="Largest daily gain (1 month)",
+        value=v,
+        display=_pct(v),
+        better="lower",
+        why="'Lottery-like' spikes have historically been followed by weaker returns.",
+        research="MAX effect (Bali, Cakici & Whitelaw 2011)",
+    )
     for key, n, label in (("mdd_1y", 252, "1 year"), ("mdd_5y", 1260, "5 years")):
         c = close.iloc[-n:]
         dd = c / c.cummax() - 1
         v = float(dd.min())
-        pm(id=key, name=f"Max drawdown ({label})", value=v, display=_pct(v), better="higher",
-           why="The worst fall from a peak in this period. This is what holding it felt like at its worst.",
-           research="Drawdown as experienced risk", series=_series(dd.iloc[::5]))
+        pm(
+            id=key,
+            name=f"Max drawdown ({label})",
+            value=v,
+            display=_pct(v),
+            better="higher",
+            why="The worst fall from a peak in this period. This is what holding it felt like at its worst.",
+            research="Drawdown as experienced risk",
+            series=_series(dd.iloc[::5]),
+        )
     c5 = close.iloc[-1260:]
     trough = (c5 / c5.cummax() - 1).idxmin()
     peak_val = c5.loc[:trough].max()
     after = c5.loc[trough:]
     rec = after[after >= peak_val]
     days = int((rec.index[0] - trough).days) if len(rec) else None
-    pm(id="recovery_days", name="Recovery time after worst fall (5y)", value=float(days) if days else None,
-       display=f"{days} days" if days else "not yet recovered", better="lower",
-       why="How long it took for the money to come back after the worst fall.", research="Drawdown duration")
+    pm(
+        id="recovery_days",
+        name="Recovery time after worst fall (5y)",
+        value=float(days) if days else None,
+        display=f"{days} days" if days else "not yet recovered",
+        better="lower",
+        why="How long it took for the money to come back after the worst fall.",
+        research="Drawdown duration",
+    )
     v = float(-np.percentile(r.iloc[-504:].dropna(), 5))
-    pm(id="var95", name="Value at Risk (95%, 1 day)", value=v, display=_pct(v, 2), better="lower",
-       why="On 1 day in 20 you could lose at least this much.", research="Historical VaR")
+    pm(
+        id="var95",
+        name="Value at Risk (95%, 1 day)",
+        value=v,
+        display=_pct(v, 2),
+        better="lower",
+        why="On 1 day in 20 you could lose at least this much.",
+        research="Historical VaR",
+    )
     tv = (px["Close"] * px["Volume"]).iloc[-60:]
     adv = float(tv.mean())
-    pm(id="adv", name="Average daily traded value (3m)", value=adv, display=_cr(adv), better="higher",
-       why="How easily shares can be bought or sold without moving the price.", research="Liquidity")
+    pm(
+        id="adv",
+        name="Average daily traded value (3m)",
+        value=adv,
+        display=_cr(adv),
+        better="higher",
+        why="How easily shares can be bought or sold without moving the price.",
+        research="Liquidity",
+    )
     ami = float((r.iloc[-60:].abs() / tv.replace(0, np.nan)).mean() * 1e9)
-    pm(id="amihud", name="Amihud illiquidity (×1e-9)", value=ami, display=_num(ami, 4), better="lower",
-       why="Price impact per ₹ traded. Lower = more liquid.", research="Amihud (2002)")
+    pm(
+        id="amihud",
+        name="Amihud illiquidity (×1e-9)",
+        value=ami,
+        display=_num(ami, 4),
+        better="lower",
+        why="Price impact per ₹ traded. Lower = more liquid.",
+        research="Amihud (2002)",
+    )
     lv = np.log1p(px["Volume"].replace(0, np.nan))
     vz = float((lv.iloc[-1] - lv.iloc[-21:-1].mean()) / (lv.iloc[-21:-1].std() or 1))
-    pm(id="volume_z", name="Volume surprise today (z-score)", value=vz, display=_num(vz),
-       why="Unusually high volume shows a burst of attention.", research="High-volume return premium (Gervais, Kaniel & Mingelgrin 2001)",
-       flag="warn" if abs(vz) > 2.5 else None)
+    pm(
+        id="volume_z",
+        name="Volume surprise today (z-score)",
+        value=vz,
+        display=_num(vz),
+        why="Unusually high volume shows a burst of attention.",
+        research="High-volume return premium (Gervais, Kaniel & Mingelgrin 2001)",
+        flag="warn" if abs(vz) > 2.5 else None,
+    )
     rsi = _rsi(close)
-    pm(id="rsi", name="RSI (14 days)", value=rsi, display=_num(rsi, 0),
-       why="Above 70 often called 'overbought', below 30 'oversold'. Weak evidence; shown with caution.",
-       research="Technical indicator (limited academic support)", flag="warn" if rsi > 70 or rsi < 30 else None)
+    pm(
+        id="rsi",
+        name="RSI (14 days)",
+        value=rsi,
+        display=_num(rsi, 0),
+        why="Above 70 often called 'overbought', below 30 'oversold'. Weak evidence; shown with caution.",
+        research="Technical indicator (limited academic support)",
+        flag="warn" if rsi > 70 or rsi < 30 else None,
+    )
 
     # ============================================================ 6 SMART MONEY
     try:
@@ -478,22 +968,49 @@ def compute(symbol: str) -> dict:
                 chg_q = (s[0]["promoter"] - s[1]["promoter"]) / 100 if len(s) > 1 else None
                 chg_y = (s[0]["promoter"] - s[4]["promoter"]) / 100 if len(s) > 4 else None
                 series = [{"x": x["date"], "y": x["promoter"]} for x in reversed(s[:24])]
-                add(id="promoter_holding", pillar="smart_money", name="Promoter holding", value=now, display=_pct(now, 2),
-                    better="higher", why="How much of the company its founders/owners hold.",
-                    research="Owner skin-in-the-game; insider ownership", source="NSE shareholding pattern",
-                    source_url=nse.nse_url("shareholding", sym), as_of=s[0]["date"], series=series)
-                add(id="promoter_chg_q", pillar="smart_money", name="Promoter stake change (last quarter)", value=chg_q,
-                    display=(f"{chg_q * 100:+.2f} pts" if chg_q is not None else "—"), better="higher",
+                add(
+                    id="promoter_holding",
+                    pillar="smart_money",
+                    name="Promoter holding",
+                    value=now,
+                    display=_pct(now, 2),
+                    better="higher",
+                    why="How much of the company its founders/owners hold.",
+                    research="Owner skin-in-the-game; insider ownership",
+                    source="NSE shareholding pattern",
+                    source_url=nse.nse_url("shareholding", sym),
+                    as_of=s[0]["date"],
+                    series=series,
+                )
+                add(
+                    id="promoter_chg_q",
+                    pillar="smart_money",
+                    name="Promoter stake change (last quarter)",
+                    value=chg_q,
+                    display=(f"{chg_q * 100:+.2f} pts" if chg_q is not None else "—"),
+                    better="higher",
                     why="Owners raising their stake signals confidence; cutting it can be a warning.",
-                    research="Insider purchases predict returns (Lakonishok & Lee 2001)", source="NSE shareholding pattern",
-                    source_url=nse.nse_url("shareholding", sym), as_of=s[0]["date"],
-                    flag=None if chg_q is None else "good" if chg_q > 0.001 else "bad" if chg_q < -0.005 else None)
-                add(id="promoter_chg_y", pillar="smart_money", name="Promoter stake change (1 year)", value=chg_y,
-                    display=(f"{chg_y * 100:+.2f} pts" if chg_y is not None else "—"), better="higher",
-                    why="The longer trend in owners' commitment.", research="Lakonishok & Lee (2001)",
-                    source="NSE shareholding pattern", source_url=nse.nse_url("shareholding", sym), as_of=s[0]["date"])
+                    research="Insider purchases predict returns (Lakonishok & Lee 2001)",
+                    source="NSE shareholding pattern",
+                    source_url=nse.nse_url("shareholding", sym),
+                    as_of=s[0]["date"],
+                    flag=None if chg_q is None else "good" if chg_q > 0.001 else "bad" if chg_q < -0.005 else None,
+                )
+                add(
+                    id="promoter_chg_y",
+                    pillar="smart_money",
+                    name="Promoter stake change (1 year)",
+                    value=chg_y,
+                    display=(f"{chg_y * 100:+.2f} pts" if chg_y is not None else "—"),
+                    better="higher",
+                    why="The longer trend in owners' commitment.",
+                    research="Lakonishok & Lee (2001)",
+                    source="NSE shareholding pattern",
+                    source_url=nse.nse_url("shareholding", sym),
+                    as_of=s[0]["date"],
+                )
     except Exception:
-        pass
+        log.debug("compute: degraded gracefully", exc_info=True)
     try:
         pit = nse.insider_trades(sym)
         cutoff = pd.Timestamp.now() - pd.Timedelta(days=365)
@@ -504,6 +1021,7 @@ def compute(symbol: str) -> dict:
             try:
                 d = pd.to_datetime(t["date"], dayfirst=True, errors="coerce")
             except Exception:
+                log.debug("pm: degraded gracefully", exc_info=True)
                 d = None
             if d is None or pd.isna(d) or d < cutoff:
                 continue
@@ -516,229 +1034,459 @@ def compute(symbol: str) -> dict:
                 sells += t.get("value_inr") or 0
                 n_s += 1
         net = buys - sells
-        add(id="insider_net", pillar="smart_money", name="Insider net buying (12 months)", value=net, display=_cr(net),
-            better="higher", why=f"Directors/employees buying with their own money: {n_b} buys vs {n_s} sells.",
+        add(
+            id="insider_net",
+            pillar="smart_money",
+            name="Insider net buying (12 months)",
+            value=net,
+            display=_cr(net),
+            better="higher",
+            why=f"Directors/employees buying with their own money: {n_b} buys vs {n_s} sells.",
             research="Insider trades are informative (Lakonishok & Lee 2001; Cohen, Malloy & Pomorski 2012)",
-            source="NSE insider trading (SEBI PIT) disclosures", source_url=nse.nse_url("pit", sym),
-            flag="good" if net > 0 and n_b >= 2 else "bad" if net < 0 and n_s >= 3 else None)
+            source="NSE insider trading (SEBI PIT) disclosures",
+            source_url=nse.nse_url("pit", sym),
+            flag="good" if net > 0 and n_b >= 2 else "bad" if net < 0 and n_s >= 3 else None,
+        )
     except Exception:
-        pass
+        log.debug("compute: degraded gracefully", exc_info=True)
     try:
         sa = nse.sast(sym)
         if sa:
             marquee = [x for x in sa if any(m in (x.get("acquirer") or "").lower() + " " for m in MARQUEE)]
             last = sa[0]
-            add(id="sast_latest", pillar="smart_money",
-                name="Latest 5%+ holder disclosure (SAST)", value=last.get("stake_after_pct"),
+            add(
+                id="sast_latest",
+                pillar="smart_money",
+                name="Latest 5%+ holder disclosure (SAST)",
+                value=last.get("stake_after_pct"),
                 display=f"{last.get('acquirer')}: {last.get('type')} → {last.get('stake_after_pct')}% ({last.get('date', '')[:11]})",
                 why="Big investors must disclose when they cross 5% or move 2%. This is the official 'who's buying'.",
-                research="Large-holder disclosures and takeover premia", source="NSE SAST Regulation 29 disclosures",
-                source_url=nse.nse_url("sast", sym), as_of=last.get("date", ""),
-                flag="good" if (last.get("type") or "").lower().startswith("acq") else "warn")
-            add(id="marquee_investors", pillar="smart_money", name="Marquee investors with disclosed stakes", value=float(len({m['acquirer'] for m in marquee})),
-                display=", ".join(sorted({m["acquirer"] for m in marquee})[:4]) or "none disclosed", better="higher",
+                research="Large-holder disclosures and takeover premia",
+                source="NSE SAST Regulation 29 disclosures",
+                source_url=nse.nse_url("sast", sym),
+                as_of=last.get("date", ""),
+                flag="good" if (last.get("type") or "").lower().startswith("acq") else "warn",
+            )
+            add(
+                id="marquee_investors",
+                pillar="smart_money",
+                name="Marquee investors with disclosed stakes",
+                value=float(len({m["acquirer"] for m in marquee})),
+                display=", ".join(sorted({m["acquirer"] for m in marquee})[:4]) or "none disclosed",
+                better="higher",
                 why="Well-known funds/investors holding 5%+. Followers of famous investors' disclosed buys earned abnormal returns.",
-                research="Martin & Puthenpurackal (2008), Berkshire imitation", source="NSE SAST disclosures",
-                source_url=nse.nse_url("sast", sym))
+                research="Martin & Puthenpurackal (2008), Berkshire imitation",
+                source="NSE SAST disclosures",
+                source_url=nse.nse_url("sast", sym),
+            )
     except Exception:
-        pass
+        log.debug("compute: degraded gracefully", exc_info=True)
     hi = info.get("heldPercentInstitutions")
-    add(id="institutional", pillar="smart_money", name="Institutional ownership (FII + DII)", value=hi, display=_pct(hi),
-        better="higher", why="Share held by professional institutions.", research="Institutional ownership and returns",
-        source="yfinance holders", source_url=f"https://finance.yahoo.com/quote/{stock.yf}/holders")
+    add(
+        id="institutional",
+        pillar="smart_money",
+        name="Institutional ownership (FII + DII)",
+        value=hi,
+        display=_pct(hi),
+        better="higher",
+        why="Share held by professional institutions.",
+        research="Institutional ownership and returns",
+        source="yfinance holders",
+        source_url=f"https://finance.yahoo.com/quote/{stock.yf}/holders",
+    )
     try:
         deals = nse.large_deals()
         mine = [d for d in deals["bulk"] + deals["block"] if d["symbol"] == sym]
         net_qty = sum(d["qty"] * (1 if d["side"] == "BUY" else -1) for d in mine)
-        add(id="bulk_deals_today", pillar="smart_money", name="Bulk/block deals (latest session)", value=float(len(mine)),
+        add(
+            id="bulk_deals_today",
+            pillar="smart_money",
+            name="Bulk/block deals (latest session)",
+            value=float(len(mine)),
             display="; ".join(f"{d['client']} {d['side']} {d['qty']:,.0f}" for d in mine[:3]) or "none today",
-            why="Large named trades on the exchange.", research="Block-trade information (Holthausen, Leftwich & Mayers 1990)",
-            source="NSE large deals", source_url=nse.nse_url("deals", sym), as_of=deals.get("as_on", ""),
-            flag="good" if net_qty > 0 else "warn" if net_qty < 0 else None)
+            why="Large named trades on the exchange.",
+            research="Block-trade information (Holthausen, Leftwich & Mayers 1990)",
+            source="NSE large deals",
+            source_url=nse.nse_url("deals", sym),
+            as_of=deals.get("as_on", ""),
+            flag="good" if net_qty > 0 else "warn" if net_qty < 0 else None,
+        )
     except Exception:
-        pass
+        log.debug("compute: degraded gracefully", exc_info=True)
     try:
         acts = nse.corporate_actions(sym)
         bb = [a for a in acts if "buy" in (a.get("subject") or "").lower()]
-        add(id="buyback", pillar="smart_money", name="Buyback in recent corporate actions", value=float(len(bb)),
-            display=bb[0]["subject"] if bb else "none recently", better="higher",
+        add(
+            id="buyback",
+            pillar="smart_money",
+            name="Buyback in recent corporate actions",
+            value=float(len(bb)),
+            display=bb[0]["subject"] if bb else "none recently",
+            better="higher",
             why="The company buying back its own shares: management thinks they're good value.",
             research="Buyback announcements are followed by outperformance (Ikenberry, Lakonishok & Vermaelen 1995)",
-            source="NSE corporate actions", source_url=nse.nse_url("actions", sym))
+            source="NSE corporate actions",
+            source_url=nse.nse_url("actions", sym),
+        )
     except Exception:
-        pass
+        log.debug("compute: degraded gracefully", exc_info=True)
 
     # ============================================================ 7 EXPECTATIONS
     rm_ = info.get("recommendationMean")
-    add(id="analyst_consensus", pillar="expectations", name="Analyst consensus (1 = strong buy, 5 = sell)", value=rm_,
-        display=f"{_num(rm_)} · {info.get('recommendationKey', '—')}", better="lower",
+    add(
+        id="analyst_consensus",
+        pillar="expectations",
+        name="Analyst consensus (1 = strong buy, 5 = sell)",
+        value=rm_,
+        display=f"{_num(rm_)} · {info.get('recommendationKey', '—')}",
+        better="lower",
         why="The average professional opinion. Useful, but analysts are often optimistic.",
-        research="Recommendation changes carry modest information (Womack 1996)", source="yfinance analyst ratings", source_url=yf_url)
+        research="Recommendation changes carry modest information (Womack 1996)",
+        source="yfinance analyst ratings",
+        source_url=yf_url,
+    )
     n_an = info.get("numberOfAnalystOpinions")
-    add(id="analyst_count", pillar="expectations", name="Number of analysts covering", value=n_an, display=_num(n_an, 0),
-        why="How closely the company is watched.", research="Analyst coverage and information flow",
-        source="yfinance analyst ratings", source_url=yf_url)
+    add(
+        id="analyst_count",
+        pillar="expectations",
+        name="Number of analysts covering",
+        value=n_an,
+        display=_num(n_an, 0),
+        why="How closely the company is watched.",
+        research="Analyst coverage and information flow",
+        source="yfinance analyst ratings",
+        source_url=yf_url,
+    )
     th, tl, tm = info.get("targetHighPrice"), info.get("targetLowPrice"), info.get("targetMeanPrice")
     if _ok(th) and _ok(tl) and _ok(tm) and tm:
         v = (th - tl) / tm
-        add(id="target_dispersion", pillar="expectations", name="Analyst disagreement (target spread)", value=v, display=_pct(v),
-            better="lower", why="How far apart the highest and lowest targets are.",
+        add(
+            id="target_dispersion",
+            pillar="expectations",
+            name="Analyst disagreement (target spread)",
+            value=v,
+            display=_pct(v),
+            better="lower",
+            why="How far apart the highest and lowest targets are.",
             research="High dispersion predicts lower returns (Diether, Malloy & Scherbina 2002)",
-            source="yfinance analyst estimates", source_url=yf_url,
-            series=[{"x": "low", "y": tl}, {"x": "mean", "y": tm}, {"x": "high", "y": th}, {"x": "price", "y": float(close.iloc[-1])}])
+            source="yfinance analyst estimates",
+            source_url=yf_url,
+            series=[{"x": "low", "y": tl}, {"x": "mean", "y": tm}, {"x": "high", "y": th}, {"x": "price", "y": float(close.iloc[-1])}],
+        )
     recs = b.get("recs")
     if isinstance(recs, pd.DataFrame) and len(recs) >= 2:
+
         def bull_share(row):
             tot = sum(row.get(k, 0) for k in ("strongBuy", "buy", "hold", "sell", "strongSell")) or 1
             return (row.get("strongBuy", 0) + row.get("buy", 0)) / tot
+
         rows = recs.to_dict("records")
         now_s, old_s = bull_share(rows[0]), bull_share(rows[-1])
-        add(id="rating_trend", pillar="expectations", name="Change in 'buy' ratings share (~3 months)", value=now_s - old_s,
-            display=f"{(now_s - old_s) * 100:+.0f} pts (now {now_s * 100:.0f}% buy)", better="higher",
+        add(
+            id="rating_trend",
+            pillar="expectations",
+            name="Change in 'buy' ratings share (~3 months)",
+            value=now_s - old_s,
+            display=f"{(now_s - old_s) * 100:+.0f} pts (now {now_s * 100:.0f}% buy)",
+            better="higher",
             why="Are analysts turning more positive or more negative?",
-            research="Revisions predict returns (Chan, Jegadeesh & Lakonishok 1996)", source="yfinance recommendations", source_url=yf_url,
-            series=[{"x": r_.get("period"), "y": round(bull_share(r_), 3)} for r_ in reversed(rows)])
+            research="Revisions predict returns (Chan, Jegadeesh & Lakonishok 1996)",
+            source="yfinance recommendations",
+            source_url=yf_url,
+            series=[{"x": r_.get("period"), "y": round(bull_share(r_), 3)} for r_ in reversed(rows)],
+        )
     ed = b.get("earnings")
     if isinstance(ed, pd.DataFrame) and "Surprise(%)" in ed.columns:
         s = ed["Surprise(%)"].dropna().head(4)
         if len(s):
             v = float(s.mean()) / 100
             beats = int((s > 0).sum())
-            add(id="earnings_surprise", pillar="expectations", name="Average earnings surprise (last 4 results)", value=v,
-                display=f"{_pct(v)} · beat {beats}/{len(s)}", better="higher",
+            add(
+                id="earnings_surprise",
+                pillar="expectations",
+                name="Average earnings surprise (last 4 results)",
+                value=v,
+                display=f"{_pct(v)} · beat {beats}/{len(s)}",
+                better="higher",
                 why="Did profits come in above or below what analysts expected?",
-                research="Post-earnings-announcement drift (Bernard & Thomas 1989)", source="yfinance earnings dates", source_url=yf_url,
-                series=[{"x": str(i.date()), "y": float(x)} for i, x in s.items()])
+                research="Post-earnings-announcement drift (Bernard & Thomas 1989)",
+                source="yfinance earnings dates",
+                source_url=yf_url,
+                series=[{"x": str(i.date()), "y": float(x)} for i, x in s.items()],
+            )
     try:
         bm = nse.board_meetings(sym)
         upcoming = [x for x in bm if pd.to_datetime(x["date"], dayfirst=True, errors="coerce") >= pd.Timestamp.now().normalize()]
         if upcoming:
             d = pd.to_datetime(upcoming[-1]["date"], dayfirst=True)
-            add(id="next_event", pillar="expectations", name="Next board meeting", value=float((d - pd.Timestamp.now()).days),
-                display=f"{upcoming[-1]['date']} · {upcoming[-1]['purpose']}", why="Results and big decisions bring event risk.",
-                research="Earnings-announcement premium (Frazzini & Lamont 2007)", source="NSE board meetings",
-                source_url=nse.nse_url("board", sym))
+            add(
+                id="next_event",
+                pillar="expectations",
+                name="Next board meeting",
+                value=float((d - pd.Timestamp.now()).days),
+                display=f"{upcoming[-1]['date']} · {upcoming[-1]['purpose']}",
+                why="Results and big decisions bring event risk.",
+                research="Earnings-announcement premium (Frazzini & Lamont 2007)",
+                source="NSE board meetings",
+                source_url=nse.nse_url("board", sym),
+            )
     except Exception:
-        pass
+        log.debug("compute: degraded gracefully", exc_info=True)
 
     # ============================================================ 10 GOVERNANCE
     try:
         acts = nse.corporate_actions(sym)
         divs = [a for a in acts if "dividend" in (a.get("subject") or "").lower()]
         years = {str(a.get("ex_date", ""))[-4:] for a in divs if a.get("ex_date")}
-        add(id="dividend_record", pillar="governance", name="Dividend record (years with a dividend, recent filings)",
-            value=float(len(years)), display=f"{len(years)} years · latest: {divs[0]['subject'] if divs else 'none'}",
-            better="higher", why="Consistent dividends signal real cash and shareholder-friendly management.",
-            research="Dividend smoothing (Lintner 1956)", source="NSE corporate actions", source_url=nse.nse_url("actions", sym))
+        add(
+            id="dividend_record",
+            pillar="governance",
+            name="Dividend record (years with a dividend, recent filings)",
+            value=float(len(years)),
+            display=f"{len(years)} years · latest: {divs[0]['subject'] if divs else 'none'}",
+            better="higher",
+            why="Consistent dividends signal real cash and shareholder-friendly management.",
+            research="Dividend smoothing (Lintner 1956)",
+            source="NSE corporate actions",
+            source_url=nse.nse_url("actions", sym),
+        )
     except Exception:
-        pass
+        log.debug("compute: degraded gracefully", exc_info=True)
     sh = _row(bs, "Ordinary Shares Number", "Share Issued")
     if sh is not None and len(sh.dropna()) >= 2:
         s = sh.dropna()
         v = float(s.iloc[-1] / s.iloc[0] - 1)
-        add(id="dilution", pillar="governance", name=f"Share count change ({s.index[0].year}–{s.index[-1].year})", value=v,
-            display=_pct(v, 2), better="lower", why="New shares shrink your slice; buybacks grow it.",
-            research="Issuers underperform (Loughran & Ritter 1995)", source=yf_src, source_url=yf_url)
+        add(
+            id="dilution",
+            pillar="governance",
+            name=f"Share count change ({s.index[0].year}–{s.index[-1].year})",
+            value=v,
+            display=_pct(v, 2),
+            better="lower",
+            why="New shares shrink your slice; buybacks grow it.",
+            research="Issuers underperform (Loughran & Ritter 1995)",
+            source=yf_src,
+            source_url=yf_url,
+        )
     pr = info.get("payoutRatio")
-    add(id="payout", pillar="governance", name="Dividend payout ratio", value=pr, display=_pct(pr),
-        why="Share of profit paid out as dividends.", research="Payout policy", source="yfinance quote summary", source_url=yf_url)
+    add(
+        id="payout",
+        pillar="governance",
+        name="Dividend payout ratio",
+        value=pr,
+        display=_pct(pr),
+        why="Share of profit paid out as dividends.",
+        research="Payout policy",
+        source="yfinance quote summary",
+        source_url=yf_url,
+    )
     try:
         asm = nse.surveillance()
         on = sym in asm
-        add(id="surveillance", pillar="governance", name="On NSE surveillance (ASM) list", value=1.0 if on else 0.0,
-            display="YES: exchange flagged unusual activity" if on else "No", better="lower",
+        add(
+            id="surveillance",
+            pillar="governance",
+            name="On NSE surveillance (ASM) list",
+            value=1.0 if on else 0.0,
+            display="YES: exchange flagged unusual activity" if on else "No",
+            better="lower",
             why="The exchange puts stocks with unusual price/volume moves under extra surveillance.",
-            research="Exchange surveillance for manipulation", source="NSE ASM report", source_url=nse.nse_url("asm", sym),
-            flag="bad" if on else "good")
+            research="Exchange surveillance for manipulation",
+            source="NSE ASM report",
+            source_url=nse.nse_url("asm", sym),
+            flag="bad" if on else "good",
+        )
     except Exception:
-        pass
+        log.debug("compute: degraded gracefully", exc_info=True)
     try:
         from ..data.official import nse_announcements
+
         anns = nse_announcements(sym, limit=40)
         red = [a for a in anns if re.search(r"auditor|resign|cessation|sebi|penalt|show cause|forensic", a.text + a.title, re.I)]
-        add(id="red_flag_filings", pillar="governance", name="Red-flag filings (auditor/resignation/regulator mentions)",
-            value=float(len(red)), display=f"{len(red)} of last {len(anns)} filings" + (f": {red[0].title[:60]}" if red else ""),
-            better="lower", why="Auditor changes, key resignations and regulator actions are classic warning signs.",
-            research="Governance red flags; tunnelling (Johnson et al. 2000)", source="NSE corporate announcements",
-            source_url=nse.nse_url("results", sym), flag="warn" if len(red) >= 3 else None)
+        add(
+            id="red_flag_filings",
+            pillar="governance",
+            name="Red-flag filings (auditor/resignation/regulator mentions)",
+            value=float(len(red)),
+            display=f"{len(red)} of last {len(anns)} filings" + (f": {red[0].title[:60]}" if red else ""),
+            better="lower",
+            why="Auditor changes, key resignations and regulator actions are classic warning signs.",
+            research="Governance red flags; tunnelling (Johnson et al. 2000)",
+            source="NSE corporate announcements",
+            source_url=nse.nse_url("results", sym),
+            flag="warn" if len(red) >= 3 else None,
+        )
     except Exception:
-        pass
+        log.debug("compute: degraded gracefully", exc_info=True)
 
     # ============================================================ 9 MACRO (stock-level)
     try:
         from ..risk.portfolio import rate_hike_sensitivity
+
         sens = cached("rate_sens", "all", 86400, rate_hike_sensitivity)
         v = sens.get(sym)
-        add(id="rate_sensitivity", pillar="macro", name="Reaction to RBI rate hikes (avg 5-day excess return)", value=v,
-            display=_pct(v, 2), better="higher", why="How this stock moved vs NIFTY in the 5 days after 6 real RBI hikes (2022–23).",
+        add(
+            id="rate_sensitivity",
+            pillar="macro",
+            name="Reaction to RBI rate hikes (avg 5-day excess return)",
+            value=v,
+            display=_pct(v, 2),
+            better="higher",
+            why="How this stock moved vs NIFTY in the 5 days after 6 real RBI hikes (2022–23).",
             research="Monetary-policy surprises move stocks (Bernanke & Kuttner 2005); event-study method",
-            source="computed from yfinance prices + RBI policy dates", source_url="https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx")
+            source="computed from yfinance prices + RBI policy dates",
+            source_url="https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+        )
     except Exception:
-        pass
-    sector_idx = {"Banking": "^NSEBANK", "IT": "^CNXIT", "FMCG": "^CNXFMCG", "Pharma": "^CNXPHARMA", "Auto": "^CNXAUTO",
-                  "Metals": "^CNXMETAL", "Realty": "^CNXREALTY", "Energy": "^CNXENERGY", "NBFC": "^CNXFIN"}.get(stock.sector)
+        log.debug("compute: degraded gracefully", exc_info=True)
+    sector_idx = {
+        "Banking": "^NSEBANK",
+        "IT": "^CNXIT",
+        "FMCG": "^CNXFMCG",
+        "Pharma": "^CNXPHARMA",
+        "Auto": "^CNXAUTO",
+        "Metals": "^CNXMETAL",
+        "Realty": "^CNXREALTY",
+        "Energy": "^CNXENERGY",
+        "NBFC": "^CNXFIN",
+    }.get(stock.sector)
     if sector_idx:
         try:
             from ..data.prices import history
+
             si = history(sector_idx, "2y")["Close"]
             nm = benchmark_history("10y")["Close"].reindex(si.index).ffill()
             v = float(si.iloc[-1] / si.iloc[-64] - 1 - (nm.iloc[-1] / nm.iloc[-64] - 1))
-            add(id="sector_strength", pillar="macro", name=f"{stock.sector} sector vs NIFTY (3 months)", value=v, display=_pct(v),
-                better="higher", why="Is the whole industry in or out of favour?", research="Industry momentum (Moskowitz & Grinblatt 1999)",
-                source=f"yfinance sector index {sector_idx}", source_url=f"https://finance.yahoo.com/quote/{sector_idx}")
+            add(
+                id="sector_strength",
+                pillar="macro",
+                name=f"{stock.sector} sector vs NIFTY (3 months)",
+                value=v,
+                display=_pct(v),
+                better="higher",
+                why="Is the whole industry in or out of favour?",
+                research="Industry momentum (Moskowitz & Grinblatt 1999)",
+                source=f"yfinance sector index {sector_idx}",
+                source_url=f"https://finance.yahoo.com/quote/{sector_idx}",
+            )
         except Exception:
-            pass
+            log.debug("pm: degraded gracefully", exc_info=True)
 
-    for code, label, why in (("INR=X", "USD/INR", "Exporters (IT, pharma) tend to gain when the rupee weakens; importers lose."),
-                             ("BZ=F", "Brent crude", "Oil prices hit fuel users (paints, auto, aviation) and help producers.")):
+    for code, label, why in (
+        ("INR=X", "USD/INR", "Exporters (IT, pharma) tend to gain when the rupee weakens; importers lose."),
+        ("BZ=F", "Brent crude", "Oil prices hit fuel users (paints, auto, aviation) and help producers."),
+    ):
         try:
             from ..data.prices import history
+
             f = history(code, "2y")["Close"].reindex(close.index).ffill().pct_change()
             rr2 = r.iloc[-252:]
             ff = f.reindex(rr2.index).fillna(0)
             corr = float(rr2.corr(ff))
-            add(id=f"sens_{code[:3].lower()}", pillar="macro", name=f"Sensitivity to {label} (1-year correlation)", value=corr,
-                display=f"{corr:+.2f}", why=why, research="Currency & oil exposure of equities (Jones & Kaul 1996)",
-                source=f"computed from yfinance {code}", source_url=f"https://finance.yahoo.com/quote/{code}")
+            add(
+                id=f"sens_{code[:3].lower()}",
+                pillar="macro",
+                name=f"Sensitivity to {label} (1-year correlation)",
+                value=corr,
+                display=f"{corr:+.2f}",
+                why=why,
+                research="Currency & oil exposure of equities (Jones & Kaul 1996)",
+                source=f"computed from yfinance {code}",
+                source_url=f"https://finance.yahoo.com/quote/{code}",
+            )
         except Exception:
-            pass
+            log.debug("pm: degraded gracefully", exc_info=True)
 
     # ============================================================ 8 NEWS & ATTENTION
     try:
         from ..data.news import company_news
         from ..guard.verify import HYPE
         from ..ml.sentiment import aggregate
+
         news = company_news(sym, limit=25)
-        agg = aggregate([{"text": d.title, "published": d.published, "doc_id": d.doc_id, "title": d.title,
-                          "source": d.source, "url": d.url, "tier": d.tier} for d in news])
-        add(id="news_sentiment", pillar="news", name=f"News sentiment ({agg['model']}, recency-weighted)", value=agg["score"],
+        agg = aggregate(
+            [
+                {
+                    "text": d.title,
+                    "published": d.published,
+                    "doc_id": d.doc_id,
+                    "title": d.title,
+                    "source": d.source,
+                    "url": d.url,
+                    "tier": d.tier,
+                }
+                for d in news
+            ]
+        )
+        add(
+            id="news_sentiment",
+            pillar="news",
+            name=f"News sentiment ({agg['model']}, recency-weighted)",
+            value=agg["score"],
             display=f"{agg['score']:+.2f} · {agg.get('positive', 0)}↑ {agg.get('neutral', 0)}→ {agg.get('negative', 0)}↓",
-            better="higher", why="The tone of the last 30 days of headlines, newer news counting more. Each headline links to its source.",
-            research="Media tone predicts returns (Tetlock 2007); FinBERT (Araci 2019)", source="Google News RSS (30 days)",
+            better="higher",
+            why="The tone of the last 30 days of headlines, newer news counting more. Each headline links to its source.",
+            research="Media tone predicts returns (Tetlock 2007); FinBERT (Araci 2019)",
+            source="Google News RSS (30 days)",
             source_url=f"https://news.google.com/search?q={stock.search.replace(' ', '+')}",
             series=[{"x": i["title"][:90], "y": i["score"], "url": i["url"], "source": i["source"]} for i in agg["items"][:15]],
-            flag="good" if agg["score"] > 0.15 else "bad" if agg["score"] < -0.15 else None)
-        add(id="news_volume", pillar="news", name="News volume (30 days)", value=float(len(news)), display=f"{len(news)} headlines",
+            flag="good" if agg["score"] > 0.15 else "bad" if agg["score"] < -0.15 else None,
+        )
+        add(
+            id="news_volume",
+            pillar="news",
+            name="News volume (30 days)",
+            value=float(len(news)),
+            display=f"{len(news)} headlines",
             why="Sudden bursts of attention are often followed by reversals.",
             research="Attention-grabbing stocks (Barber & Odean 2008); attention (Da, Engelberg & Gao 2011)",
-            source="Google News RSS", source_url=f"https://news.google.com/search?q={stock.search.replace(' ', '+')}")
+            source="Google News RSS",
+            source_url=f"https://news.google.com/search?q={stock.search.replace(' ', '+')}",
+        )
         hype = [d for d in news if HYPE.search(d.title)]
         v = len(hype) / len(news) if news else 0.0
-        add(id="hype_share", pillar="news", name="Hype-language share of headlines", value=v, display=_pct(v, 0), better="lower",
+        add(
+            id="hype_share",
+            pillar="news",
+            name="Hype-language share of headlines",
+            value=v,
+            display=_pct(v, 0),
+            better="lower",
             why="'Multibagger', 'sure-shot', 'target in 5 days': hype language is a classic pump signal.",
-            research="Pump-and-dump patterns; SEBI actions against tip channels", source="computed from Google News RSS",
-            source_url="", flag="bad" if v > 0.2 else None)
+            research="Pump-and-dump patterns; SEBI actions against tip channels",
+            source="computed from Google News RSS",
+            source_url="",
+            flag="bad" if v > 0.2 else None,
+        )
         major = sum(1 for d in news if d.tier <= 2)
         v = major / len(news) if news else 0.0
-        add(id="source_quality", pillar="news", name="Share of news from established outlets", value=v, display=_pct(v, 0),
-            better="higher", why="Official and established sources are more reliable than unknown blogs.",
-            research="Source-credibility rule (desk policy)", source="computed from Google News RSS", source_url="")
+        add(
+            id="source_quality",
+            pillar="news",
+            name="Share of news from established outlets",
+            value=v,
+            display=_pct(v, 0),
+            better="higher",
+            why="Official and established sources are more reliable than unknown blogs.",
+            research="Source-credibility rule (desk policy)",
+            source="computed from Google News RSS",
+            source_url="",
+        )
     except Exception as e:
+        log.debug("compute: degraded gracefully", exc_info=True)
         print(f"[metrics] news for {sym} failed: {e!r}")
 
-    return {"symbol": sym, "name": stock.name, "sector": stock.sector, "metrics": [m.to_dict() for m in M],
-            "business_summary": info.get("longBusinessSummary"), "market_cap": info.get("marketCap"),
-            "price": float(close.iloc[-1]), "price_date": last_date, "computed_at": time.time()}
+    return {
+        "symbol": sym,
+        "name": stock.name,
+        "sector": stock.sector,
+        "metrics": [m.to_dict() for m in M],
+        "business_summary": info.get("longBusinessSummary"),
+        "market_cap": info.get("marketCap"),
+        "price": float(close.iloc[-1]),
+        "price_date": last_date,
+        "computed_at": time.time(),
+    }
 
 
 # ------------------------------------------------------------------ scores
@@ -782,6 +1530,7 @@ def piotroski(inc, bs, cf) -> tuple[int | None, dict]:
         score = round(sum(known.values()) * 9 / len(known))
         return int(score), known
     except Exception:
+        log.debug("piotroski: degraded gracefully", exc_info=True)
         return None, {}
 
 
@@ -799,13 +1548,17 @@ def altman_z(inc, bs, info) -> float | None:
         re_ = re_ if _ok(re_) else 0.0
         return float(1.2 * wc / ta + 1.4 * re_ / ta + 3.3 * ebit / ta + 0.6 * mve / tl + 1.0 * sales / ta)
     except Exception:
+        log.debug("altman_z: degraded gracefully", exc_info=True)
         return None
 
 
 def beneish_m(inc, bs, cf) -> float | None:
     """8-variable Beneish M-score from the last two fiscal years."""
     try:
-        g = lambda df, *n: _row(df, *n).dropna()
+
+        def g(df, *n):
+            return _row(df, *n).dropna()
+
         rev, cogs = g(inc, "Total Revenue"), g(inc, "Cost Of Revenue", "Reconciled Cost Of Revenue")
         rec = g(bs, "Accounts Receivable", "Receivables")
         ca, ppe, ta = g(bs, "Current Assets"), g(bs, "Net PPE"), g(bs, "Total Assets")
@@ -822,10 +1575,10 @@ def beneish_m(inc, bs, cf) -> float | None:
         sgai = (sga.iloc[t] / rev.iloc[t]) / (sga.iloc[p] / rev.iloc[p])
         lvgi = (tl.iloc[t] / ta.iloc[t]) / (tl.iloc[p] / ta.iloc[p])
         tata = (ni.iloc[t] - cfo.iloc[t]) / ta.iloc[t]
-        m = (-4.84 + 0.92 * dsri + 0.528 * gmi + 0.404 * aqi + 0.892 * sgi + 0.115 * depi
-             - 0.172 * sgai + 4.679 * tata - 0.327 * lvgi)
+        m = -4.84 + 0.92 * dsri + 0.528 * gmi + 0.404 * aqi + 0.892 * sgi + 0.115 * depi - 0.172 * sgai + 4.679 * tata - 0.327 * lvgi
         return float(m) if math.isfinite(m) else None
     except Exception:
+        log.debug("beneish_m: degraded gracefully", exc_info=True)
         return None
 
 
@@ -844,8 +1597,13 @@ def pe_band(close: pd.Series, eps: pd.Series | None) -> dict | None:
     if len(pe) < 120:
         return None
     now = float(pe.iloc[-1])
-    return {"now": now, "min": float(pe.min()), "max": float(pe.max()), "percentile": float((pe < now).mean()),
-            "series": [{"x": str(i.date()), "y": round(float(v), 2)} for i, v in pe.iloc[::10].items()]}
+    return {
+        "now": now,
+        "min": float(pe.min()),
+        "max": float(pe.max()),
+        "percentile": float((pe < now).mean()),
+        "series": [{"x": str(i.date()), "y": round(float(v), 2)} for i, v in pe.iloc[::10].items()],
+    }
 
 
 def fact_documents(result: dict) -> list[Document]:
@@ -855,13 +1613,24 @@ def fact_documents(result: dict) -> list[Document]:
         if m["display"] in ("—", "") or m["display"].startswith("—"):
             continue
         tier = TIER_OFFICIAL if m["source"].startswith("NSE") or "RBI" in m["source"] else TIER_MAJOR
-        text = (f"{result['name']} {m['name']}: {m['display']}. {m['why']} "
-                f"Source: {m['source']}" + (f", as of {m['as_of']}" if m.get("as_of") else "") + ".")
-        docs.append(Document(
-            doc_id=make_doc_id("fact", result["symbol"], m["id"], m["display"]), kind="fact",
-            title=f"{result['name']}: {m['name']}", text=text, source=m["source"], url=m["source_url"],
-            published=m.get("as_of", ""), tier=tier, tickers=[result["symbol"]], status="accepted",
-        ))
+        text = (
+            f"{result['name']} {m['name']}: {m['display']}. {m['why']} "
+            f"Source: {m['source']}" + (f", as of {m['as_of']}" if m.get("as_of") else "") + "."
+        )
+        docs.append(
+            Document(
+                doc_id=make_doc_id("fact", result["symbol"], m["id"], m["display"]),
+                kind="fact",
+                title=f"{result['name']}: {m['name']}",
+                text=text,
+                source=m["source"],
+                url=m["source_url"],
+                published=m.get("as_of", ""),
+                tier=tier,
+                tickers=[result["symbol"]],
+                status="accepted",
+            )
+        )
     return docs
 
 
@@ -895,12 +1664,14 @@ def score_against_universe(res: dict) -> dict:
 
 def universe_scores() -> dict:
     """Pillar scores (0–100) for every stock: percentile of each metric across the universe."""
+
     def build():
         results = {}
         for s in UNIVERSE:
             try:
                 results[s.symbol] = compute_cached(s.symbol)
             except Exception as e:
+                log.debug("build: degraded gracefully", exc_info=True)
                 print(f"[metrics] {s.symbol} failed: {e!r}")
         # percentiles per metric id
         values: dict[str, dict[str, float]] = {}
@@ -920,11 +1691,10 @@ def universe_scores() -> dict:
             pillars = {}
             for pid, label, q in PILLARS:
                 ps = [m["percentile"] for m in res["metrics"] if m["pillar"] == pid and m.get("percentile") is not None]
-                pillars[pid] = {"label": label, "question": q, "score": round(100 * float(np.mean(ps))) if ps else None,
-                                "n": len(ps)}
+                pillars[pid] = {"label": label, "question": q, "score": round(100 * float(np.mean(ps))) if ps else None, "n": len(ps)}
             res["pillars"] = pillars
         sector_avg = {}
-        for sym, res in results.items():
+        for res in results.values():
             sec = res["sector"]
             for pid, p in res["pillars"].items():
                 if p["score"] is not None:
@@ -936,7 +1706,6 @@ def universe_scores() -> dict:
                 if p["score"] is not None:
                     universe_avg.setdefault(pid, []).append(p["score"])
         universe_avg = {p: round(float(np.mean(v))) for p, v in universe_avg.items()}
-        return {"stocks": results, "sector_avg": sector_avg, "universe_avg": universe_avg, "pillars": PILLARS,
-                "computed_at": time.time()}
+        return {"stocks": results, "sector_avg": sector_avg, "universe_avg": universe_avg, "pillars": PILLARS, "computed_at": time.time()}
 
     return cached("universe_scores", "v1", 6 * 3600, build)

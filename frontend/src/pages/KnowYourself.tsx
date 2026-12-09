@@ -28,7 +28,7 @@ export default function KnowYourself() {
   const [choice, setChoice] = useState<string | null>(null)
   const [answers, setAnswers] = useState<number[]>([])
 
-  const data = crash.data?.series ?? []
+  const data = useMemo(() => crash.data?.series ?? [], [crash.data])
   const bottomIdx = useMemo(() => data.findIndex((d: any) => d.date === crash.data?.bottom_date), [data, crash.data])
   const shown = step === 0 ? data.slice(0, Math.max(1, Math.floor(bottomIdx * 0.5))) : step === 1 ? data.slice(0, bottomIdx + 1) : data
   const score = answers.reduce((a, b) => a + b, 0)

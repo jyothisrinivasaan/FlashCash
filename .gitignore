@@ -28,5 +28,6 @@ references/
 !docs/samples/*.pdf
 
 .pytest_cache/
+.ruff_cache/
 backend/.env
 docs/samples/*.json.tmp

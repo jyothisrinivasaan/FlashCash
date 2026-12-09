@@ -1,4 +1,5 @@
 """Price history via yfinance (cached)."""
+
 from __future__ import annotations
 
 import pandas as pd
@@ -15,6 +16,7 @@ def history(yf_ticker: str, period: str = "10y") -> pd.DataFrame:
     """Daily OHLCV, index = date. Cached 6 hours. In frozen mode: the provided dataset only."""
     if FROZEN:
         from . import frozen
+
         return frozen.history(yf_ticker)
 
     def fetch() -> pd.DataFrame:
@@ -46,13 +48,27 @@ def company_info(symbol: str) -> dict:
     """Fundamentals snapshot from yfinance .info (cached 1 day)."""
     if FROZEN:
         from . import frozen
+
         c = frozen.load()["companies"].get(symbol.upper(), {})
         return {"longName": c.get("name"), "sector": c.get("sector")}
     keys = (
-        "longName", "sector", "industry", "marketCap", "trailingPE", "forwardPE",
-        "priceToBook", "returnOnEquity", "debtToEquity", "profitMargins",
-        "revenueGrowth", "earningsGrowth", "dividendYield", "beta",
-        "fiftyTwoWeekHigh", "fiftyTwoWeekLow", "longBusinessSummary",
+        "longName",
+        "sector",
+        "industry",
+        "marketCap",
+        "trailingPE",
+        "forwardPE",
+        "priceToBook",
+        "returnOnEquity",
+        "debtToEquity",
+        "profitMargins",
+        "revenueGrowth",
+        "earningsGrowth",
+        "dividendYield",
+        "beta",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "longBusinessSummary",
     )
 
     def fetch() -> dict:

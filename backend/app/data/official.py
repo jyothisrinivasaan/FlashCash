@@ -1,4 +1,5 @@
 """Tier-1 official sources: NSE corporate announcements and RBI press releases."""
+
 from __future__ import annotations
 
 import time
@@ -88,4 +89,5 @@ def rbi_press_releases(limit: int = 20) -> list[Document]:
 
 def quote(s: str) -> str:
     from urllib.parse import quote as q
+
     return q(s, safe="")

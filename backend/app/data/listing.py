@@ -2,6 +2,7 @@
 
 If a company is not in the list, it is not listed on NSE: that fact itself is evidence (tier 1).
 """
+
 from __future__ import annotations
 
 import csv
@@ -18,14 +19,87 @@ EQUITY_LIST_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.cs
 
 # Popular brand names that differ from the listed company name.
 BRANDS = {
-    "zomato": "ETERNAL", "blinkit": "ETERNAL", "paytm": "PAYTM", "nykaa": "NYKAA", "policybazaar": "POLICYBZR",
-    "jio": "RELIANCE", "dmart": "DMART", "airtel": "BHARTIARTL", "lic": "LICI", "irctc": "IRCTC", "hal": "HAL",
-    "bel": "BEL", "ola electric": "OLAELEC", "swiggy": "SWIGGY", "tata motors": "TMPV", "indigo": "INDIGO",
-    "zee": "ZEEL", "vodafone": "IDEA", "vi ": "IDEA", "hdfc life": "HDFCLIFE", "sbi life": "SBILIFE",
+    "zomato": "ETERNAL",
+    "blinkit": "ETERNAL",
+    "paytm": "PAYTM",
+    "nykaa": "NYKAA",
+    "policybazaar": "POLICYBZR",
+    "jio": "RELIANCE",
+    "dmart": "DMART",
+    "airtel": "BHARTIARTL",
+    "lic": "LICI",
+    "irctc": "IRCTC",
+    "hal": "HAL",
+    "bel": "BEL",
+    "ola electric": "OLAELEC",
+    "swiggy": "SWIGGY",
+    "tata motors": "TMPV",
+    "indigo": "INDIGO",
+    "zee": "ZEEL",
+    "vodafone": "IDEA",
+    "vi ": "IDEA",
+    "hdfc life": "HDFCLIFE",
+    "sbi life": "SBILIFE",
 }
-STOP = set("is it a an the right good time to invest in into buy sell should i me my about for of on what how why "
-           "now today stock stocks share shares company forecast analyse analyze research tell price outlook worth "
-           "news latest any can you please give view think will go up down this that do does".split())
+STOP = {
+    "is",
+    "it",
+    "a",
+    "an",
+    "the",
+    "right",
+    "good",
+    "time",
+    "to",
+    "invest",
+    "in",
+    "into",
+    "buy",
+    "sell",
+    "should",
+    "i",
+    "me",
+    "my",
+    "about",
+    "for",
+    "of",
+    "on",
+    "what",
+    "how",
+    "why",
+    "now",
+    "today",
+    "stock",
+    "stocks",
+    "share",
+    "shares",
+    "company",
+    "forecast",
+    "analyse",
+    "analyze",
+    "research",
+    "tell",
+    "price",
+    "outlook",
+    "worth",
+    "news",
+    "latest",
+    "any",
+    "can",
+    "you",
+    "please",
+    "give",
+    "view",
+    "think",
+    "will",
+    "go",
+    "up",
+    "down",
+    "this",
+    "that",
+    "do",
+    "does",
+}
 
 
 def equities() -> list[dict]:
@@ -33,8 +107,16 @@ def equities() -> list[dict]:
         r = requests.get(EQUITY_LIST_URL, headers={"User-Agent": USER_AGENT}, timeout=30)
         r.raise_for_status()
         rows = list(csv.DictReader(io.StringIO(r.text)))
-        return [{"symbol": x["SYMBOL"].strip(), "name": x["NAME OF COMPANY"].strip(), "series": x.get(" SERIES", "").strip(),
-                 "listed": x.get(" DATE OF LISTING", "").strip(), "isin": x.get(" ISIN NUMBER", "").strip()} for x in rows]
+        return [
+            {
+                "symbol": x["SYMBOL"].strip(),
+                "name": x["NAME OF COMPANY"].strip(),
+                "series": x.get(" SERIES", "").strip(),
+                "listed": x.get(" DATE OF LISTING", "").strip(),
+                "isin": x.get(" ISIN NUMBER", "").strip(),
+            }
+            for x in rows
+        ]
 
     return cached("nse_equity_list", "all", 86400, fetch)
 

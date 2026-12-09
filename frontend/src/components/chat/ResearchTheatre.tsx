@@ -39,8 +39,8 @@ function narrate(e?: ProgressEvent): { title: string; sub?: string } {
 }
 
 export default function ResearchTheatre({ events, facts }: { events: ProgressEvent[]; facts?: string[] }) {
-  const [now, setNow] = useState(Date.now())
-  const [start] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
+  const [start] = useState(() => Date.now())
   const [factIdx, setFactIdx] = useState(0)
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t) }, [])
   useEffect(() => { const t = setInterval(() => setFactIdx((i) => i + 1), 6000); return () => clearInterval(t) }, [])

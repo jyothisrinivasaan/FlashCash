@@ -6,6 +6,7 @@ Usage (backend running on :8000):
 Writes docs/samples/forecast_<SYMBOL>.json, portfolio.json and samples.md
 (a ready-to-paste Markdown block with the real numbers). Nothing is invented.
 """
+
 import json
 import sys
 import time
@@ -30,13 +31,16 @@ res = r["result"]
 pf = c.post("/api/portfolio", json={"capital": 1_000_000}).json()
 (OUT / "portfolio.json").write_text(json.dumps(pf, indent=2, default=str), encoding="utf-8")
 
-md = [f"### Forecast: {SYM}",
-      f"- ML probability to beat NIFTY 50 in 4 weeks: **{res['ml']['prob_beat_index']:.1%}**",
-      f"- Final (after bounded judge shift): **{res['final_prob']:.1%}**",
-      f"- Thesis: {res['verdict']['thesis']}",
-      f"- Citations: {len(res['citations'])} · hallucinations caught: {len(res['hallucinations_caught'])}"
-      f" · blocked: {len(res['blocked'])} · quarantined: {len(res['quarantined'])}",
-      "", "### Paper portfolio (capital ₹10,00,000)"]
+md = [
+    f"### Forecast: {SYM}",
+    f"- ML probability to beat NIFTY 50 in 4 weeks: **{res['ml']['prob_beat_index']:.1%}**",
+    f"- Final (after bounded judge shift): **{res['final_prob']:.1%}**",
+    f"- Thesis: {res['verdict']['thesis']}",
+    f"- Citations: {len(res['citations'])} · hallucinations caught: {len(res['hallucinations_caught'])}"
+    f" · blocked: {len(res['blocked'])} · quarantined: {len(res['quarantined'])}",
+    "",
+    "### Paper portfolio (capital ₹10,00,000)",
+]
 for k, v in pf.items():
     if k in ("disclosure", "forecasts_used"):
         continue

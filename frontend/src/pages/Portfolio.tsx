@@ -81,7 +81,7 @@ export default function Portfolio() {
                     return (
                       <div key={k} className="flex items-center gap-3">
                         <span className="w-24 text-xs font-semibold">{k}</span>
-                        <input type="range" min={0} max={40} value={v} onChange={(e) => setMine((m) => ({ ...m, [k]: Number(e.target.value) }))} className="flex-1 accent-green-600" />
+                        <input type="range" aria-label={`${k} allocation percent`} min={0} max={40} value={v} onChange={(e) => setMine((m) => ({ ...m, [k]: Number(e.target.value) }))} className="flex-1 accent-green-600" />
                         <motion.span animate={{ color: over ? '#ef4444' : '#0f2e22', scale: over ? 1.1 : 1 }} className="w-12 text-right text-sm font-bold">{v}%</motion.span>
                       </div>
                     )

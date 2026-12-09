@@ -173,7 +173,8 @@ Full diagrams (pipeline, 5-layer guard, live-shock sequence, chat router) and de
 | [SYSTEM_IO.md](SYSTEM_IO.md) · [DATA_SOURCES.md](DATA_SOURCES.md) | Inputs, outputs, sources of truth, data terms |
 | [PLAN.md](PLAN.md) | Original build plan and algorithm choices |
 | [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | 3-minute walkthrough of the judge tests |
-| [docs/DEPLOY_GCP.md](docs/DEPLOY_GCP.md) | Deploying on a Google Cloud VM (systemd + nginx) |
+| [docs/DEPLOY_GCP.md](docs/DEPLOY_GCP.md) | Deploying on a Google Cloud VM (Docker + Caddy auto-HTTPS) |
+| [SECURITY.md](SECURITY.md) | Threat model and controls: injection guard, secrets, headers, CORS, input limits |
 
 ---
 
@@ -239,13 +240,28 @@ cd frontend && npm install && npm run dev        # http://localhost:5173
 
 Windows shortcut: `./setup.ps1` once, then `./start.ps1`. LLM options (OpenRouter, DeepSeek, Claude Code, offline) are in [`backend/.env.example`](backend/.env.example).
 
-## 🧪 Tests
+## 🧪 Tests and quality gates
+
+54 automated tests, all offline (no API key, no network beyond the local data cache):
+
+| Suite | What it proves |
+|---|---|
+| `test_guard_offline.py` | prompt-injection detection (incl. hidden HTML), source tiers, corroboration, hype-cluster detection |
+| `test_frozen_dataset.py` | frozen-dataset mode: cutoff enforced, anonymised codes, zero live fetches |
+| `test_api_smoke.py` | every GET route answers without a server error, returns strict JSON, carries security + disclosure headers, CORS rejects unknown origins |
+| `test_jsonsafe.py` | NaN / infinity in live data become `null`, never invalid JSON |
+| `test_config_env.py` | DeepSeek / OpenRouter key resolution, empty-variable handling, CORS parsing, live mode by default |
+| `test_llm_provider.py` | provider order (override → API key → Claude Code → offline), placeholder keys ignored, JSON extraction |
 
 ```bash
-python -m pytest backend/tests/test_guard_offline.py -q     # offline: injection, source tiers, corroboration, hype clusters (CI)
-python -m pytest backend/tests/test_frozen_dataset.py -q    # offline: frozen-dataset mode (cutoff, anonymised codes, no live data)
-python backend/tests/test_market_shocks.py                  # live: real / fake / poisoned Market Shock (backend running)
+cd backend
+python -m pytest                                  # full suite (54 tests)
+ruff check . && ruff format --check .             # lint + format (config in backend/pyproject.toml)
+python tests/test_market_shocks.py                # live: real / fake / poisoned Market Shock against a running backend
+cd ../frontend && npm run lint && npm run build   # oxlint + strict TypeScript build
 ```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs backend lint, backend tests and the frontend lint + build on every push.
 
 ## 🛠️ AI coding assistants (disclosure, required by rule 4.1)
 

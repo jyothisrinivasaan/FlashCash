@@ -1,12 +1,16 @@
 """Market-wide macro dashboard: the 'economy weather map'."""
+
 from __future__ import annotations
 
+import logging
 import re
 
 from ..data import nse_extra as nse
 from ..data.cache import cached
 from ..data.official import rbi_press_releases
 from ..data.prices import history
+
+log = logging.getLogger(__name__)
 
 TILES = [
     ("^INDIAVIX", "India VIX", "Market fear gauge. Above ~20 = stormy, below ~14 = calm.", "Whaley (2000)", (14, 20), True),
@@ -23,8 +27,12 @@ def _repo_rate() -> dict:
         m = re.search(r"policy repo rate[^.]{0,80}?(\d+(?:\.\d+)?)\s*(?:per cent|%)", d.text + " " + d.title, re.I)
         if m:
             return {"value": float(m.group(1)), "source": d.title, "url": d.url, "date": d.published}
-    return {"value": None, "source": "Not found in recent RBI releases; check RBI website",
-            "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx", "date": ""}
+    return {
+        "value": None,
+        "source": "Not found in recent RBI releases; check RBI website",
+        "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+        "date": "",
+    }
 
 
 def macro_dashboard() -> dict:
@@ -41,24 +49,39 @@ def macro_dashboard() -> dict:
                     weather = "storm" if m1 > 0.08 else "cloudy" if m1 > 0.03 else "sunny"
                 elif high_is_bad is False:
                     weather = "sunny" if m1 > 0.01 else "storm" if m1 < -0.05 else "cloudy"
-                tiles.append({"code": code, "label": label, "last": round(last, 2), "chg_1m": round(m1, 4), "chg_1y": round(y1, 4),
-                              "why": why, "research": research, "weather": weather,
-                              "series": [round(float(v), 2) for v in s.iloc[-120::2].values],
-                              "source": f"yfinance {code}", "source_url": f"https://finance.yahoo.com/quote/{code}"})
+                tiles.append(
+                    {
+                        "code": code,
+                        "label": label,
+                        "last": round(last, 2),
+                        "chg_1m": round(m1, 4),
+                        "chg_1y": round(y1, 4),
+                        "why": why,
+                        "research": research,
+                        "weather": weather,
+                        "series": [round(float(v), 2) for v in s.iloc[-120::2].values],
+                        "source": f"yfinance {code}",
+                        "source_url": f"https://finance.yahoo.com/quote/{code}",
+                    }
+                )
             except Exception as e:
+                log.debug("build: degraded gracefully", exc_info=True)
                 tiles.append({"code": code, "label": label, "error": str(e)})
         out = {"tiles": tiles, "repo_rate": _repo_rate()}
         try:
             out["nse"] = nse.indices()
         except Exception as e:
+            log.debug("build: degraded gracefully", exc_info=True)
             out["nse"] = {"error": str(e)}
         try:
             out["fii_dii"] = nse.fii_dii()
         except Exception as e:
+            log.debug("build: degraded gracefully", exc_info=True)
             out["fii_dii"] = [{"error": str(e)}]
         try:
             out["rbi_releases"] = [{"title": d.title, "url": d.url, "date": d.published} for d in rbi_press_releases(6)]
         except Exception:
+            log.debug("build: degraded gracefully", exc_info=True)
             out["rbi_releases"] = []
         return out
 

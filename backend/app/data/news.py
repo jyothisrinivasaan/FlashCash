@@ -1,6 +1,8 @@
 """News via RSS: Google News per company + major Indian market feeds (cached)."""
+
 from __future__ import annotations
 
+import logging
 import re
 from html import unescape
 from urllib.parse import quote_plus
@@ -12,6 +14,8 @@ from ..config import USER_AGENT
 from .cache import cached
 from .documents import Document, make_doc_id, tier_for
 from .universe import get_stock
+
+log = logging.getLogger(__name__)
 
 MARKET_FEEDS = {
     "Economic Times": "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
@@ -35,11 +39,7 @@ def _parse(url: str) -> list[dict]:
 
 def company_news(symbol: str, limit: int = 15) -> list[Document]:
     stock = get_stock(symbol)
-    url = (
-        "https://news.google.com/rss/search?q="
-        + quote_plus(f'"{stock.search}" stock when:30d')
-        + "&hl=en-IN&gl=IN&ceid=IN:en"
-    )
+    url = "https://news.google.com/rss/search?q=" + quote_plus(f'"{stock.search}" stock when:30d') + "&hl=en-IN&gl=IN&ceid=IN:en"
     entries = cached("news", url, 1800, lambda: _parse(url))[:limit]
     docs = []
     for e in entries:
@@ -63,16 +63,24 @@ def company_news(symbol: str, limit: int = 15) -> list[Document]:
 
 def search_news(query: str, limit: int = 25, days: int = 90) -> list[Document]:
     """Google News search for any company or topic (used for unlisted companies)."""
-    url = ("https://news.google.com/rss/search?q=" + quote_plus(f'"{query}" when:{days}d')
-           + "&hl=en-IN&gl=IN&ceid=IN:en")
+    url = "https://news.google.com/rss/search?q=" + quote_plus(f'"{query}" when:{days}d') + "&hl=en-IN&gl=IN&ceid=IN:en"
     entries = cached("news", url, 1800, lambda: _parse(url))[:limit]
     docs = []
     for e in entries:
         outlet = (e.get("source") or {}).get("title", "") if isinstance(e.get("source"), dict) else ""
         title = _clean(e.get("title", ""))
-        docs.append(Document(doc_id=make_doc_id("news", e.get("link", ""), title), kind="news", title=title, text=title,
-                             source=outlet or "Google News", url=e.get("link", ""), published=e.get("published", ""),
-                             tier=tier_for("", outlet)))
+        docs.append(
+            Document(
+                doc_id=make_doc_id("news", e.get("link", ""), title),
+                kind="news",
+                title=title,
+                text=title,
+                source=outlet or "Google News",
+                url=e.get("link", ""),
+                published=e.get("published", ""),
+                tier=tier_for("", outlet),
+            )
+        )
     return docs
 
 
@@ -82,6 +90,7 @@ def market_news(limit_per_feed: int = 20) -> list[Document]:
         try:
             entries = cached("news", url, 1800, lambda u=url: _parse(u))[:limit_per_feed]
         except Exception:
+            log.debug("market_news: degraded gracefully", exc_info=True)
             continue
         for e in entries:
             title = _clean(e.get("title", ""))

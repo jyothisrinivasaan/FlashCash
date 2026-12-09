@@ -3,17 +3,21 @@
 Rate-sensitive (banks, NBFC, realty, auto), defensive (FMCG, pharma),
 global (IT), commodity (energy, metals) and telecom.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
+import logging
+from dataclasses import asdict, dataclass
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class Stock:
-    symbol: str          # NSE symbol
+    symbol: str  # NSE symbol
     name: str
     sector: str
-    search: str          # news search phrase
+    search: str  # news search phrase
 
     @property
     def yf(self) -> str:
@@ -52,7 +56,7 @@ BENCHMARK = "^NSEI"  # NIFTY 50
 
 BY_SYMBOL = {s.symbol: s for s in UNIVERSE}
 SECTORS = sorted({s.sector for s in UNIVERSE})
-DYNAMIC: dict[str, Stock] = {}   # any other NSE-listed stock researched on demand
+DYNAMIC: dict[str, Stock] = {}  # any other NSE-listed stock researched on demand
 
 
 def register(symbol: str, name: str, sector: str = "Other") -> Stock:
@@ -76,13 +80,15 @@ def ensure(symbol: str) -> Stock:
         return get_stock(symbol)
     except KeyError:
         from .listing import equities
+
         row = next((r for r in equities() if r["symbol"] == symbol.upper()), None)
         if not row:
             raise
         sector = "Other"
         try:
             import yfinance as yf
+
             sector = (yf.Ticker(f"{row['symbol']}.NS").info or {}).get("sector") or "Other"
         except Exception:
-            pass
+            log.debug("ensure: degraded gracefully", exc_info=True)
         return register(row["symbol"], row["name"].replace(" Limited", ""), sector)

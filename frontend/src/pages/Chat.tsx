@@ -103,7 +103,7 @@ export default function Chat() {
               </motion.div>
             ))}
           </AnimatePresence>
-          {busy && <p className="text-xs text-slate-500 pl-11">thinking…</p>}
+          {busy && <p role="status" aria-live="polite" className="text-xs text-slate-500 pl-11">thinking…</p>}
           <div ref={end} />
         </div>
       )}
@@ -111,13 +111,13 @@ export default function Chat() {
       <div className="sticky bottom-0 pb-4 pt-2 bg-gradient-to-t from-[#f2f5f0] via-[#f2f5f0cc] to-transparent">
         <form onSubmit={(e) => { e.preventDefault(); send(input) }}
           className={`flex items-end gap-2 rounded-2xl glass px-3 py-2 shadow-[0_20px_50px_-20px_#15803d] ${newsMode ? 'border-amber-500/70' : 'focus-within:border-violet-500/70'}`}>
-          <button type="button" onClick={() => setNewsMode(!newsMode)} title="Paste news for the desk to verify (judge test)"
+          <button type="button" aria-label="News verification mode" aria-pressed={newsMode} onClick={() => setNewsMode(!newsMode)} title="Paste news for the desk to verify (judge test)"
             className={`p-2 rounded-lg ${newsMode ? 'bg-amber-400 text-black' : 'text-slate-400 hover:text-white'}`}><Newspaper size={18} /></button>
-          <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1}
+          <textarea aria-label="Ask FlashCash about a stock" value={input} onChange={(e) => setInput(e.target.value)} rows={1}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input) } }}
             placeholder={newsMode ? 'Paste a news item or rumour. The desk verifies it and re-runs affected stocks…' : 'Ask about a stock: "Forecast TCS", "Who owns SBI?", "What if crude rises?"'}
             className="flex-1 bg-transparent resize-none outline-none text-sm py-2 max-h-40" />
-          <button disabled={busy || !input.trim()} className="p-2 rounded-xl btn-primary disabled:opacity-40"><SendHorizontal size={18} /></button>
+          <button type="submit" aria-label="Send question" disabled={busy || !input.trim()} className="p-2 rounded-xl btn-primary disabled:opacity-40"><SendHorizontal size={18} /></button>
         </form>
       </div>
     </div>

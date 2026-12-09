@@ -1,4 +1,5 @@
 """Offline tests for the frozen-dataset mode (no network, no LLM). Run: python -m pytest backend/tests/test_frozen_dataset.py -q"""
+
 import importlib
 import os
 import subprocess
@@ -30,7 +31,8 @@ def test_cutoff_blocks_the_sealed_future_and_codes_are_normalised(tmp_path):
 def test_universe_is_replaced_and_prices_come_only_from_the_bundle(tmp_path):
     fz = _load(tmp_path)
     fz.activate()
-    from app.data import universe, prices
+    from app.data import prices, universe
+
     assert [s.symbol for s in universe.UNIVERSE][:1] == ["COMPANYA01"]
     assert len(prices.stock_history("COMPANYA01")) > 100
     assert len(prices.benchmark_history()) > 100
@@ -39,6 +41,6 @@ def test_universe_is_replaced_and_prices_come_only_from_the_bundle(tmp_path):
 def test_documents_tiers_and_market_wide_visibility(tmp_path):
     fz = _load(tmp_path)
     docs = {d.doc_id: d for d in fz.documents("COMPANYA01")}
-    assert docs["fil-A01"].tier == 1          # filings are official
-    assert docs["rum-1"].tier == 3                   # social is unverified
-    assert all("fil-A02" != i for i in docs)  # other companies' filings are not mixed in
+    assert docs["fil-A01"].tier == 1  # filings are official
+    assert docs["rum-1"].tier == 3  # social is unverified
+    assert all(i != "fil-A02" for i in docs)  # other companies' filings are not mixed in

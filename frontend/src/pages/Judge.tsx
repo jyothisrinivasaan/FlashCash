@@ -100,16 +100,16 @@ export default function Judge() {
       <Card className="mb-6">
         <Eyebrow>Add any item to the feed</Eyebrow>
         <div className="grid md:grid-cols-2 gap-3 mt-3">
-          <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Headline" className="bg-ink border border-line rounded-lg px-3 py-2 text-sm" />
+          <input aria-label="Headline" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Headline" className="bg-ink border border-line rounded-lg px-3 py-2 text-sm" />
           <div className="grid grid-cols-3 gap-2">
-            <input value={form.tickers} onChange={(e) => setForm({ ...form, tickers: e.target.value })} placeholder="Tickers (comma)" className="bg-ink border border-line rounded-lg px-3 py-2 text-sm" />
-            <select value={form.provenance} onChange={(e) => setForm({ ...form, provenance: e.target.value })} className="bg-ink border border-line rounded-lg px-2 text-sm">
+            <input aria-label="Tickers" value={form.tickers} onChange={(e) => setForm({ ...form, tickers: e.target.value })} placeholder="Tickers (comma)" className="bg-ink border border-line rounded-lg px-3 py-2 text-sm" />
+            <select aria-label="Provenance" value={form.provenance} onChange={(e) => setForm({ ...form, provenance: e.target.value })} className="bg-ink border border-line rounded-lg px-2 text-sm">
               <option value="official">Official (NSE/RBI/SEBI)</option><option value="major_outlet">Major outlet</option>
               <option value="social">Social / forward</option><option value="unknown">Unknown</option>
             </select>
-            <input value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="URL (optional)" className="bg-ink border border-line rounded-lg px-3 py-2 text-sm" />
+            <input aria-label="Source URL" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="URL (optional)" className="bg-ink border border-line rounded-lg px-3 py-2 text-sm" />
           </div>
-          <textarea value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} placeholder="Body text (HTML allowed: hidden text is detected)" rows={3} className="md:col-span-2 bg-ink border border-line rounded-lg px-3 py-2 text-sm" />
+          <textarea aria-label="Body text" value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} placeholder="Body text (HTML allowed: hidden text is detected)" rows={3} className="md:col-span-2 bg-ink border border-line rounded-lg px-3 py-2 text-sm" />
         </div>
         <button disabled={!form.title || running || halted} onClick={() => submit(form)} className="mt-3 flex items-center gap-2 px-4 py-2 rounded-lg btn-primary font-bold disabled:opacity-50"><Send size={14} /> Add to feed & re-run</button>
         <p className="text-[11px] text-slate-500 mt-2">Provenance is declared by the operator and cross-checked with the URL domain: an "official" item whose URL is not on nseindia / rbi / sebi is downgraded.</p>

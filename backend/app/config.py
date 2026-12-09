@@ -1,4 +1,5 @@
 """Central configuration loaded from environment (.env)."""
+
 from __future__ import annotations
 
 import os
@@ -29,7 +30,7 @@ if not os.getenv("OPENROUTER_API_KEY") and os.getenv("DEEPSEEK_API") and not os.
     os.environ["LLM_BASE_URL"] = "https://api.deepseek.com"
 # Any OpenAI-compatible endpoint works: OpenRouter (default) or DeepSeek (https://api.deepseek.com).
 # The key goes in OPENROUTER_API_KEY either way; set MODEL_FAST / MODEL_STRONG to that provider's model ids.
-OPENROUTER_BASE_URL = os.getenv("LLM_BASE_URL", "https://openrouter.ai/api/v1")
+OPENROUTER_BASE_URL = os.getenv("LLM_BASE_URL") or "https://openrouter.ai/api/v1"
 MODEL_FAST = os.getenv("MODEL_FAST", "")
 MODEL_STRONG = os.getenv("MODEL_STRONG", "") or MODEL_FAST
 
@@ -40,13 +41,13 @@ MAX_DRAWDOWN = 0.15
 CASH_FLOOR = 0.10
 
 # Forecast
-HORIZON_DAYS = 20          # ~4 weeks of trading days
+HORIZON_DAYS = 20  # ~4 weeks of trading days
 JUDGE_MAX_LOGIT_SHIFT = 0.4  # LLM may nudge ML probability by at most this in log-odds
 
-USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
-)
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+
+# Browser origins allowed to call the API cross-origin (comma-separated). The deployed app is same-origin.
+CORS_ORIGINS = [o.strip() for o in (os.getenv("CORS_ORIGINS") or "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
 
 DISCLOSURE = (
     "Education, not investment advice. Forecasts are probabilities, not promises; "

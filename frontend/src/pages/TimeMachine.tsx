@@ -20,7 +20,7 @@ export default function TimeMachine() {
   const [amount, setAmount] = useState(10000)
   useEffect(() => { markVisited('s0'); markVisited('s1') }, [])
   const q = useQuery({ queryKey: ['tm', start, amount], queryFn: () => api.timeMachine(start, amount) })
-  const series = q.data?.series ?? []
+  const series = useMemo(() => q.data?.series ?? [], [q.data])
   const last = series[series.length - 1]
   const years = useMemo(() => (series.length ? (new Date(last.date).getTime() - new Date(series[0].date).getTime()) / 3.156e10 : 0), [series, last])
 
@@ -65,7 +65,7 @@ export default function TimeMachine() {
               <button key={p.year} onClick={() => setStart(p.year)}
                 className={`text-xs px-3 py-1.5 rounded-lg border ${start === p.year ? 'bg-emerald-400 text-black border-emerald-400' : 'border-line hover:border-slate-500'}`}>{p.label}</button>
             ))}
-            <select value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="bg-ink border border-line rounded-lg text-xs px-2">
+            <select aria-label="Starting amount" value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="bg-ink border border-line rounded-lg text-xs px-2">
               {[1000, 10000, 100000].map((a) => <option key={a} value={a}>{inr(a)}</option>)}
             </select>
           </div>

@@ -1,23 +1,51 @@
 name: ci
 on: [push, pull_request]
+
+permissions:
+  contents: read
+
 jobs:
-  guard-tests:
+  backend-lint:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install pytest rapidfuzz datasketch python-dotenv numpy pandas yfinance
-      - run: python -m pytest backend/tests/test_guard_offline.py backend/tests/test_frozen_dataset.py -q
-  frontend-build:
+      - run: pip install ruff
+      - run: ruff check .
+      - run: ruff format --check .
+
+  backend-tests:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # Lightweight set: guard, frozen-dataset, config and JSON tests. The full-stack API smoke test
+      # (test_api_smoke.py) and provider tests skip themselves when LightGBM / LangChain are absent.
+      - run: pip install pytest fastapi httpx rapidfuzz datasketch python-dotenv numpy pandas yfinance
+      - run: python -m pytest --ignore=tests/test_market_shocks.py
+        env:
+          LLM_PROVIDER: offline
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - run: npm ci
-        working-directory: frontend
+      - run: npm run lint
       - run: npm run build
-        working-directory: frontend

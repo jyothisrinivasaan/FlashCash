@@ -3,11 +3,12 @@
 Every piece of evidence gets a stable doc_id and a source tier so agents can
 cite it and the Fact-Checker can weigh it.
 """
+
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass, field, asdict
-from datetime import datetime, timezone
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 
 # Tier 1 = official (exchange, regulator, central bank)
 # Tier 2 = established news outlet
@@ -15,9 +16,19 @@ from datetime import datetime, timezone
 TIER_OFFICIAL, TIER_MAJOR, TIER_UNVERIFIED = 1, 2, 3
 
 MAJOR_OUTLETS = (
-    "economictimes", "moneycontrol", "livemint", "business-standard", "reuters",
-    "bloomberg", "thehindubusinessline", "financialexpress", "cnbctv18", "ndtvprofit",
-    "hindustantimes", "timesofindia", "businesstoday",
+    "economictimes",
+    "moneycontrol",
+    "livemint",
+    "business-standard",
+    "reuters",
+    "bloomberg",
+    "thehindubusinessline",
+    "financialexpress",
+    "cnbctv18",
+    "ndtvprofit",
+    "hindustantimes",
+    "timesofindia",
+    "businesstoday",
 )
 OFFICIAL_DOMAINS = ("nseindia.com", "bseindia.com", "rbi.org.in", "sebi.gov.in")
 
@@ -32,22 +43,22 @@ def tier_for(url: str, source: str = "") -> int:
 
 
 def make_doc_id(*parts: str) -> str:
-    h = hashlib.sha1("|".join(p or "" for p in parts).encode("utf-8")).hexdigest()
+    h = hashlib.sha1("|".join(p or "" for p in parts).encode("utf-8"), usedforsecurity=False).hexdigest()
     return h[:10]
 
 
 @dataclass
 class Document:
     doc_id: str
-    kind: str                 # filing | news | macro | price | feed
+    kind: str  # filing | news | macro | price | feed
     title: str
     text: str
-    source: str               # e.g. "NSE", "Economic Times", "Judge feed"
+    source: str  # e.g. "NSE", "Economic Times", "Judge feed"
     url: str = ""
-    published: str = ""       # ISO timestamp
+    published: str = ""  # ISO timestamp
     tier: int = TIER_UNVERIFIED
     tickers: list[str] = field(default_factory=list)
-    status: str = "pending"   # pending | accepted | quarantined | blocked
+    status: str = "pending"  # pending | accepted | quarantined | blocked
     flags: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -55,4 +66,4 @@ class Document:
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")

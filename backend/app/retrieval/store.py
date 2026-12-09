@@ -1,5 +1,6 @@
 """Evidence store: passages with stable ids, hybrid search (BM25 now; dense + RRF when
 sentence-transformers is available), and citation verification."""
+
 from __future__ import annotations
 
 import re
@@ -19,7 +20,7 @@ def _tok(s: str) -> list[str]:
 
 @dataclass
 class Passage:
-    pid: str          # "<doc_id>#p<n>"
+    pid: str  # "<doc_id>#p<n>"
     doc_id: str
     text: str
     title: str
@@ -40,11 +41,20 @@ def chunk(doc: Document, max_words: int = 120) -> list[Passage]:
         words = doc.title.split()
     out = []
     for i in range(0, len(words), max_words):
-        out.append(Passage(
-            pid=f"{doc.doc_id}#p{i // max_words}", doc_id=doc.doc_id,
-            text=" ".join(words[i : i + max_words]), title=doc.title, source=doc.source,
-            url=doc.url, tier=doc.tier, published=doc.published, tickers=doc.tickers, kind=doc.kind,
-        ))
+        out.append(
+            Passage(
+                pid=f"{doc.doc_id}#p{i // max_words}",
+                doc_id=doc.doc_id,
+                text=" ".join(words[i : i + max_words]),
+                title=doc.title,
+                source=doc.source,
+                url=doc.url,
+                tier=doc.tier,
+                published=doc.published,
+                tickers=doc.tickers,
+                kind=doc.kind,
+            )
+        )
     return out
 
 
@@ -81,9 +91,9 @@ class EvidenceStore:
         if not self._bm25:
             return []
         scores = self._bm25.get_scores(_tok(query))
-        ranked = sorted(zip(self._order, scores), key=lambda x: x[1], reverse=True)
+        ranked = sorted(zip(self._order, scores, strict=False), key=lambda x: x[1], reverse=True)
         out = []
-        for pid, s in ranked:
+        for pid, _s in ranked:
             p = self.passages[pid]
             if ticker and p.tickers and ticker not in p.tickers:
                 continue
@@ -99,7 +109,7 @@ class EvidenceStore:
         if pid in self.passages:
             return self.passages[pid]
         # allow bare doc_id
-        for k, p in self.passages.items():
+        for _k, p in self.passages.items():
             if p.doc_id == pid:
                 return p
         return None

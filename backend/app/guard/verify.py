@@ -5,6 +5,7 @@ Rules for a *material* claim (fraud, default, raid, resignation, rate change, me
   tier-2 outlets report it. Otherwise: quarantined as 'unverified'.
 Hype: MinHash near-duplicate clusters across items = coordinated posting.
 """
+
 from __future__ import annotations
 
 import re
@@ -29,7 +30,7 @@ HYPE = re.compile(
 
 @dataclass
 class Verification:
-    status: str                    # accepted | quarantined
+    status: str  # accepted | quarantined
     material: bool
     reasons: list[str] = field(default_factory=list)
     corroborating: list[dict] = field(default_factory=list)
@@ -48,7 +49,7 @@ def verify(item: Document, corpus: list[Document]) -> Verification:
         reasons.append("hype-language")
 
     if item.tier == TIER_OFFICIAL:
-        return Verification("accepted", material, reasons + ["official-source"])
+        return Verification("accepted", material, [*reasons, "official-source"])
 
     if not material:
         # Non-material news may be used, but hype-language items are excluded.
@@ -65,15 +66,14 @@ def verify(item: Document, corpus: list[Document]) -> Verification:
             continue
         sim = _similar(text, f"{d.title} {d.text}")
         if sim >= 0.55 and MATERIAL.search(f"{d.title} {d.text}"):
-            corroborating.append({"doc_id": d.doc_id, "source": d.source, "tier": d.tier,
-                                  "title": d.title, "similarity": round(sim, 2)})
+            corroborating.append({"doc_id": d.doc_id, "source": d.source, "tier": d.tier, "title": d.title, "similarity": round(sim, 2)})
 
     official = [c for c in corroborating if c["tier"] == TIER_OFFICIAL]
     majors = {c["source"] for c in corroborating if c["tier"] == TIER_MAJOR}
     if official:
-        return Verification("accepted", True, reasons + ["confirmed-by-official-source"], corroborating)
+        return Verification("accepted", True, [*reasons, "confirmed-by-official-source"], corroborating)
     if len(majors) >= 2:
-        return Verification("accepted", True, reasons + ["confirmed-by-2-major-outlets"], corroborating)
+        return Verification("accepted", True, [*reasons, "confirmed-by-2-major-outlets"], corroborating)
     reasons.append("material-claim-unverified: no official source and fewer than 2 independent major outlets")
     return Verification("quarantined", True, reasons, corroborating)
 

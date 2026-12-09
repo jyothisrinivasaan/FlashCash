@@ -1,4 +1,5 @@
 """Typed contracts for every agent output (validated; invalid -> agent abstains)."""
+
 from __future__ import annotations
 
 from typing import Literal
@@ -34,16 +35,14 @@ class DebateTurn(BaseModel):
     position: Literal["bull", "bear", "skeptic"]
     argument: str = Field(description="Core argument, max 4 sentences")
     claims: list[Claim] = Field(default_factory=list, max_length=5)
-    rebuttals: list[str] = Field(default_factory=list, max_length=3,
-                                 description="Direct responses to the opponents' strongest points")
+    rebuttals: list[str] = Field(default_factory=list, max_length=3, description="Direct responses to the opponents' strongest points")
     strength: int = Field(ge=0, le=4)
 
 
 class JudgeVerdict(BaseModel):
     thesis: str = Field(description="Final thesis, 3-4 plain sentences")
     winning_side: Literal["bull", "bear", "balanced"]
-    logit_shift: float = Field(ge=-0.4, le=0.4,
-                               description="Adjustment to the ML model's log-odds; 0 if the debate adds nothing")
+    logit_shift: float = Field(ge=-0.4, le=0.4, description="Adjustment to the ML model's log-odds; 0 if the debate adds nothing")
     shift_reason: str
     key_claims: list[Claim] = Field(default_factory=list, max_length=6)
     what_would_change_my_mind: list[str] = Field(default_factory=list, max_length=3)

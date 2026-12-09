@@ -27,13 +27,14 @@ export default function App() {
 
   return (
     <div className="min-h-full flex flex-col">
-      <header className="sticky top-0 z-30">
+      <a href="#main" className="skip-link">Skip to content</a>
+      <header className="sticky top-0 z-30" role="banner">
         <div className="mx-auto max-w-7xl px-5 h-14 flex items-center gap-4">
           <button onClick={() => nav('/')} className="flex items-center gap-2 font-extrabold tracking-tight text-lg">
             <Logo size={28} />
             {t('appName')}
           </button>
-          <nav className="hidden md:flex items-center gap-1 text-sm text-slate-400">
+          <nav aria-label="Main" className="hidden md:flex items-center gap-1 text-sm text-slate-400">
             {[['/', 'Chat'], ['/desk/TCS', 'Reports'], ['/portfolio', 'Portfolio'], ['/graph', 'Graph']].map(([to, label]) => (
               <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `px-3 py-1.5 rounded-lg ${isActive ? 'bg-white/10 text-white' : ''}`}>{label}</NavLink>
             ))}
@@ -58,7 +59,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Routes>
           <Route path="/" element={<Chat />} />
           <Route path="/tour" element={<Road />} />

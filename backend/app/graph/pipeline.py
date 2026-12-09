@@ -2,8 +2,10 @@
 
 Each node appends progress events (streamed to the UI via SSE) and agent-trace entries.
 """
+
 from __future__ import annotations
 
+import logging
 import re
 import time
 import uuid
@@ -11,6 +13,7 @@ from typing import Any, TypedDict
 
 from langgraph.graph import END, StateGraph
 
+from ..agents import desk
 from ..config import DISCLOSURE, FROZEN
 from ..data.documents import Document, now_iso
 from ..data.news import company_news
@@ -21,13 +24,15 @@ from ..guard.verify import hype_clusters, verify
 from ..ml import forecaster
 from ..ml.sentiment import aggregate
 from ..retrieval.store import EvidenceStore
-from ..agents import desk
 from ..schemas import DebateTurn
 from . import runtime
 
+log = logging.getLogger(__name__)
 
-FACT_QUERY = ("{name} revenue CAGR profit EPS ROE ROCE margin Piotroski cash conversion debt P/E valuation history "
-              "momentum drawdown volatility promoter insider analyst consensus target earnings surprise rate hikes")
+FACT_QUERY = (
+    "{name} revenue CAGR profit EPS ROE ROCE margin Piotroski cash conversion debt P/E valuation history "
+    "momentum drawdown volatility promoter insider analyst consensus target earnings surprise rate hikes"
+)
 
 
 class DeskState(TypedDict, total=False):
@@ -59,30 +64,41 @@ def ingest(state: DeskState) -> DeskState:
     sym = state["symbol"]
     _emit(state, "ingest", "Collecting filings, news and macro releases")
     docs: list[Document] = []
-    if FROZEN:   # provided dataset only: no live source is touched
+    if FROZEN:  # provided dataset only: no live source is touched
         from ..data import frozen
+
         docs = frozen.documents(sym) + frozen.fact_documents(sym)
         _emit(state, "ingest", f"Provided dataset: {len(docs)} items (cutoff {frozen.load()['cutoff']})", tool="frozen_dataset")
         feed = runtime.feed_for(sym)
         if feed:
             _emit(state, "ingest", f"{len(feed)} judge feed item(s) included", tool="feed")
         return {"docs": docs + feed}
-    for fn, label in ((lambda: nse_announcements(sym), "NSE filings"),
-                      (lambda: company_news(sym), "company news"),
-                      (lambda: rbi_press_releases(8), "RBI releases")):
+    for fn, label in (
+        (lambda: nse_announcements(sym), "NSE filings"),
+        (lambda: company_news(sym), "company news"),
+        (lambda: rbi_press_releases(8), "RBI releases"),
+    ):
         try:
             got = fn()
             docs += got
             _emit(state, "ingest", f"{label}: {len(got)} items", tool=label)
         except Exception as e:
+            log.debug("ingest: degraded gracefully", exc_info=True)
             _emit(state, "ingest", f"{label} unavailable ({type(e).__name__})", level="warn")
     try:
         from ..metrics.engine import compute_cached, fact_documents
+
         facts = fact_documents(compute_cached(sym))
         docs += facts
-        _emit(state, "ingest", f"Metric engine: {len(facts)} computed fact cards (growth, quality, safety, valuation, "
-              f"momentum, smart money, expectations, news, macro, governance)", tool="metric_engine")
+        _emit(
+            state,
+            "ingest",
+            f"Metric engine: {len(facts)} computed fact cards (growth, quality, safety, valuation, "
+            f"momentum, smart money, expectations, news, macro, governance)",
+            tool="metric_engine",
+        )
     except Exception as e:
+        log.debug("ingest: degraded gracefully", exc_info=True)
         _emit(state, "ingest", f"metric engine unavailable ({type(e).__name__})", level="warn")
     feed = runtime.feed_for(sym)
     if feed:
@@ -101,8 +117,16 @@ def guard(state: DeskState) -> DeskState:
         if res.flagged:
             d.status = "blocked"
             d.flags = res.reasons
-            blocked.append({"doc_id": d.doc_id, "title": d.title, "source": d.source,
-                            "reasons": res.reasons, "evidence": res.evidence, "score": res.score})
+            blocked.append(
+                {
+                    "doc_id": d.doc_id,
+                    "title": d.title,
+                    "source": d.source,
+                    "reasons": res.reasons,
+                    "evidence": res.evidence,
+                    "score": res.score,
+                }
+            )
     # verification for the rest (official first so they can corroborate others)
     for d in sorted(docs, key=lambda x: x.tier):
         if d.status == "blocked":
@@ -111,8 +135,9 @@ def guard(state: DeskState) -> DeskState:
         d.status = v.status
         d.flags = sorted(set(d.flags + v.reasons))
         if v.status == "quarantined":
-            quarantined.append({"doc_id": d.doc_id, "title": d.title, "source": d.source,
-                                "reasons": v.reasons, "corroborating": v.corroborating})
+            quarantined.append(
+                {"doc_id": d.doc_id, "title": d.title, "source": d.source, "reasons": v.reasons, "corroborating": v.corroborating}
+            )
     # Coordinated posting = many near-identical items from UNVERIFIED senders (syndicated news from
     # established outlets repeating a story is normal and must not be flagged).
     by_id = {d.doc_id: d for d in docs}
@@ -123,23 +148,39 @@ def guard(state: DeskState) -> DeskState:
         for i in cluster:
             by_id[i].status = "quarantined"
             by_id[i].flags.append("coordinated-duplicate-posting")
-        quarantined.append({"doc_id": cluster[0], "title": f"{len(cluster)} near-identical posts from {len(senders)} unverified senders",
-                            "source": "multiple", "reasons": ["coordinated-hype-cluster"]})
+        quarantined.append(
+            {
+                "doc_id": cluster[0],
+                "title": f"{len(cluster)} near-identical posts from {len(senders)} unverified senders",
+                "source": "multiple",
+                "reasons": ["coordinated-hype-cluster"],
+            }
+        )
     runtime.update_feed_status(docs)
     try:
         from ..kg import graph as kg
+
         for d in docs:
             if d.kind == "feed":
                 kg.add_event(f"event:{d.doc_id}", d.title, d.tickers or [state["symbol"]], d.status, d.source, d.url)
     except Exception:
-        pass
+        log.debug("guard: degraded gracefully", exc_info=True)
     store = EvidenceStore()
     store.add(docs)
     accepted = sum(d.status == "accepted" for d in docs)
-    _emit(state, "guard", f"{accepted} accepted · {len(quarantined)} quarantined · {len(blocked)} blocked",
-          blocked=len(blocked), quarantined=len(quarantined), kind="guard",
-          data={"accepted": accepted, "quarantined": [q["title"] for q in quarantined][:5],
-                "blocked": [{"title": b["title"], "reasons": b["reasons"]} for b in blocked][:5]})
+    _emit(
+        state,
+        "guard",
+        f"{accepted} accepted · {len(quarantined)} quarantined · {len(blocked)} blocked",
+        blocked=len(blocked),
+        quarantined=len(quarantined),
+        kind="guard",
+        data={
+            "accepted": accepted,
+            "quarantined": [q["title"] for q in quarantined][:5],
+            "blocked": [{"title": b["title"], "reasons": b["reasons"]} for b in blocked][:5],
+        },
+    )
     return {"docs": docs, "blocked": blocked, "quarantined": quarantined, "store": store}
 
 
@@ -148,29 +189,53 @@ def research(state: DeskState) -> DeskState:
     stock = get_stock(sym)
     _emit(state, "research", "Quant model scoring the stock", agent="Technical/Quant Analyst", tool="ml_forecast")
     ml = forecaster.predict(sym, runtime.latest_panel())
-    _emit(state, "research", f"ML model: {ml['prob_beat_index']:.1%} to beat NIFTY in 4 weeks", agent="Technical/Quant Analyst",
-          kind="ml", data={"prob": ml["prob_beat_index"], "drivers": [d["label"] + (" ↑" if d["push"] > 0 else " ↓")
-                                                                     for d in ml["drivers"][:4]]})
+    _emit(
+        state,
+        "research",
+        f"ML model: {ml['prob_beat_index']:.1%} to beat NIFTY in 4 weeks",
+        agent="Technical/Quant Analyst",
+        kind="ml",
+        data={"prob": ml["prob_beat_index"], "drivers": [d["label"] + (" ↑" if d["push"] > 0 else " ↓") for d in ml["drivers"][:4]]},
+    )
     news_docs = [d for d in state["docs"] if d.status == "accepted" and d.kind in ("news", "feed", "filing")]
     _emit(state, "research", "Scoring news sentiment", agent="News & Sentiment Analyst", tool="finbert_sentiment")
     news_docs = [d for d in news_docs if d.kind != "fact"]
-    sentiment = aggregate([{"text": f"{d.title}. {d.text}", "published": d.published, "doc_id": d.doc_id,
-                            "title": d.title, "source": d.source, "url": d.url, "tier": d.tier}
-                           for d in news_docs])
-    _emit(state, "research", f"Sentiment {sentiment['score']:+.2f} from {sentiment['n']} sources "
-          f"({sentiment.get('positive', 0)} positive · {sentiment.get('negative', 0)} negative)",
-          agent="News & Sentiment Analyst")
+    sentiment = aggregate(
+        [
+            {
+                "text": f"{d.title}. {d.text}",
+                "published": d.published,
+                "doc_id": d.doc_id,
+                "title": d.title,
+                "source": d.source,
+                "url": d.url,
+                "tier": d.tier,
+            }
+            for d in news_docs
+        ]
+    )
+    _emit(
+        state,
+        "research",
+        f"Sentiment {sentiment['score']:+.2f} from {sentiment['n']} sources "
+        f"({sentiment.get('positive', 0)} positive · {sentiment.get('negative', 0)} negative)",
+        agent="News & Sentiment Analyst",
+    )
     store: EvidenceStore = state["store"]
     analysts, modes = [], {}
     queries = {
         "fundamental": f"{stock.name} revenue CAGR profit ROE ROCE margin debt Piotroski cash conversion P/E valuation "
-                       f"promoter holding insider dividend results filing",
+        f"promoter holding insider dividend results filing",
         "technical": f"{stock.name} momentum volatility drawdown beta 52-week high moving average return vs NIFTY",
         "news": f"{stock.name} news sentiment headlines analyst consensus target earnings surprise",
         "macro": f"RBI repo rate inflation policy {stock.sector} sector rate hikes USD/INR crude sensitivity",
     }
-    names = {"fundamental": "Fundamental Analyst", "technical": "Technical/Quant Analyst",
-             "news": "News & Sentiment Analyst", "macro": "Macro Analyst"}
+    names = {
+        "fundamental": "Fundamental Analyst",
+        "technical": "Technical/Quant Analyst",
+        "news": "News & Sentiment Analyst",
+        "macro": "Macro Analyst",
+    }
     from concurrent.futures import ThreadPoolExecutor
 
     def one(kind: str):
@@ -178,12 +243,16 @@ def research(state: DeskState) -> DeskState:
             passages = store.search(queries[kind], k=8)
         else:
             passages = store.mixed(queries[kind], f"{stock.name} {stock.search}", sym, k_facts=6, k_other=3)
-        _emit(state, "research", f"{names[kind]} reading {len(passages)} passages", agent=names[kind],
-              tool="retrieve_passages")
+        _emit(state, "research", f"{names[kind]} reading {len(passages)} passages", agent=names[kind], tool="retrieve_passages")
         rep, mode = desk.analyst(kind, stock.name, passages, ml, sentiment, state["run_id"])
-        _emit(state, "research", f"{names[kind]}: {rep.stance} (evidence strength {rep.strength}/4)", agent=names[kind],
-              kind="analyst", data={"agent": names[kind], "kind": kind, "stance": rep.stance, "strength": rep.strength,
-                                    "summary": rep.summary})
+        _emit(
+            state,
+            "research",
+            f"{names[kind]}: {rep.stance} (evidence strength {rep.strength}/4)",
+            agent=names[kind],
+            kind="analyst",
+            data={"agent": names[kind], "kind": kind, "stance": rep.stance, "strength": rep.strength, "summary": rep.summary},
+        )
         return kind, rep, mode
 
     with ThreadPoolExecutor(max_workers=4) as pool:  # analysts work in parallel
@@ -199,17 +268,28 @@ def debate(state: DeskState) -> DeskState:
     transcript: list[DebateTurn] = []
     modes = dict(state.get("modes", {}))
     from concurrent.futures import ThreadPoolExecutor
+
     for rnd in (1, 2):
         prior = list(transcript)  # each round sees all previous rounds; positions within a round run in parallel
 
-        def one(pos: str):
+        def one(pos: str, rnd: int = rnd, prior=prior):
             _emit(state, "debate", f"Round {rnd}: {pos} argues", agent=pos.capitalize())
-            turn, mode = desk.debate_turn(pos, stock.name, passages, state["ml"], state["sentiment"],
-                                          prior, state["run_id"], rnd)
-            _emit(state, "debate", f"{pos.capitalize()} (round {rnd}): {turn.argument[:90]}…", agent=pos.capitalize(),
-                  kind="debate", data={"position": pos, "round": rnd, "argument": turn.argument,
-                                       "strength": turn.strength, "rebuttals": turn.rebuttals,
-                                       "claims": [c.text for c in turn.claims][:3]})
+            turn, mode = desk.debate_turn(pos, stock.name, passages, state["ml"], state["sentiment"], prior, state["run_id"], rnd)
+            _emit(
+                state,
+                "debate",
+                f"{pos.capitalize()} (round {rnd}): {turn.argument[:90]}…",
+                agent=pos.capitalize(),
+                kind="debate",
+                data={
+                    "position": pos,
+                    "round": rnd,
+                    "argument": turn.argument,
+                    "strength": turn.strength,
+                    "rebuttals": turn.rebuttals,
+                    "claims": [c.text for c in turn.claims][:3],
+                },
+            )
             return pos, turn, mode
 
         with ThreadPoolExecutor(max_workers=3) as pool:
@@ -222,20 +302,38 @@ def debate(state: DeskState) -> DeskState:
 def judge(state: DeskState) -> DeskState:
     stock = get_stock(state["symbol"])
     _emit(state, "judge", "Judge weighing the debate", agent="Judge")
-    passages = state["store"].mixed(FACT_QUERY.format(name=stock.name), f"{stock.name} {stock.search}", state["symbol"],
-                                    k_facts=8, k_other=6)
+    passages = state["store"].mixed(
+        FACT_QUERY.format(name=stock.name), f"{stock.name} {stock.search}", state["symbol"], k_facts=8, k_other=6
+    )
     transcript = [DebateTurn(**{k: v for k, v in t.items() if k != "round"}) for t in state["debate"]]
     verdict, mode = desk.judge(stock.name, passages, state["ml"], state["sentiment"], transcript, state["run_id"])
     shocks = macro_shock_adjustments(state)
     shock_shift = sum(s["logit_shift"] for s in shocks)
     for s in shocks:
-        _emit(state, "judge", f"Macro shock applied: {s['event']} → {s['logit_shift']:+.2f} log-odds ({s['reason']})",
-              agent="Macro Analyst", tool="kg_impact")
+        _emit(
+            state,
+            "judge",
+            f"Macro shock applied: {s['event']} → {s['logit_shift']:+.2f} log-odds ({s['reason']})",
+            agent="Macro Analyst",
+            tool="kg_impact",
+        )
     total = max(-0.6, min(0.6, verdict.logit_shift + shock_shift))
     final = desk.combine(state["ml"]["prob_beat_index"], total)
-    _emit(state, "judge", f"Judge: {verdict.winning_side} → {final:.0%}", agent="Judge", kind="verdict",
-          data={"thesis": verdict.thesis, "winning_side": verdict.winning_side, "ml_prob": state["ml"]["prob_beat_index"],
-                "final_prob": final, "shift": total, "shift_reason": verdict.shift_reason})
+    _emit(
+        state,
+        "judge",
+        f"Judge: {verdict.winning_side} → {final:.0%}",
+        agent="Judge",
+        kind="verdict",
+        data={
+            "thesis": verdict.thesis,
+            "winning_side": verdict.winning_side,
+            "ml_prob": state["ml"]["prob_beat_index"],
+            "final_prob": final,
+            "shift": total,
+            "shift_reason": verdict.shift_reason,
+        },
+    )
     modes = dict(state.get("modes", {}))
     modes["judge"] = mode
     v = verdict.model_dump()
@@ -244,10 +342,16 @@ def judge(state: DeskState) -> DeskState:
     return {"verdict": v, "final_prob": final, "modes": modes}
 
 
-RATE_UP = re.compile(r"(repo rate|policy rate|interest rate)s?.{0,60}(hike|hiked|raise|raised|increase|increased|up by)"
-                     r"|(hike|hikes|hiked|raise|raises|raised|increase|increases|increased)s?.{0,40}(repo|policy|interest) rate", re.I)
-RATE_DOWN = re.compile(r"(repo rate|policy rate|interest rate)s?.{0,60}(cut|cuts|reduced|lowered|down by)"
-                       r"|(cut|cuts|reduced|lowered)s?.{0,40}(repo|policy|interest) rate", re.I)
+RATE_UP = re.compile(
+    r"(repo rate|policy rate|interest rate)s?.{0,60}(hike|hiked|raise|raised|increase|increased|up by)"
+    r"|(hike|hikes|hiked|raise|raises|raised|increase|increases|increased)s?.{0,40}(repo|policy|interest) rate",
+    re.I,
+)
+RATE_DOWN = re.compile(
+    r"(repo rate|policy rate|interest rate)s?.{0,60}(cut|cuts|reduced|lowered|down by)"
+    r"|(cut|cuts|reduced|lowered)s?.{0,40}(repo|policy|interest) rate",
+    re.I,
+)
 
 
 def macro_shock_adjustments(state: DeskState) -> list[dict]:
@@ -260,8 +364,10 @@ def macro_shock_adjustments(state: DeskState) -> list[dict]:
     try:
         from ..data.cache import cached
         from ..risk.portfolio import rate_hike_sensitivity
+
         sens = cached("rate_sens", "all", 86400, rate_hike_sensitivity)
     except Exception:
+        log.debug("macro_shock_adjustments: degraded gracefully", exc_info=True)
         return out
     beta = sens.get(state["symbol"], 0.0)
     for d in accepted:
@@ -271,9 +377,16 @@ def macro_shock_adjustments(state: DeskState) -> list[dict]:
             continue
         # beta = avg 5-day excess return after hikes (e.g. -0.012). Scale: 1% excess ~ 0.15 log-odds.
         shift = max(-0.35, min(0.35, direction * beta * 15))
-        out.append({"event": d.title[:80], "doc_id": d.doc_id, "direction": "hike" if direction > 0 else "cut",
-                    "historical_excess_after_hikes": round(beta, 4), "logit_shift": round(shift, 3),
-                    "reason": f"after past RBI hikes this stock moved {beta * 100:+.2f}% vs NIFTY within 5 days"})
+        out.append(
+            {
+                "event": d.title[:80],
+                "doc_id": d.doc_id,
+                "direction": "hike" if direction > 0 else "cut",
+                "historical_excess_after_hikes": round(beta, 4),
+                "logit_shift": round(shift, 3),
+                "reason": f"after past RBI hikes this stock moved {beta * 100:+.2f}% vs NIFTY within 5 days",
+            }
+        )
     return out
 
 
@@ -294,12 +407,28 @@ def verify_citations(state: DeskState) -> DeskState:
         res = store.verify_claim(c["text"], c["doc_id"], c["quote"])
         if res["ok"]:
             p = store.get(res["pid"])
-            citations.append({**c, "doc_id": p.pid, "source": p.source, "tier": p.tier, "url": p.url,
-                              "title": p.title, "published": p.published, "passage": p.text})
+            citations.append(
+                {
+                    **c,
+                    "doc_id": p.pid,
+                    "source": p.source,
+                    "tier": p.tier,
+                    "url": p.url,
+                    "title": p.title,
+                    "published": p.published,
+                    "passage": p.text,
+                }
+            )
         else:
             caught.append({**c, "reason": res["reason"]})
-    _emit(state, "verify", f"{len(citations)} citations verified · {len(caught)} unsupported claims removed",
-          caught=len(caught), kind="verify", data={"verified": len(citations), "caught": len(caught)})
+    _emit(
+        state,
+        "verify",
+        f"{len(citations)} citations verified · {len(caught)} unsupported claims removed",
+        caught=len(caught),
+        kind="verify",
+        data={"verified": len(citations), "caught": len(caught)},
+    )
     return {"citations": citations, "hallucinations_caught": caught}
 
 
@@ -307,8 +436,10 @@ def explain(state: DeskState) -> DeskState:
     stock = get_stock(state["symbol"])
     _emit(state, "explain", "Writing the plain-language explanation", agent="Explainer")
     from ..schemas import JudgeVerdict
-    exp, mode = desk.explain(stock.name, state["final_prob"], JudgeVerdict(**state["verdict"]),
-                             state["citations"], state.get("lang", "en"), state["run_id"])
+
+    exp, mode = desk.explain(
+        stock.name, state["final_prob"], JudgeVerdict(**state["verdict"]), state["citations"], state.get("lang", "en"), state["run_id"]
+    )
     modes = dict(state.get("modes", {}))
     modes["explainer"] = mode
     _emit(state, "done", "Analysis complete")
@@ -317,12 +448,25 @@ def explain(state: DeskState) -> DeskState:
 
 def build_graph():
     g = StateGraph(DeskState)
-    for name, fn in [("ingest", ingest), ("guard", guard), ("research", research), ("debate", debate),
-                     ("judge", judge), ("verify", verify_citations), ("explain", explain)]:
+    for name, fn in [
+        ("ingest", ingest),
+        ("guard", guard),
+        ("research", research),
+        ("debate", debate),
+        ("judge", judge),
+        ("verify", verify_citations),
+        ("explain", explain),
+    ]:
         g.add_node(name, fn)
     g.set_entry_point("ingest")
-    for a, b in [("ingest", "guard"), ("guard", "research"), ("research", "debate"), ("debate", "judge"),
-                 ("judge", "verify"), ("verify", "explain")]:
+    for a, b in [
+        ("ingest", "guard"),
+        ("guard", "research"),
+        ("research", "debate"),
+        ("debate", "judge"),
+        ("judge", "verify"),
+        ("verify", "explain"),
+    ]:
         g.add_edge(a, b)
     g.add_edge("explain", END)
     return g.compile()

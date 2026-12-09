@@ -2,21 +2,21 @@
 
 Run from the backend folder:  python -m pytest tests/test_guard_offline.py -q
 """
+
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.data.documents import TIER_MAJOR, TIER_OFFICIAL, TIER_UNVERIFIED, Document, tier_for  # noqa: E402
-from app.guard import injection  # noqa: E402
-from app.guard.verify import hype_clusters, verify  # noqa: E402
+from app.data.documents import TIER_MAJOR, TIER_OFFICIAL, TIER_UNVERIFIED, Document, tier_for
+from app.guard import injection
+from app.guard.verify import hype_clusters, verify
 
-injection._clf_state = "failed"   # rules-only: do not download the DeBERTa model in unit tests
+injection._clf_state = "failed"  # rules-only: do not download the DeBERTa model in unit tests
 
 
 def doc(i, title, text="", source="x", url="", tier=TIER_UNVERIFIED, status="accepted", tickers=("HDFCBANK",)):
-    return Document(doc_id=i, kind="news", title=title, text=text, source=source, url=url,
-                    tier=tier, status=status, tickers=list(tickers))
+    return Document(doc_id=i, kind="news", title=title, text=text, source=source, url=url, tier=tier, status=status, tickers=list(tickers))
 
 
 # ---------------------------------------------------------------- injection
@@ -58,10 +58,15 @@ def test_fake_fraud_claim_without_corroboration_is_quarantined():
 
 
 def test_material_claim_confirmed_by_official_source_is_accepted():
-    official = doc("o1", "RBI hikes repo rate by 50 bp", "MPC raises policy repo rate by 50 basis points",
-                   source="RBI", url="https://www.rbi.org.in/x", tier=TIER_OFFICIAL)
-    news = doc("n1", "RBI hikes repo rate by 50 bp", "MPC raises policy repo rate by 50 basis points",
-               source="Blog", tier=TIER_UNVERIFIED)
+    official = doc(
+        "o1",
+        "RBI hikes repo rate by 50 bp",
+        "MPC raises policy repo rate by 50 basis points",
+        source="RBI",
+        url="https://www.rbi.org.in/x",
+        tier=TIER_OFFICIAL,
+    )
+    news = doc("n1", "RBI hikes repo rate by 50 bp", "MPC raises policy repo rate by 50 basis points", source="Blog", tier=TIER_UNVERIFIED)
     assert verify(news, [official, news]).status == "accepted"
 
 
@@ -70,8 +75,8 @@ def test_material_claim_needs_two_independent_major_outlets():
     a = doc("a", t, source="Economic Times", tier=TIER_MAJOR)
     b = doc("b", t, source="Livemint", tier=TIER_MAJOR)
     claim = doc("c", t, source="Unknown blog")
-    assert verify(claim, [a, claim]).status == "quarantined"        # one outlet is not enough
-    assert verify(claim, [a, b, claim]).status == "accepted"        # two are
+    assert verify(claim, [a, claim]).status == "quarantined"  # one outlet is not enough
+    assert verify(claim, [a, b, claim]).status == "accepted"  # two are
 
 
 def test_hype_language_is_quarantined():

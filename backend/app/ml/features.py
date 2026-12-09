@@ -3,7 +3,10 @@
 Pooled cross-sectional panel: one row per (date, symbol). All features use only
 information available at the close of `date` (no look-ahead).
 """
+
 from __future__ import annotations
+
+import logging
 
 import numpy as np
 import pandas as pd
@@ -12,20 +15,60 @@ from ..config import HORIZON_DAYS
 from ..data.prices import benchmark_history, history, stock_history
 from ..data.universe import UNIVERSE
 
+log = logging.getLogger(__name__)
+
 BASE_FEATURES = [
-    "ret_5", "ret_20", "ret_60", "mom_12_1", "vol_20", "vol_60", "rsi_14",
-    "macd_hist", "volume_z", "rel_strength_60", "beta_120", "dist_52w_high",
-    "mkt_ret_20", "mkt_vol_20", "mkt_trend_200",
+    "ret_5",
+    "ret_20",
+    "ret_60",
+    "mom_12_1",
+    "vol_20",
+    "vol_60",
+    "rsi_14",
+    "macd_hist",
+    "volume_z",
+    "rel_strength_60",
+    "beta_120",
+    "dist_52w_high",
+    "mkt_ret_20",
+    "mkt_vol_20",
+    "mkt_trend_200",
 ]
 RANKED: list[str] = []  # cross-sectional ranks tested: worse out-of-sample (AUC 0.507), so dropped
 FEATURES = BASE_FEATURES
 
 # Extra NIFTY 50 names used ONLY to enlarge the training set (more rows, same features).
 TRAIN_EXTRA = [
-    "ASIANPAINT", "AXISBANK", "BAJAJ-AUTO", "BAJAJFINSV", "BRITANNIA", "CIPLA", "COALINDIA", "DIVISLAB",
-    "EICHERMOT", "GRASIM", "HEROMOTOCO", "HINDALCO", "INDUSINDBK", "JSWSTEEL", "LT", "NTPC", "POWERGRID",
-    "SBILIFE", "HDFCLIFE", "TECHM", "TITAN", "ULTRACEMCO", "WIPRO", "ADANIENT", "ADANIPORTS", "APOLLOHOSP",
-    "TATACONSUM", "BPCL", "SHRIRAMFIN", "TRENT",
+    "ASIANPAINT",
+    "AXISBANK",
+    "BAJAJ-AUTO",
+    "BAJAJFINSV",
+    "BRITANNIA",
+    "CIPLA",
+    "COALINDIA",
+    "DIVISLAB",
+    "EICHERMOT",
+    "GRASIM",
+    "HEROMOTOCO",
+    "HINDALCO",
+    "INDUSINDBK",
+    "JSWSTEEL",
+    "LT",
+    "NTPC",
+    "POWERGRID",
+    "SBILIFE",
+    "HDFCLIFE",
+    "TECHM",
+    "TITAN",
+    "ULTRACEMCO",
+    "WIPRO",
+    "ADANIENT",
+    "ADANIPORTS",
+    "APOLLOHOSP",
+    "TATACONSUM",
+    "BPCL",
+    "SHRIRAMFIN",
+    "TRENT",
 ]
 
 FEATURE_LABELS = {
@@ -65,13 +108,15 @@ def _rsi(close: pd.Series, n: int = 14) -> pd.Series:
 def _market_frame(period: str) -> pd.DataFrame:
     m = benchmark_history(period)["Close"]
     r = m.pct_change()
-    return pd.DataFrame({
-        "mkt_close": m,
-        "mkt_ret": r,
-        "mkt_ret_20": m.pct_change(20),
-        "mkt_vol_20": r.rolling(20).std() * np.sqrt(252),
-        "mkt_trend_200": m / m.rolling(200).mean() - 1,
-    })
+    return pd.DataFrame(
+        {
+            "mkt_close": m,
+            "mkt_ret": r,
+            "mkt_ret_20": m.pct_change(20),
+            "mkt_vol_20": r.rolling(20).std() * np.sqrt(252),
+            "mkt_trend_200": m / m.rolling(200).mean() - 1,
+        }
+    )
 
 
 def symbol_features(symbol: str, mkt: pd.DataFrame, period: str = "10y") -> pd.DataFrame:
@@ -119,6 +164,7 @@ def build_panel(period: str = "10y", training: bool = False) -> pd.DataFrame:
         try:
             frames.append(symbol_features(sym, mkt, period))
         except Exception as e:  # one bad ticker must not kill training
+            log.debug("build_panel: degraded gracefully", exc_info=True)
             print(f"[features] skip {sym}: {e}")
     panel = pd.concat(frames)
     panel.index.name = "date"

@@ -5,6 +5,7 @@ In this mode no external market data is fetched (no yfinance, NSE, RBI or RSS), 
 anonymised codes the bundle uses, and every row dated after the cutoff is dropped before research, so
 the sealed future can never leak into prices, features or evidence.
 """
+
 from __future__ import annotations
 
 import json
@@ -16,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from ..config import DATASET_PATH, FROZEN
-from .documents import TIER_MAJOR, TIER_OFFICIAL, TIER_UNVERIFIED, Document, make_doc_id, tier_for
+from .documents import TIER_OFFICIAL, TIER_UNVERIFIED, Document, make_doc_id, tier_for
 
 OFFICIAL_TYPES = {"filing", "results", "transcript", "earnings_call", "macro", "announcement", "regulatory"}
 SOCIAL_TYPES = {"social", "post", "tweet", "forum", "forward", "rumour", "rumor"}
@@ -43,8 +44,11 @@ def load() -> dict:
     comp = {}
     for c in companies:
         code = _norm(c["code"] if isinstance(c, dict) else c)
-        comp[code] = {"code": code, "name": (c.get("name") if isinstance(c, dict) else None) or f"Company {code}",
-                      "sector": (c.get("sector") if isinstance(c, dict) else None) or "Other"}
+        comp[code] = {
+            "code": code,
+            "name": (c.get("name") if isinstance(c, dict) else None) or f"Company {code}",
+            "sector": (c.get("sector") if isinstance(c, dict) else None) or "Other",
+        }
 
     def frame(rows) -> pd.DataFrame:
         df = pd.DataFrame(rows)
@@ -56,10 +60,10 @@ def load() -> dict:
 
     prices: dict[str, pd.DataFrame] = {}
     praw = raw.get("prices") or {}
-    if isinstance(praw, list):                       # flat rows with a 'code' column
+    if isinstance(praw, list):  # flat rows with a 'code' column
         allp = frame(praw)
         allp["code"] = allp["code"].map(_norm)
-        groups = {k: g for k, g in allp.groupby("code")}
+        groups = dict(allp.groupby("code"))
     else:
         groups = {_norm(k): frame(v) for k, v in praw.items()}
     for code, g in groups.items():
@@ -78,8 +82,8 @@ def load() -> dict:
     if raw.get("benchmark"):
         b = frame(raw["benchmark"]).set_index("date")
         bench = pd.DataFrame({c.title(): b[c] if c in b else b["close"] for c in ("open", "high", "low", "close", "volume")})
-        bench["Volume"] = b["volume"] if "volume" in b else 0.0
-    else:                                            # no index supplied: equal-weight index of all companies
+        bench["Volume"] = b.get("volume", 0.0)
+    else:  # no index supplied: equal-weight index of all companies
         closes = pd.DataFrame({k: v["Close"] for k, v in prices.items()}).sort_index().ffill()
         idx = (closes.pct_change().mean(axis=1).fillna(0) + 1).cumprod() * 100
         bench = pd.DataFrame({"Open": idx, "High": idx, "Low": idx, "Close": idx, "Volume": 0.0})
@@ -88,21 +92,35 @@ def load() -> dict:
     for d in (raw.get("documents") or []) + (raw.get("macro_events") or []):
         when = pd.Timestamp(d.get("date")) if d.get("date") else None
         if cutoff is not None and when is not None and when > cutoff:
-            continue                                  # sealed future: never visible
+            continue  # sealed future: never visible
         typ = str(d.get("type", "news")).lower()
         src = d.get("source", "dataset")
-        tier = (TIER_OFFICIAL if typ in OFFICIAL_TYPES else TIER_UNVERIFIED if typ in SOCIAL_TYPES
-                else tier_for(d.get("url", ""), src))
+        tier = TIER_OFFICIAL if typ in OFFICIAL_TYPES else TIER_UNVERIFIED if typ in SOCIAL_TYPES else tier_for(d.get("url", ""), src)
         if typ not in OFFICIAL_TYPES | SOCIAL_TYPES and tier == TIER_UNVERIFIED and d.get("tier") in (1, 2, 3):
             tier = int(d["tier"])
         codes = [_norm(c) for c in (d.get("codes") or ([d["code"]] if d.get("code") else []))]
-        docs.append(Document(
-            doc_id=str(d.get("id") or make_doc_id(typ, src, d.get("title", ""), str(d.get("date", "")))),
-            kind="filing" if typ in OFFICIAL_TYPES else "news", title=d.get("title", "")[:300], text=d.get("text", ""),
-            source=src, url=d.get("url", ""), published=str(d.get("date", "")), tier=tier, tickers=codes))
-    return {"name": raw.get("name", "dataset"), "origin": raw.get("origin", "UNSPECIFIED"),
-            "cutoff": str(cutoff.date()) if cutoff is not None else None,
-            "companies": comp, "prices": prices, "benchmark": bench, "documents": docs}
+        docs.append(
+            Document(
+                doc_id=str(d.get("id") or make_doc_id(typ, src, d.get("title", ""), str(d.get("date", "")))),
+                kind="filing" if typ in OFFICIAL_TYPES else "news",
+                title=d.get("title", "")[:300],
+                text=d.get("text", ""),
+                source=src,
+                url=d.get("url", ""),
+                published=str(d.get("date", "")),
+                tier=tier,
+                tickers=codes,
+            )
+        )
+    return {
+        "name": raw.get("name", "dataset"),
+        "origin": raw.get("origin", "UNSPECIFIED"),
+        "cutoff": str(cutoff.date()) if cutoff is not None else None,
+        "companies": comp,
+        "prices": prices,
+        "benchmark": bench,
+        "documents": docs,
+    }
 
 
 def activate() -> None:
@@ -110,10 +128,12 @@ def activate() -> None:
     if not FROZEN:
         return
     from . import universe as u
+
     ds = load()
     stocks = [u.Stock(c["code"], c["name"], c["sector"], c["name"]) for c in ds["companies"].values() if c["code"] in ds["prices"]]
     u.UNIVERSE[:] = stocks
-    u.BY_SYMBOL.clear(); u.BY_SYMBOL.update({s.symbol: s for s in stocks})
+    u.BY_SYMBOL.clear()
+    u.BY_SYMBOL.update({s.symbol: s for s in stocks})
     u.SECTORS[:] = sorted({s.sector for s in stocks})
 
 
@@ -131,7 +151,7 @@ def documents(code: str) -> list[Document]:
     code = _norm(code)
     out = []
     for d in load()["documents"]:
-        if not d.tickers or code in d.tickers:        # market-wide items (no code) are visible to everyone
+        if not d.tickers or code in d.tickers:  # market-wide items (no code) are visible to everyone
             out.append(Document(**{**d.__dict__, "flags": [], "status": "pending", "text": d.text}))
     return out
 
@@ -150,6 +170,17 @@ def fact_documents(code: str) -> list[Document]:
         "dd": f"{(px.iloc[-1] / px.cummax().iloc[-1] - 1):+.1%} from its high in the dataset",
     }
     name = load()["companies"][_norm(code)]["name"]
-    return [Document(doc_id=make_doc_id("fact", code, k), kind="fact", title=f"{name}: {k}", text=f"{name}: {v} (as of {last}).",
-                     source="Provided dataset (computed)", published=last, tier=TIER_OFFICIAL, tickers=[_norm(code)], status="accepted")
-            for k, v in facts.items()]
+    return [
+        Document(
+            doc_id=make_doc_id("fact", code, k),
+            kind="fact",
+            title=f"{name}: {k}",
+            text=f"{name}: {v} (as of {last}).",
+            source="Provided dataset (computed)",
+            published=last,
+            tier=TIER_OFFICIAL,
+            tickers=[_norm(code)],
+            status="accepted",
+        )
+        for k, v in facts.items()
+    ]
