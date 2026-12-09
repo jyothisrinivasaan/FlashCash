@@ -22,7 +22,27 @@ from .graph.pipeline import run_analysis
 from .llm import cost_summary, llm_available
 from .ml import forecaster
 
-app = FastAPI(title="promptwaves research desk", version="0.1.0")
+from fastapi.responses import JSONResponse as _JSONResponse
+import math as _math
+
+
+def _json_safe(o):
+    """Live data can carry NaN/inf (missing prices, empty filings); JSON cannot. Send them as null."""
+    if isinstance(o, float):
+        return o if _math.isfinite(o) else None
+    if isinstance(o, dict):
+        return {k: _json_safe(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_json_safe(v) for v in o]
+    return o
+
+
+class SafeJSONResponse(_JSONResponse):
+    def render(self, content) -> bytes:
+        return json.dumps(_json_safe(content), ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+
+
+app = FastAPI(title="promptwaves research desk", version="0.1.0", default_response_class=SafeJSONResponse)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
