@@ -8,7 +8,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install pytest rapidfuzz datasketch python-dotenv numpy pandas
+      - run: pip install pytest rapidfuzz datasketch python-dotenv numpy pandas yfinance
       - run: python -m pytest backend/tests/test_guard_offline.py backend/tests/test_frozen_dataset.py -q
   frontend-build:
     runs-on: ubuntu-latest
