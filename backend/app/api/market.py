@@ -7,7 +7,7 @@ import logging
 from collections.abc import Callable
 
 import pandas as pd
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
 from ..data import nse_extra as nse
 from ..data.prices import benchmark_history, history
@@ -99,6 +99,22 @@ def smart_money(symbol: str) -> dict:
     out["deals_today"] = [x for x in deals["bulk"] + deals["block"] if x["symbol"] == sym]
     out["deals_market"] = (deals["block"] + deals["bulk"])[:15]
     return out
+
+
+@router.get("/logo/{symbol}", response_model=None)
+def logo(symbol: str) -> Response:
+    """The company's real logo (Wikimedia by ISIN → company website icon → Google favicon), cached on disk.
+    404 when none is found; the UI then shows the initials badge."""
+    from ..data.logos import cached_logo, resolve_in_background
+
+    got = cached_logo(symbol)
+    if got == "pending":  # never make the browser wait on Wikimedia: resolve in the background, client retries
+        resolve_in_background(symbol)
+        return Response(status_code=202, headers={"Retry-After": "3", "Cache-Control": "no-store"})
+    if not got:
+        raise HTTPException(404, "no logo found")
+    data, ctype, source = got
+    return Response(content=data, media_type=ctype, headers={"Cache-Control": "public, max-age=604800", "X-Logo-Source": source})
 
 
 @router.get("/company/{symbol}")

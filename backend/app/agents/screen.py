@@ -57,17 +57,16 @@ def new_listings(n: int = 10) -> dict:
                 break
         return out
 
-    items = cached("new_listings", str(n), 6 * 3600, build)
-    return {
-        "kind": "new_listings",
-        "title": "The newest companies on NSE",
-        "items": items,
-        "source": EQUITY_LIST_URL,
-        "note": (
-            "New listings have very short price histories, few analyst reports and often big swings after listing. "
-            "Being new says nothing about being a good investment. Tap any company to have the desk research it."
-        ),
-    }
+    note = (
+        "New listings have very short price histories, few analyst reports and often big swings after listing. "
+        "Being new says nothing about being a good investment. Tap any company to have the desk research it."
+    )
+    try:
+        items = cached("new_listings", str(n), 6 * 3600, build)
+    except DATA_ERRORS:
+        log.warning("NSE equity list unavailable; no new-listings screen", exc_info=True)
+        items, note = [], "NSE's official list of companies did not respond just now. Please try again in a minute."
+    return {"kind": "new_listings", "title": "The newest companies on NSE", "items": items, "source": EQUITY_LIST_URL, "note": note}
 
 
 def pillar_screen(key: str, n: int = 6) -> dict:

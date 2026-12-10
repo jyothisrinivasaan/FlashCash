@@ -6,6 +6,7 @@ import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAx
 import { api, inr } from '../api'
 import { markVisited, setProfile, type Profile } from '../progress'
 import { Card, Eyebrow, Skeleton, StationHeader } from '../components/ui'
+import { HeartPulse } from 'lucide-react'
 
 const QUIZ = [
   {
@@ -92,6 +93,7 @@ export default function KnowYourself() {
     <div className="mx-auto max-w-6xl px-5 py-10">
       <StationHeader
         n={2}
+        glyph={HeartPulse}
         title="Know yourself"
         color="#15803d"
         subtitle="Investing is as much about your nerves as about numbers. Feel a real crash first, then tell us about you."

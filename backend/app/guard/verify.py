@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 
 from rapidfuzz import fuzz
 
-from ..data.documents import TIER_MAJOR, TIER_OFFICIAL, Document
+from ..data.documents import TIER_MAJOR, TIER_OFFICIAL, TIER_UNVERIFIED, Document
 
 MATERIAL = re.compile(
     r"\b(fraud|scam|default|insolven|bankrupt|raid|probe|arrest|resign|ban(ned)?|"
@@ -40,8 +40,8 @@ def _similar(a: str, b: str) -> float:
     return fuzz.token_set_ratio(a.lower(), b.lower()) / 100.0
 
 
-def _corroborating(item: Document, text: str, corpus: list[Document]) -> list[dict]:
-    """Accepted documents about the same company that report a similar material event."""
+def _corroborating(item: Document, text: str, corpus: list[Document], require_material: bool = True) -> list[dict]:
+    """Accepted documents about the same company that report a similar event (material, when the claim is material)."""
     out = []
     for d in corpus:
         if d.doc_id == item.doc_id or d.status != "accepted":
@@ -50,7 +50,7 @@ def _corroborating(item: Document, text: str, corpus: list[Document]) -> list[di
             continue
         other = f"{d.title} {d.text}"
         sim = _similar(text, other)
-        if sim >= 0.55 and MATERIAL.search(other):
+        if sim >= 0.55 and (not require_material or MATERIAL.search(other)):
             out.append({"doc_id": d.doc_id, "source": d.source, "tier": d.tier, "title": d.title, "similarity": round(sim, 2)})
     return out
 
@@ -67,22 +67,28 @@ def verify(item: Document, corpus: list[Document]) -> Verification:
     if item.tier == TIER_OFFICIAL:
         return Verification("accepted", material, [*reasons, "official-source"])
 
-    if not material:
-        # Non-material news may be used, but hype-language items are excluded.
+    # Something a person pasted in from a forward or an unknown source needs corroboration even when it
+    # sounds harmless: "unverified" must never be shown to the user as "verified".
+    unvetted_feed = item.kind == "feed" and item.tier >= TIER_UNVERIFIED
+    if not material and not unvetted_feed:
+        # Non-material news from a known outlet may be used, but hype-language items are excluded.
         if "hype-language" in reasons:
             return Verification("quarantined", material, reasons)
         return Verification("accepted", material, reasons)
 
     # Material claim from a non-official source: look for corroboration.
-    corroborating = _corroborating(item, text, corpus)
+    corroborating = _corroborating(item, text, corpus, require_material=material)
     official = [c for c in corroborating if c["tier"] == TIER_OFFICIAL]
     majors = {c["source"] for c in corroborating if c["tier"] == TIER_MAJOR}
     if official:
         return Verification("accepted", True, [*reasons, "confirmed-by-official-source"], corroborating)
     if len(majors) >= 2:
-        return Verification("accepted", True, [*reasons, "confirmed-by-2-major-outlets"], corroborating)
-    reasons.append("material-claim-unverified: no official source and fewer than 2 independent major outlets")
-    return Verification("quarantined", True, reasons, corroborating)
+        return Verification("accepted", material, [*reasons, "confirmed-by-2-major-outlets"], corroborating)
+    if material:
+        reasons.append("material-claim-unverified: no official source and fewer than 2 independent major outlets")
+    else:
+        reasons.append("unverified-source: a forward or unknown source, and no official filing or major outlet reports it")
+    return Verification("quarantined", material, reasons, corroborating)
 
 
 def hype_clusters(items: list[Document], threshold: float = 0.8) -> list[list[str]]:

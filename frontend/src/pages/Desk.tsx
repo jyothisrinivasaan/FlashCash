@@ -17,6 +17,7 @@ import DebateArena from '../components/DebateArena'
 import ForecastPanel from '../components/ForecastPanel'
 import SmartMoney from '../components/SmartMoney'
 import Citation from '../components/Citation'
+import CompanyLogo from '../components/CompanyLogo'
 
 const PILLAR_COLORS: Record<string, string> = {
   growth: '#16a34a',
@@ -94,10 +95,13 @@ export default function Desk() {
           <button
             key={s.symbol}
             onClick={() => nav(`/desk/${encodeURIComponent(s.symbol)}`)}
-            className={`shrink-0 px-3 py-2 rounded-xl border text-left transition ${s.symbol === symbol ? 'border-brand-300 bg-brand-500/15' : 'border-line hover:border-sage-500'}`}
+            className={`shrink-0 px-3 py-2 rounded-xl border text-left transition flex items-center gap-2 ${s.symbol === symbol ? 'border-brand-300 bg-brand-500/15' : 'border-line hover:border-sage-500'}`}
           >
-            <p className="text-xs font-bold">{s.symbol}</p>
-            <p className="text-[10px] text-sage-500">{s.sector}</p>
+            <CompanyLogo symbol={s.symbol} name={s.name} size={28} rounded="rounded-lg" />
+            <span>
+              <p className="text-xs font-bold">{s.symbol}</p>
+              <p className="text-[10px] text-sage-500">{s.sector}</p>
+            </span>
           </button>
         ))}
         {!uni.data && (
@@ -111,6 +115,7 @@ export default function Desk() {
         n="3–6"
         title={met.data?.name ?? symbol}
         color="#15803d"
+        icon={<CompanyLogo key={symbol} symbol={symbol} name={met.data?.name} size={56} rounded="rounded-2xl" />}
         subtitle="Company story · 70+ researched parameters · live AI desk · debate · forecast"
       />
 

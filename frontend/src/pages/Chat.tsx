@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
+import CompanyLogo from '../components/CompanyLogo'
+import { rankWords } from '../components/PeerRankBar'
+import Logo from '../components/Logo'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
+  BadgeCheck,
+  Building2,
+  Users,
   Bell,
-  Bot,
+  Ban,
   GraduationCap,
   Landmark,
   Newspaper,
@@ -34,12 +40,15 @@ import { getProfile, riskLimits } from '../progress'
 import { pillarScores } from '../scores'
 import LiveAnalysis from '../components/chat/LiveAnalysis'
 import UnlistedAnalysis from '../components/chat/UnlistedAnalysis'
+import RumourCheck from '../components/chat/RumourCheck'
+import AuditTrail from '../components/chat/AuditTrail'
 import SmartMoney from '../components/SmartMoney'
 import Compass from '../components/Compass'
 import { SourceLink } from '../components/ui'
 import {
   isHistorical,
   type ChatReply,
+  type ClaimCheck,
   type DeskUpdate,
   type Discover,
   type KgImpact,
@@ -51,6 +60,13 @@ import {
 type Card = ChatReply | ({ type: 'update' } & DeskUpdate)
 type Msg = { id: string; role: 'user' | 'bot'; text?: string | null; card?: Card }
 const uid = () => Math.random().toString(36).slice(2)
+/** Plain words for a probability. Within 3 points of 50% the honest reading is "coin flip", not a call. */
+const odds = (p: number) =>
+  Math.abs(p - 0.5) < 0.03
+    ? { word: 'coin flip', color: '#6b7a70' }
+    : p > 0.5
+      ? { word: 'leans up', color: '#15803d' }
+      : { word: 'leans down', color: '#b91c1c' }
 const COLORS = [
   '#22c55e',
   '#0ea5e9',
@@ -65,12 +81,41 @@ const COLORS = [
 ]
 
 const STARTERS = [
-  { label: 'Is it a good time to buy Zomato?', icon: TrendingUp },
-  { label: 'Who are the newest companies on NSE?', icon: ListPlus },
-  { label: 'Compare TCS vs Infosys', icon: Scale },
-  { label: 'What is a P/E ratio?', icon: GraduationCap },
-  { label: 'What if RBI hikes rates?', icon: Landmark },
-  { label: 'Breaking: SEBI raids HDFC Bank over fraud, shares to crash (WhatsApp forward)', icon: FlaskConical },
+  { label: 'Is it a good time to buy Zomato?', icon: TrendingUp, tag: 'Research', color: '#16a34a' },
+  { label: 'Who are the newest companies on NSE?', icon: ListPlus, tag: 'Discover', color: '#0284c7' },
+  { label: 'Compare TCS vs Infosys', icon: Scale, tag: 'Compare', color: '#7c3aed' },
+  { label: 'What is a P/E ratio?', icon: GraduationCap, tag: 'Learn', color: '#d97706' },
+  { label: 'What if RBI hikes rates?', icon: Landmark, tag: 'Macro', color: '#0d9488' },
+  {
+    label: 'Breaking: SEBI raids HDFC Bank over fraud, shares to crash (WhatsApp forward)',
+    icon: FlaskConical,
+    tag: 'Rumour check',
+    color: '#dc2626',
+  },
+]
+
+/** Quiet backdrop for the start screen: a soft dotted grid that fades out, with a gentle green glow behind the title. */
+function HeroBackdrop() {
+  return (
+    <div aria-hidden className="absolute inset-x-0 -top-6 h-[460px] -z-10 pointer-events-none overflow-hidden">
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage: 'radial-gradient(#0f3d2e1f 1px, transparent 1px)',
+          backgroundSize: '22px 22px',
+          maskImage: 'radial-gradient(ellipse 60% 70% at 50% 35%, #000 30%, transparent 75%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 60% 70% at 50% 35%, #000 30%, transparent 75%)',
+        }}
+      />
+      <div className="absolute left-1/2 top-16 -translate-x-1/2 w-[620px] h-[260px] rounded-full bg-green-300/25 blur-[90px]" />
+    </div>
+  )
+}
+
+const HIGHLIGHTS = [
+  { icon: Users, label: '12 AI agents', sub: 'research, debate, judge' },
+  { icon: Building2, label: '2,644 NSE companies', sub: 'official exchange list' },
+  { icon: BadgeCheck, label: 'Every claim cited', sub: 'filings and news links' },
 ]
 
 export default function Chat() {
@@ -105,13 +150,13 @@ export default function Chat() {
     return () => clearInterval(t)
   }, [])
 
-  const send = async (text: string, provenance?: string) => {
+  const send = async (text: string, provenance?: string, symbols?: string[]) => {
     if (!text.trim() || busy) return
     setInput('')
     if (!provenance) setMsgs((m) => [...m, { id: uid(), role: 'user', text }])
     setBusy(true)
     try {
-      const card = await api.chat(text, i18n.language, provenance, newsMode ? 'news' : undefined)
+      const card = await api.chat(text, i18n.language, provenance, newsMode ? 'news' : undefined, symbols)
       setMsgs((m) => [...m, { id: uid(), role: 'bot', text: card.text, card }])
     } catch (e) {
       setMsgs((m) => [...m, { id: uid(), role: 'bot', text: `Something went wrong: ${String(e)}` }])
@@ -125,7 +170,8 @@ export default function Chat() {
   return (
     <div className="mx-auto max-w-4xl px-4 flex flex-col min-h-[calc(100vh-7rem)]">
       {empty ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-center py-10">
+        <div className="relative isolate flex-1 flex flex-col items-center justify-center text-center pt-10 pb-28">
+          <HeroBackdrop />
           <span className="inline-flex items-center gap-2 rounded-full border border-brand-700/25 bg-brand-300/10 px-3.5 py-1 text-[11px] font-semibold tracking-[0.18em] uppercase text-brand-700">
             <span className="w-1.5 h-1.5 rounded-full bg-green-600" /> AI research desk · paper trading only
           </span>
@@ -147,7 +193,26 @@ export default function Chat() {
             <b className="text-ink">argue it out in front of you</b>, and give you honest odds, with proof for every
             claim.
           </motion.p>
-          <div className="grid sm:grid-cols-2 gap-2.5 mt-8 w-full">
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="mt-7 inline-grid grid-cols-3 rounded-2xl bg-white/90 backdrop-blur ring-1 ring-black/[0.06] shadow-[0_12px_30px_-22px_#0f2e22] divide-x divide-black/[0.06]"
+          >
+            {HIGHLIGHTS.map((h) => (
+              <div key={h.label} className="flex items-center gap-3 px-5 py-3 text-left">
+                <span className="w-9 h-9 rounded-xl bg-green-50 text-green-700 flex items-center justify-center shrink-0">
+                  <h.icon size={17} />
+                </span>
+                <span className="leading-tight">
+                  <span className="block text-[13.5px] font-semibold text-ink">{h.label}</span>
+                  <span className="block text-[11.5px] text-sage-500 mt-0.5">{h.sub}</span>
+                </span>
+              </div>
+            ))}
+          </motion.div>
+          <p className="mt-9 mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-sage-500">Try asking</p>
+          <div className="grid sm:grid-cols-2 gap-3 w-full">
             {STARTERS.map((s, i) => (
               <motion.button
                 key={s.label}
@@ -156,18 +221,36 @@ export default function Chat() {
                 transition={{ delay: 0.35 + i * 0.06 }}
                 whileHover={{ y: -2 }}
                 onClick={() => send(s.label)}
-                className="text-left text-sm rounded-2xl glass px-4 py-3.5 flex items-center"
+                className="group relative overflow-hidden text-left rounded-2xl bg-white/85 backdrop-blur ring-1 ring-black/[0.06] px-4 py-3.5 flex items-center gap-3.5 shadow-[0_1px_0_#fff_inset,0_10px_30px_-22px_#0f2e22] hover:ring-black/10 hover:shadow-[0_16px_34px_-20px_#0f2e2266] transition-shadow"
               >
-                <span className="chip-icon mr-3">
-                  <s.icon size={15} />
+                <span
+                  className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full"
+                  style={{ background: s.color }}
+                />
+                <span
+                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ background: `${s.color}14`, color: s.color }}
+                >
+                  <s.icon size={18} />
                 </span>
-                <span className="align-middle">{s.label}</span>
+                <span className="min-w-0 flex-1">
+                  <span
+                    className="block text-[10.5px] font-semibold uppercase tracking-[0.12em]"
+                    style={{ color: s.color }}
+                  >
+                    {s.tag}
+                  </span>
+                  <span className="block text-[14px] text-ink leading-snug line-clamp-2">{s.label}</span>
+                </span>
+                <ArrowRight
+                  size={16}
+                  className="shrink-0 text-sage-400 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition"
+                />
               </motion.button>
             ))}
           </div>
           <p className="text-[11px] text-sage-500 mt-7">
-            All ~2,600 NSE-listed companies · live NSE, RBI & market data · English · हिन्दी · தமிழ் · education, not
-            advice
+            All ~2,600 NSE-listed companies · live NSE, RBI & market data · research & education
           </p>
         </div>
       ) : (
@@ -186,8 +269,8 @@ export default function Chat() {
                   </div>
                 ) : (
                   <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#a3e66b] to-[#4cc13a] flex items-center justify-center shrink-0">
-                      <Bot size={16} />
+                    <div className="shrink-0 mt-0.5" aria-label="FlashCash desk">
+                      <Logo size={34} />
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col gap-2">
                       {m.text && <p className="text-[15px] text-sage-900 leading-relaxed">{m.text}</p>}
@@ -257,12 +340,30 @@ export default function Chat() {
   )
 }
 
-function BotCard({ card, onSend }: { card: Card; onSend: (t: string, prov?: string) => void }) {
+function BotCard({ card, onSend }: { card: Card; onSend: (t: string, prov?: string, symbols?: string[]) => void }) {
   switch (card.type) {
     case 'analyze':
       return <LiveAnalysis runId={card.run_id} symbol={card.symbol} />
     case 'unlisted':
       return <UnlistedAnalysis runId={card.run_id} name={card.name} />
+    case 'rumour':
+      return <RumourCheck r={card} />
+    case 'need_company':
+      return (
+        <div className="flex flex-wrap gap-2">
+          {card.options.map((o) => (
+            <button
+              key={o.symbol}
+              onClick={() => onSend(card.pending, card.provenance, [o.symbol])}
+              className="text-[13px] px-3.5 py-2 rounded-xl bg-white ring-1 ring-black/10 hover:ring-green-600 hover:bg-green-50 flex items-center gap-2 shadow-sm"
+            >
+              <CompanyLogo symbol={o.symbol} name={o.label} size={22} rounded="rounded-md" />
+              <span className="font-medium">{o.label}</span>
+              <span className="text-[11px] text-sage-500">{o.symbol}</span>
+            </button>
+          ))}
+        </div>
+      )
     case 'discover':
       return <DiscoverCard data={card.data} onSend={onSend} />
     case 'learn':
@@ -367,6 +468,7 @@ function DiscoverCard({ data, onSend }: { data: Discover; onSend: (t: string) =>
               className="flex items-center gap-4 py-3 text-left group"
             >
               <span className="w-6 text-muted text-sm tabular-nums">{i + 1}</span>
+              <CompanyLogo symbol={it.symbol} name={it.name} size={34} />
               <div className="flex-1 min-w-0">
                 <p className="font-medium truncate group-hover:text-brand-700">{it.name}</p>
                 <p className="text-[11px] text-muted truncate">
@@ -456,7 +558,240 @@ function LearnCard({ a, onSend }: { a: LearnAnswer; onSend: (t: string) => void 
   )
 }
 
+const CLAIM_STYLE: Record<ClaimCheck['verdict'], { label: string; cls: string }> = {
+  matches: { label: '✓ Matches', cls: 'bg-green-50 text-green-800 ring-green-200' },
+  does_not_match: { label: '✗ Does not match', cls: 'bg-red-50 text-red-700 ring-red-200' },
+  unknown: { label: '? Can’t check', cls: 'bg-slate-50 text-slate-600 ring-slate-200' },
+  opinion: { label: 'Opinion, not fact', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
+}
+
+/** The numbers in the news, checked against the company's filed financials. */
+function ClaimChecks({ claims, symbol }: { claims: ClaimCheck[]; symbol: string }) {
+  const wrong = claims.filter((c) => c.verdict === 'does_not_match').length
+  const right = claims.filter((c) => c.verdict === 'matches').length
+  return (
+    <div className="rounded-2xl bg-white ring-1 ring-black/5 shadow-sm overflow-hidden">
+      <div className={`px-4 py-3 ${wrong ? 'bg-red-50' : right ? 'bg-green-50' : 'bg-amber-50'}`}>
+        <p className="text-[11px] uppercase tracking-wider font-semibold text-sage-600">
+          Fact-check against {symbol}'s real numbers
+        </p>
+        <p className="text-[16px] font-bold mt-0.5">
+          {wrong
+            ? `${wrong} of ${claims.length} claims don't match the filed financials. Don't trust this message.`
+            : right
+              ? `The numbers check out against ${symbol}'s financials.`
+              : 'Nothing in this message can be verified as fact.'}
+        </p>
+      </div>
+      <div className="divide-y divide-line">
+        {claims.map((c) => (
+          <div key={c.claim} className="px-4 py-3 grid sm:grid-cols-[1.3fr_1fr_auto] gap-2 items-center">
+            <div>
+              <p className="text-[12px] text-sage-500">{c.what}</p>
+              <p className="text-[13.5px]">
+                The message says <b>"{c.claim}"</b>
+              </p>
+            </div>
+            <div className="text-[13px]">
+              {c.verdict === 'opinion' ? (
+                <span className="text-sage-600">A judgement, not a measurable number.</span>
+              ) : (
+                <>
+                  Actual: <b className="tabular-nums">{c.actual}</b>
+                  {c.as_of ? <span className="text-sage-500"> · {c.as_of.slice(0, 10)}</span> : ''}
+                  {c.url && (
+                    <a
+                      href={c.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block text-[11px] text-teal-700 hover:underline"
+                    >
+                      {c.source}
+                    </a>
+                  )}
+                </>
+              )}
+            </div>
+            <span
+              className={`text-[12px] font-semibold px-2.5 py-1 rounded-full ring-1 whitespace-nowrap ${CLAIM_STYLE[c.verdict].cls}`}
+            >
+              {CLAIM_STYLE[c.verdict].label}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+type AiCheck = NonNullable<NonNullable<Extract<ChatReply, { type: 'feed' }>['instant']>['ai']>
+const AI_VERDICT: Record<AiCheck['verdict'], { label: string; cls: string }> = {
+  supported: { label: 'Supported by sources', cls: 'bg-green-50 text-green-800 ring-green-200' },
+  contradicted: { label: 'Contradicted by sources', cls: 'bg-red-50 text-red-700 ring-red-200' },
+  unverified: { label: 'No source supports it', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
+  opinion: { label: 'Opinion, not fact', cls: 'bg-slate-50 text-slate-700 ring-slate-200' },
+}
+
+/** The Fact-Checker agent's reasoned verdict, with numbered sources it actually read. */
+function FactCheckerNote({ ai }: { ai: AiCheck }) {
+  const cite = (text: string) =>
+    text.split(/(\[\d+\])/g).map((p, i) => {
+      const m = p.match(/^\[(\d+)\]$/)
+      const e = m ? ai.evidence[Number(m[1]) - 1] : null
+      return e ? (
+        <a
+          key={i}
+          href={e.url}
+          target="_blank"
+          rel="noreferrer"
+          title={`${e.source}: ${e.text}`}
+          className="align-super text-[10px] font-bold text-teal-700 mx-0.5"
+        >
+          {p}
+        </a>
+      ) : (
+        <span key={i}>{p}</span>
+      )
+    })
+  return (
+    <div className="rounded-2xl ring-1 ring-black/5 bg-white p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Logo size={22} />
+        <p className="text-[13.5px] font-semibold">Fact-Checker agent</p>
+        <span className={`text-[11.5px] font-semibold px-2.5 py-0.5 rounded-full ring-1 ${AI_VERDICT[ai.verdict].cls}`}>
+          {AI_VERDICT[ai.verdict].label}
+        </span>
+        <span className="text-[11.5px] text-sage-500">plausibility: {ai.plausibility}</span>
+      </div>
+      <p className="text-[14px] text-sage-900 leading-relaxed mt-2">{cite(ai.reasoning)}</p>
+      <p className="text-[13px] text-sage-700 leading-relaxed mt-1.5">
+        <b>What the sources do show:</b> {cite(ai.what_the_evidence_shows)}
+      </p>
+      {ai.evidence.length > 0 && (
+        <ol className="mt-2.5 flex flex-col gap-0.5">
+          {ai.evidence.map((e, i) => (
+            <li
+              key={e.url + i}
+              className={`text-[12px] flex gap-2 ${ai.cited.includes(i + 1) ? 'text-sage-800' : 'text-sage-500'}`}
+            >
+              <span className="tabular-nums w-6 text-right shrink-0">[{i + 1}]</span>
+              <a href={e.url} target="_blank" rel="noreferrer" className="truncate hover:underline">
+                {e.text}
+              </a>
+              <span className="shrink-0 text-sage-500">
+                · {e.source} · tier {e.tier}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {ai.check_yourself.length > 0 && (
+        <p className="text-[12px] text-sage-600 mt-2">Check yourself: {ai.check_yourself.join(' · ')}</p>
+      )}
+    </div>
+  )
+}
+
+/** Unverified or rejected news: what it means, why, and the forecast it did NOT change. */
+function InstantVerdict({ card }: { card: Extract<ChatReply, { type: 'feed' }> }) {
+  const v = card.instant!
+  const blocked = v.status === 'blocked'
+  const tone = blocked
+    ? { bg: 'bg-red-50', ring: 'ring-red-200', text: 'text-red-700', label: 'Rejected' }
+    : {
+        bg: 'bg-amber-50',
+        ring: 'ring-amber-200',
+        text: 'text-amber-800',
+        label: 'Unverified · kept out of the forecast',
+      }
+  return (
+    <div className="rounded-3xl bg-white ring-1 ring-black/5 shadow-[0_10px_40px_-20px_#0f2e2240] overflow-hidden">
+      <div className={`${tone.bg} ring-1 ${tone.ring} px-5 py-3.5 flex flex-wrap items-center gap-3`}>
+        {blocked ? <Ban size={20} className={tone.text} /> : <ShieldAlert size={20} className={tone.text} />}
+        <p className={`text-[16px] font-bold ${tone.text}`}>{tone.label}</p>
+        <span className="ml-auto text-[11.5px] text-sage-600">
+          reviewed by {v.reviewed_by ?? 'the guard'}
+          {v.elapsed != null ? ` in ${v.elapsed}s` : ''} · source tier {card.tier}
+        </span>
+      </div>
+      <div className="p-5 flex flex-col gap-4">
+        <div>
+          <p className="text-[11px] uppercase tracking-wider font-semibold text-sage-500">Bottom line</p>
+          <p className="text-[19px] font-bold leading-snug mt-0.5">{v.bottom_line}</p>
+          <p className="text-[14px] text-sage-700 mt-1.5 leading-relaxed">{v.meaning}</p>
+        </div>
+        {v.forecasts.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {v.forecasts.map((f) => (
+              <div
+                key={f.symbol}
+                className="flex items-center gap-3 rounded-2xl bg-[#f8fbf6] ring-1 ring-black/5 px-3 py-2.5"
+              >
+                <CompanyLogo symbol={f.symbol} size={30} rounded="rounded-lg" />
+                <div>
+                  <p className="text-[12px] text-sage-600">{f.symbol} · odds of beating NIFTY in 20 days</p>
+                  {f.prob != null ? (
+                    <p className="text-[15px] font-bold">
+                      {Math.round(f.prob * 100)}%{' '}
+                      <span className="font-semibold" style={{ color: odds(f.prob).color }}>
+                        · {odds(f.prob).word}
+                      </span>
+                      {f.peer_rank && (
+                        <span className="block text-[12px] font-semibold text-sage-700 mt-0.5">
+                          Ranks {rankWords(f.peer_rank)} today
+                        </span>
+                      )}
+                      <span className="block text-[11.5px] font-normal text-sage-500">
+                        Unchanged: the rumour was kept out
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="text-[15px] font-bold">not affected</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {v.red_flags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {v.red_flags.map((f) => (
+              <span
+                key={f.label}
+                title={f.why}
+                className="text-[12px] px-2.5 py-1 rounded-full bg-red-50 text-red-800 ring-1 ring-red-100"
+              >
+                {f.label}: "{f.quote}"
+              </span>
+            ))}
+          </div>
+        )}
+        {v.evidence[0] && (
+          <p className="text-[12px] font-mono text-red-800/80 bg-red-50 rounded-lg p-2 line-clamp-2">
+            "{v.evidence[0]}"
+          </p>
+        )}
+        {v.ai && <FactCheckerNote ai={v.ai} />}
+        <p className="text-[12px] text-sage-500">
+          What would change this: an NSE/BSE filing by the company, or the same report from two established outlets.
+        </p>
+        {v.audit && <AuditTrail a={v.audit} status={v.status} />}
+      </div>
+    </div>
+  )
+}
+
 function FeedCard({ card }: { card: Extract<ChatReply, { type: 'feed' }> }) {
+  if (card.instant) {
+    return (
+      <div className="flex flex-col gap-2">
+        <InstantVerdict card={card} />
+        {card.claims && card.claims.length > 0 && (
+          <ClaimChecks claims={card.claims} symbol={card.claims_symbol ?? ''} />
+        )}
+      </div>
+    )
+  }
   const tierLabel = card.tier === 1 ? 'official source' : card.tier === 2 ? 'news outlet' : 'unverified source'
   return (
     <div className="flex flex-col gap-2">
@@ -464,6 +799,12 @@ function FeedCard({ card }: { card: Extract<ChatReply, { type: 'feed' }> }) {
         <b className="text-amber-700">Feed item</b> · "{card.title}" · {tierLabel} (tier {card.tier}) · passes the
         5-layer guard before any agent sees it
       </div>
+      {card.claims && card.claims.length > 0 && <ClaimChecks claims={card.claims} symbol={card.claims_symbol ?? ''} />}
+      {card.why_these && (
+        <p className="text-[12px] text-sage-600 px-1">
+          Re-running {Object.keys(card.runs).join(', ')}: {card.why_these}.
+        </p>
+      )}
       {Object.entries(card.runs).map(([sym, rid]) => (
         <LiveAnalysis key={rid} runId={rid} symbol={sym} compact feedDocId={card.doc_id} />
       ))}

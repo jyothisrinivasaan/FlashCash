@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api", tags=["chat"])
 
 @router.post("/chat")
 def chat(req: ChatReq) -> dict:
-    return route(req.message, req.lang, req.provenance, req.mode)
+    return route(req.message, req.lang, req.provenance, req.mode, req.symbols)
 
 
 @router.get("/updates")

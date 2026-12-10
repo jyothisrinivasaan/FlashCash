@@ -39,3 +39,4 @@ class ChatReq(BaseModel):
     lang: str = Field(default="en", max_length=8)
     provenance: str | None = None
     mode: str | None = None
+    symbols: list[str] | None = Field(default=None, max_length=3)  # the user's pick when a name was ambiguous

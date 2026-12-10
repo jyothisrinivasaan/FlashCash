@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import ForceGraph2D from 'react-force-graph-2d'
 import { MessageSquareText, Route, Send } from 'lucide-react'
 import { api } from '../api'
 import { Card, Eyebrow, Skeleton, SourceLink } from '../components/ui'
+import KnowledgeGraphView, { RELATIONS } from '../components/KnowledgeGraphView'
 import type { AskAnswer, KgNode, KgPath } from '../types'
 
 const TYPE_COLOR: Record<string, string> = {
@@ -33,29 +33,12 @@ export default function Graph() {
   const focus = params.get('focus')
   const kg = useQuery({ queryKey: ['kg'], queryFn: api.kg })
   const [selected, setSelected] = useState<KgNode | null>(null)
-  const [hideInsiders, setHideInsiders] = useState(true)
   const [src, setSrc] = useState('inv:life_insurance_corporation')
   const [dst, setDst] = useState('co:TATASTEEL')
   const [pathRes, setPathRes] = useState<KgPath | null>(null)
   const [q, setQ] = useState('Who are the big holders of SBIN and how sensitive is it to rate hikes?')
   const [ans, setAns] = useState<AskAnswer | null>(null)
   const [asking, setAsking] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  const [w, setW] = useState(800)
-  useEffect(() => {
-    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width))
-    if (box.current) ro.observe(box.current)
-    return () => ro.disconnect()
-  }, [])
-
-  const data = useMemo(() => {
-    if (!kg.data) return { nodes: [], links: [] }
-    const nodes = kg.data.graph.nodes.filter((n) => !(hideInsiders && n.type === 'Insider'))
-    const ids = new Set(nodes.map((n) => n.id))
-    const links = kg.data.graph.links.filter((l) => ids.has(l.source) && ids.has(l.target) && l.rel !== 'PART_OF')
-    // copies: the force simulation mutates nodes and links in place
-    return { nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l })) }
-  }, [kg.data, hideInsiders])
   const pathIds = useMemo(() => new Set((pathRes?.path ?? []).map((p) => p.id)), [pathRes])
   useEffect(() => {
     if (focus && kg.data) setSelected(kg.data.graph.nodes.find((n) => n.id === focus) ?? null)
@@ -100,48 +83,18 @@ export default function Graph() {
 
       <div className="grid lg:grid-cols-[1fr_340px] gap-5">
         <Card className="p-0 overflow-hidden">
-          <div className="flex items-center gap-3 px-4 py-2 border-b border-line text-xs">
-            {Object.entries(TYPE_COLOR).map(([k, c]) => (
-              <span key={k} className="flex items-center gap-1">
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ background: c, boxShadow: 'inset 0 0 0 1px #16a34a' }}
-                />
-                {k}
-              </span>
-            ))}
-            <label className="ml-auto flex items-center gap-1">
-              <input type="checkbox" checked={hideInsiders} onChange={(e) => setHideInsiders(e.target.checked)} /> hide
-              insiders
-            </label>
-          </div>
-          <div ref={box} className="h-[560px] bg-[radial-gradient(ellipse_at_center,#ffffff,#eaf2e4)]">
-            {kg.isLoading ? (
-              <Skeleton className="h-full rounded-none" />
-            ) : (
-              <ForceGraph2D
-                graphData={data}
-                width={w}
-                height={560}
-                backgroundColor="rgba(0,0,0,0)"
-                nodeRelSize={4}
-                cooldownTicks={120}
-                nodeVal={(n) => (n.type === 'Company' ? 6 : n.type === 'Sector' || n.type === 'MacroFactor' ? 4 : 1.5)}
-                nodeColor={(n) => (pathIds.size && !pathIds.has(n.id) ? '#dfe6da' : TYPE_COLOR[n.type] || '#6b7a70')}
-                linkColor={(l) => (REL_COLOR[l.rel] || '#d3dacf') + (pathIds.size ? '33' : '88')}
-                linkDirectionalParticles={(l) => (l.rel === 'OWNS' ? 1 : 0)}
-                linkDirectionalParticleWidth={1.5}
-                nodeCanvasObjectMode={() => 'after'}
-                nodeCanvasObject={(n, ctx, scale) => {
-                  if (n.type !== 'Company' && n.type !== 'MacroFactor' && n.type !== 'Sector' && scale < 2.5) return
-                  ctx.font = `${Math.max(3, 11 / scale)}px Inter`
-                  ctx.fillStyle = '#0f2e22'
-                  ctx.fillText((n.type === 'Company' && n.symbol) || n.label, (n.x ?? 0) + 6, (n.y ?? 0) + 3)
-                }}
-                onNodeClick={(n) => setSelected(n)}
-              />
-            )}
-          </div>
+          {kg.isLoading || !kg.data ? (
+            <Skeleton className="h-[640px] rounded-none" />
+          ) : (
+            <KnowledgeGraphView
+              nodes={kg.data.graph.nodes}
+              links={kg.data.graph.links}
+              selectedId={selected?.id}
+              pathIds={pathIds}
+              onSelect={setSelected}
+              height={600}
+            />
+          )}
         </Card>
 
         <div className="flex flex-col gap-4">
@@ -172,7 +125,10 @@ export default function Graph() {
                     const on = kg.data?.graph.nodes.find((n) => n.id === other)
                     return (
                       <p key={i} className="text-[11px] mt-1">
-                        <span style={{ color: REL_COLOR[l.rel] }}>{l.rel}</span> {on?.label}
+                        <span style={{ color: RELATIONS[l.rel]?.color ?? REL_COLOR[l.rel] }}>
+                          {(RELATIONS[l.rel]?.label ?? l.rel).split(' (')[0]}
+                        </span>{' '}
+                        {on?.label}
                         {l.pct ? ` (${l.pct}%)` : ''}
                         {l.weight != null && l.rel === 'SENSITIVE_TO' ? ` β ${Number(l.weight).toFixed(3)}` : ''}
                         {l.provenance && <span className="text-sage-500"> · {l.provenance}</span>}{' '}

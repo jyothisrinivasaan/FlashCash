@@ -186,6 +186,128 @@ h4 {
   }
 }
 
+/* Investing Road: calm, slow motion (switched off by prefers-reduced-motion below) */
+.rl-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: rl-sway 6s ease-in-out infinite alternate;
+}
+.rl-sway-reed {
+  animation-duration: 3.5s;
+}
+@keyframes rl-sway {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+.rl-drift {
+  animation: rl-drift 5s ease-in-out infinite alternate;
+}
+@keyframes rl-drift {
+  from {
+    transform: translateX(-6px);
+    opacity: 0.45;
+  }
+  to {
+    transform: translateX(8px);
+    opacity: 0.9;
+  }
+}
+.rl-shimmer {
+  animation: rl-shimmer 7s ease-in-out infinite alternate;
+}
+@keyframes rl-shimmer {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+.rl-cloud {
+  animation: rl-cloud 70s linear infinite;
+}
+.rl-cloud-slow {
+  animation-duration: 110s;
+  animation-direction: reverse;
+}
+@keyframes rl-cloud {
+  from {
+    transform: translateX(-320px);
+  }
+  to {
+    transform: translateX(420px);
+  }
+}
+.rl-wind {
+  animation: rl-wind 6s ease-in-out infinite;
+}
+@keyframes rl-wind {
+  0% {
+    transform: translateX(-20px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(60px);
+    opacity: 0;
+  }
+}
+.rl-birds {
+  animation: rl-birds 24s ease-in-out infinite alternate;
+}
+@keyframes rl-birds {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(140px, -18px);
+  }
+}
+.rl-mist {
+  animation: rl-mist 18s ease-in-out infinite alternate;
+}
+@keyframes rl-mist {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: translateX(60px);
+  }
+}
+.rl-flow {
+  animation: rl-flow 1.6s linear infinite;
+}
+.rl-flow-soft {
+  animation-duration: 3.2s;
+}
+.rl-flow-slow {
+  animation-duration: 4.5s;
+}
+@keyframes rl-flow {
+  to {
+    stroke-dashoffset: -52;
+  }
+}
+.road-flow {
+  animation: road-flow 2.2s linear infinite;
+}
+@keyframes road-flow {
+  to {
+    stroke-dashoffset: -4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .road-traveller {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

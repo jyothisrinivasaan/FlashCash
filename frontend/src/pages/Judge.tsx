@@ -340,6 +340,16 @@ export default function Judge() {
                     {m.brier < m.brier_baseline ? '✓ better' : '✗ not better'}
                   </p>
                   <p>
+                    {m.rank_ic != null && (
+                      <>
+                        Ranking skill{' '}
+                        <b>
+                          {m.rank_ic >= 0 ? '+' : ''}
+                          {m.rank_ic.toFixed(3)}
+                        </b>{' '}
+                        (right order on {Math.round((m.rank_ic_positive_days ?? 0) * 100)}% of days) ·{' '}
+                      </>
+                    )}
                     AUC <b>{m.auc.toFixed(3)}</b> · hit rate {pct(m.hit_rate, 1)} · {m.n_oof.toLocaleString()}{' '}
                     out-of-sample predictions
                   </p>

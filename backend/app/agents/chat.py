@@ -19,13 +19,16 @@ import re
 import threading
 import uuid
 from collections.abc import Callable
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field
 
 from ..data.universe import UNIVERSE
-from ..errors import LLM_ERRORS
+from ..errors import DATA_ERRORS, LLM_ERRORS
 from ..graph import runtime
+
+if TYPE_CHECKING:
+    from ..data.documents import Document
 
 log = logging.getLogger(__name__)
 
@@ -169,7 +172,12 @@ def route_decision(d: RouteDecision, msg: str, lang: str) -> dict | None:
     if d.intent in ("discover", "what_if", "portfolio") or (d.intent == "question" and not d.companies):
         return _decision_without_company(d, msg)
     note = TIMING_NOTE if TIMING.search(msg) else ""
-    resolved = [(_resolve_company(c), c) for c in d.companies[:3]]
+    try:
+        resolved = [(_resolve_company(c), c) for c in d.companies[:3]]
+    except DATA_ERRORS:
+        # without NSE's official list a company cannot be classed as listed or unlisted; fall back to rules
+        log.warning("NSE equity list unavailable; cannot resolve %s", d.companies[:3], exc_info=True)
+        return None
     listed = [s for (s, _), _ in resolved if s]
     if d.intent == "compare" and len(listed) >= 2:
         return {
@@ -282,6 +290,86 @@ def _advice_refusal(msg: str, syms: list[str]) -> dict | None:
     }
 
 
+def _quick_guard(d: Document, targets: list[str]) -> tuple[str, list[str], list[str], dict]:
+    """The same injection scan + verification the pipeline runs, on just this item (no agents, ~1 s).
+    Also returns an audit trail of exactly what was checked, so the verdict can be retraced."""
+    from ..data.documents import now_iso
+    from ..data.news import company_news
+    from ..data.nse_extra import nse_url
+    from ..data.official import nse_announcements
+    from ..guard.injection import scan
+    from ..guard.verify import _similar, verify
+
+    text = f"{getattr(d, 'title', '')} {getattr(d, 'raw', getattr(d, 'text', ''))}"
+    res = scan(getattr(d, "raw", getattr(d, "text", "")))
+    audit = {
+        "item_id": getattr(d, "doc_id", ""),
+        "checked_at": now_iso(),
+        "tier": getattr(d, "tier", 3),
+        "injection": {"flagged": res.flagged, "score": res.score, "reasons": res.reasons, "hidden_removed": res.hidden_removed},
+        "searches": [],
+        "closest": [],
+        "rule": "Official sources are used as-is. Anything else needs an NSE/BSE filing or 2 independent established outlets "
+        "reporting the same thing; until then it is kept out of every forecast.",
+    }
+    if res.flagged:
+        return "blocked", res.reasons, res.evidence, audit
+    corpus = []
+    for t in targets[:2]:
+        for label, fetch, url in (
+            ("NSE corporate filings", nse_announcements, nse_url("results", t)),
+            ("News, last 30 days (Google News)", company_news, f"https://news.google.com/search?q={t}"),
+        ):
+            try:
+                docs = fetch(t)
+            except DATA_ERRORS:  # a slow or failing source must not block the instant answer
+                log.info("%s unavailable for %s", label, t, exc_info=True)
+                audit["searches"].append({"symbol": t, "source": label, "count": None, "url": url, "note": "unavailable right now"})
+                continue
+            for doc in docs:
+                if doc.status == "pending":
+                    doc.status = "accepted" if doc.tier <= 2 else "pending"
+            dates = sorted((x.published or "")[:10] for x in docs if x.published)
+            audit["searches"].append(
+                {
+                    "symbol": t,
+                    "source": label,
+                    "count": len(docs),
+                    "url": url,
+                    "established": sum(1 for x in docs if x.tier <= 2),
+                    "latest": dates[-1] if dates else None,
+                }
+            )
+            corpus += docs
+    scored = sorted(((_similar(text, f"{x.title} {x.text}"), x) for x in corpus), key=lambda p: -p[0])[:3]
+    audit["closest"] = [
+        {
+            "title": x.title,
+            "source": x.source,
+            "tier": x.tier,
+            "url": x.url,
+            "published": (x.published or "")[:16],
+            "similarity": round(s, 2),
+            "same_story": s >= 0.55,
+        }
+        for s, x in scored
+    ]
+    v = verify(d, corpus)
+    audit["corroborating"] = v.corroborating
+    return v.status, v.reasons, [], audit
+
+
+def _peer_rank(symbol: str) -> dict | None:
+    """Where the quant model ranks this stock against the desk's universe today (None if it can't score it)."""
+    try:
+        from ..ml import forecaster
+
+        return forecaster.predict(symbol, runtime.latest_panel()).get("peer_rank")
+    except DATA_ERRORS:  # no features, no model file or no prices: a missing rank must never block the verdict
+        log.info("[chat] no peer rank for %s", symbol, exc_info=True)
+        return None
+
+
 def _news_item(msg: str, syms: list[str], provenance: str | None, lang: str) -> dict:
     """A pasted news item / rumour: ask for provenance if unknown, then verify it and re-run affected stocks."""
     if not provenance:
@@ -301,7 +389,13 @@ def _news_item(msg: str, syms: list[str], provenance: str | None, lang: str) -> 
                 ],
             }
     title = re.split(r"(?<=[.!?])\s", msg, maxsplit=1)[0][:200]
-    targets = syms or sorted(runtime.HISTORY)[:4] or ["HDFCBANK", "BAJFINANCE", "DLF", "TCS"]
+    targets = syms or _macro_targets(msg) or ["HDFCBANK", "BAJFINANCE", "DLF", "TCS"]
+    from ..data.universe import ensure
+    from .claims import check_claims
+
+    for t in targets:
+        ensure(t)
+    claims = check_claims(msg, targets[0]) if syms else []
     d = runtime.add_feed_item(
         title,
         msg,
@@ -314,6 +408,82 @@ def _news_item(msg: str, syms: list[str], provenance: str | None, lang: str) -> 
         tickers=syms,
         provenance=provenance,
     )
+    # Fast path: run the guard on the item first (milliseconds). Only verified news can change a forecast,
+    # so unverified or rejected items are answered at once, without re-running the 12-agent desk.
+    import time as _time
+
+    t0 = _time.time()
+    status, reasons, evidence, audit = _quick_guard(d, targets)
+    if status != "accepted":
+        from .rumour import red_flags
+
+        d.status, d.flags = status, list(dict.fromkeys((getattr(d, "flags", None) or []) + reasons))
+        forecasts = []
+        for t in targets:
+            h = runtime.HISTORY.get(t)
+            forecasts.append(
+                {
+                    "symbol": t,
+                    "prob": h[-1]["final_prob"] if h else None,
+                    "created": h[-1]["created"] if h else None,
+                    "peer_rank": _peer_rank(t),
+                }
+            )
+        flags = red_flags(msg)
+        src = {
+            "social": "a social-media forward",
+            "unknown": "an unknown source",
+            "major_outlet": "a news outlet",
+            "official": "an official source",
+        }.get(provenance, "an unverified source")
+        if status == "blocked":
+            meaning = "This text tries to give the AI hidden instructions, so it was rejected before any agent read it."
+            bottom = "Rejected. It influences nothing."
+        else:
+            meaning = (
+                f"This came from {src}, and no official filing or established outlet reports it. "
+                f"Unverified claims never move a forecast, so the desk kept it out."
+            )
+            bottom = "Treat this as hearsay. Don't buy, sell or forward anything because of it."
+        ai = None
+        if status != "blocked":  # injected text is never shown to an agent
+            from ..data.universe import get_stock
+            from .factcheck import fact_check
+
+            try:
+                company = get_stock(targets[0]).name if syms else (title[:60])
+                ai = fact_check(msg, company, targets[0] if syms else None, d.tier, audit, flags, claims)
+            except (*LLM_ERRORS, *DATA_ERRORS):  # the guard's verdict stands without the agent's explanation
+                log.warning("fact-checker failed", exc_info=True)
+            if ai and ai["verdict"] == "contradicted":
+                bottom = "The evidence contradicts this. Don't buy, sell or forward anything because of it."
+        elapsed = round(_time.time() - t0, 1)
+        who = "the Fact-Checker agent" if ai else "the guard"
+        return {
+            "type": "feed",
+            "doc_id": d.doc_id,
+            "title": title,
+            "provenance": provenance,
+            "tier": d.tier,
+            "runs": {},
+            "claims": claims,
+            "claims_symbol": targets[0] if claims else None,
+            "instant": {
+                "status": status,
+                "reasons": reasons,
+                "evidence": evidence[:2],
+                "meaning": meaning,
+                "bottom_line": bottom,
+                "red_flags": flags,
+                "forecasts": forecasts,
+                "audit": audit,
+                "ai": ai,
+                "elapsed": elapsed,
+                "reviewed_by": who,
+            },
+            "text": f"Reviewed by {who} in {elapsed}s: {'rejected' if status == 'blocked' else 'unverified'}, "
+            f"so it was kept out of the forecast.",
+        }
     runs = {t: start_run(t, lang) for t in targets}
     return {
         "type": "feed",
@@ -322,9 +492,93 @@ def _news_item(msg: str, syms: list[str], provenance: str | None, lang: str) -> 
         "provenance": provenance,
         "tier": d.tier,
         "runs": runs,
+        "claims": claims,
+        "claims_symbol": targets[0] if claims else None,
+        "why_these": "the company named in the news" if syms else "the stocks most exposed to this kind of news (knowledge graph)",
         "text": f"Checking this {'official' if d.tier == 1 else 'unverified' if d.tier == 3 else 'news'} item "
         f"and re-running {', '.join(targets)}…",
     }
+
+
+GROUPS = re.compile(
+    r"\b(tata|adani|bajaj|mahindra|birla|reliance|hdfc|icici|kotak|jindal|vedanta|godrej|hinduja|piramal|murugappa|jsw|l&t)\b", re.I
+)
+MACRO = re.compile(
+    r"\b(repo|rbi|interest rate|inflation|cpi|gdp|crude|oil price|rupee|inr|sensex|nifty|market|fed|budget|tax|monsoon)\b", re.I
+)
+
+
+def _candidates(word: str) -> list[dict]:
+    """Listed companies whose name contains `word` (core universe first)."""
+    from ..data.listing import equities
+    from ..data.universe import BY_SYMBOL
+
+    w = word.lower().strip()
+    rows = [r for r in equities() if re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", r["name"].lower()) or r["symbol"].lower() == w]
+    rows.sort(key=lambda r: (r["symbol"] not in BY_SYMBOL, len(r["name"])))
+    return rows
+
+
+_NAME_INDEX: dict[str, str] | None = None
+
+
+def _exact_listed_names(msg: str) -> list[str]:
+    """Listed companies whose full multi-word name (minus 'Limited') appears verbatim in the message."""
+    global _NAME_INDEX
+    from ..data.listing import _norm, equities
+
+    if _NAME_INDEX is None:
+        _NAME_INDEX = {}
+        for r in equities():
+            n = _norm(r["name"])
+            if len(n.split()) >= 2 and len(n) >= 8:
+                _NAME_INDEX.setdefault(n, r["symbol"])
+    text = " " + _norm(msg) + " "
+    hits = [(n, s) for n, s in _NAME_INDEX.items() if f" {n} " in text]
+    hits.sort(key=lambda x: -len(x[0]))  # longest name wins ("tata technologies" over "tata")
+    out = []
+    for n, s in hits:
+        if not any(n in m for m, _ in out):
+            out.append((n, s))
+    from ..data.universe import ensure
+
+    return [ensure(s).symbol for _, s in out[:3]]
+
+
+def _identify(msg: str, d: RouteDecision | None) -> dict:
+    """Which company is this news about? -> {'symbols': [...]} | {'ambiguous': (name, options)} | {'unlisted': [...]} | {'none': True}"""
+    exact = _exact_listed_names(msg)
+    if exact and d is None:  # the full listed name is spelled out: no need to ask the LLM (saves ~5 s)
+        return {"symbols": exact}
+    d = d or llm_route(msg)
+    names = [c.strip() for c in (d.companies if d else []) if c.strip() and len(c.split()) <= 6]
+    for g in GROUPS.findall(msg):
+        if not any(g.lower() in n.lower() for n in names):
+            names.append(g)
+    if not names:
+        return {"none": True}
+    symbols, unlisted = [], []
+    for n in names[:3]:
+        cands = _candidates(n) if len(n.split()) == 1 else []
+        if len(cands) >= 2 and not tickers_in(n):  # e.g. "TATA": TCS, Tata Steel, Tata Motors...
+            return {"ambiguous": (n, cands[:6])}
+        sym = _resolve_company(n)[0]
+        (symbols if sym else unlisted).append(sym or n)
+    if symbols:
+        return {"symbols": list(dict.fromkeys(symbols))}
+    return {"unlisted": unlisted}
+
+
+def _macro_targets(msg: str) -> list[str]:
+    """Market-wide news: re-run the stocks the knowledge graph says are most exposed."""
+    try:
+        from ..kg import graph as kg
+
+        node = _macro_node(msg.lower())
+        return [x["symbol"] for x in kg.impact(node)[:4] if x.get("symbol")]
+    except DATA_ERRORS:  # includes KeyError for a node the graph does not have
+        log.info("knowledge-graph impact unavailable for this news item", exc_info=True)
+        return []
 
 
 def _shortcut(low: str, syms: list[str]) -> dict | None:
@@ -345,7 +599,12 @@ def _outside_universe(msg: str, low: str, lang: str, timing: bool, note: str) ->
     or investigate it as an unlisted company."""
     from ..data.listing import candidate_phrase, resolve
 
-    hit = resolve(msg)
+    try:
+        hit = resolve(msg)
+    except DATA_ERRORS:
+        # never send a company to the unlisted investigators just because the official list is unreachable
+        log.warning("NSE equity list unavailable; skipping the listing lookup", exc_info=True)
+        return None
     if hit:
         from ..data.universe import ensure
 
@@ -360,7 +619,13 @@ def _outside_universe(msg: str, low: str, lang: str, timing: bool, note: str) ->
         }
     name = candidate_phrase(msg)
     generic = {"market", "markets", "nifty", "sensex", "economy", "india", "rbi", "rates", "inflation", "gold", "crypto"}
-    if name and len(name) >= 3 and name.lower() not in generic and (timing or re.search(r"stock|share|compan|invest|ipo|unlisted", low)):
+    if (
+        name
+        and len(name) >= 3
+        and len(name.split()) <= 6  # a company name, never a whole sentence
+        and name.lower() not in generic
+        and (timing or re.search(r"stock|share|compan|invest|ipo|unlisted", low))
+    ):
         from ..graph.unlisted import run_unlisted
 
         rid = uuid.uuid4().hex[:12]
@@ -376,13 +641,56 @@ def _outside_universe(msg: str, low: str, lang: str, timing: bool, note: str) ->
     return None
 
 
-def route(message: str, lang: str = "en", provenance: str | None = None, mode: str | None = None) -> dict:
+def _is_news(msg: str, provenance: str | None, mode: str | None, d: RouteDecision | None) -> bool:
+    """A message with a chosen source, the news button, or a headline-like statement is a news item."""
+    return bool(
+        provenance is not None
+        or mode == "news"
+        or (d is not None and d.intent == "news")
+        or (NEWSY.search(msg) and "?" not in msg and len(msg) > 25)
+    )
+
+
+def _route_news(
+    msg: str, syms: list[str], provenance: str | None, lang: str, d: RouteDecision | None, symbols_hint: list[str] | None
+) -> dict:
+    """Work out which company a news item is about, then verify it (or rumour-check an unlisted company)."""
+    if symbols_hint:
+        syms = symbols_hint
+    if provenance and not syms:
+        who = _identify(msg, d)
+        if "ambiguous" in who:
+            name, options = who["ambiguous"]
+            return {
+                "type": "need_company",
+                "text": f'"{name}" could mean several listed companies. Which one is this news about? '
+                "I'll check its claims against that company's real numbers.",
+                "pending": msg,
+                "provenance": provenance,
+                "options": [{"symbol": o["symbol"], "label": o["name"].replace(" Limited", "")} for o in options],
+            }
+        if "unlisted" in who or "none" in who:
+            if "none" in who and MACRO.search(msg):
+                syms = _macro_targets(msg)
+            else:
+                from .rumour import rumour_check
+
+                return rumour_check(msg, who.get("unlisted", []), provenance)
+        else:
+            syms = who["symbols"]
+    return _news_item(msg, syms, provenance, lang)
+
+
+def route(
+    message: str, lang: str = "en", provenance: str | None = None, mode: str | None = None, symbols_hint: list[str] | None = None
+) -> dict:
     """Turn a chat message into an action: research, verify news, explain, compare, or refuse advice."""
     msg = message.strip()
     low = msg.lower()
     syms = tickers_in(msg)
 
     # Understand the message with Claude unless it's an obvious case (news mode, provenance follow-up, tip words)
+    d = None
     if not provenance and mode != "news" and not ADVICE.search(msg):
         d = llm_route(msg)
         out = route_decision(d, msg, lang) if d is not None else None
@@ -393,9 +701,9 @@ def route(message: str, lang: str = "en", provenance: str | None = None, mode: s
     refusal = _advice_refusal(msg, syms)
     if refusal:
         return refusal
-    # 2. news / feed items (the judges' live test)
-    if mode == "news" or (NEWSY.search(msg) and "?" not in msg and len(msg) > 25):
-        return _news_item(msg, syms, provenance, lang)
+    # 2. news / feed items (the judges' live test). A message with a chosen source IS a news item.
+    if _is_news(msg, provenance, mode, d):
+        return _route_news(msg, syms, provenance, lang, d, symbols_hint)
     # 3-6. what-if shocks, portfolio, compare, ownership
     shortcut = _shortcut(low, syms)
     if shortcut:

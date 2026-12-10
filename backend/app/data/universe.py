@@ -53,6 +53,8 @@ UNIVERSE: list[Stock] = [
     Stock("BHARTIARTL", "Bharti Airtel", "Telecom", "Bharti Airtel"),
     Stock("DLF", "DLF", "Realty", "DLF real estate"),
 ]
+# The fixed research universe (ensure() later appends other listed companies to UNIVERSE).
+CORE_SYMBOLS: frozenset[str] = frozenset(s.symbol for s in UNIVERSE)
 
 BENCHMARK = "^NSEI"  # NIFTY 50
 
@@ -83,7 +85,12 @@ def ensure(symbol: str) -> Stock:
     except KeyError:
         from .listing import equities
 
-        row = next((r for r in equities() if r["symbol"] == symbol.upper()), None)
+        try:
+            rows = equities()
+        except DATA_ERRORS as e:
+            # the official list is the only proof a symbol is listed; without it, do not guess
+            raise KeyError(f"{symbol} could not be checked against NSE's official list right now; try again shortly") from e
+        row = next((r for r in rows if r["symbol"] == symbol.upper()), None)
         if not row:
             raise
         sector = "Other"

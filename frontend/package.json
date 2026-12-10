@@ -14,7 +14,9 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
+    "@types/d3-force": "^3.0.10",
     "clsx": "^2.1.1",
+    "d3-force": "^3.0.1",
     "framer-motion": "^15.0.2",
     "i18next": "^27.2.11",
     "lucide-react": "^1.89.0",

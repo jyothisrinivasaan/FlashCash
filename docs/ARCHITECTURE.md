@@ -69,8 +69,8 @@ Agents that read documents have no tools and cannot change the portfolio (dual-L
 ## 4. Forecast and calibration
 
 - Target: 1 if the stock's 20-trading-day return beats NIFTY 50.
-- Model: pooled LightGBM, isotonic calibration, shrinkage toward 50%. Walk-forward validation with purge and embargo.
-- Reported honestly in the app's model card: Brier 0.2498 vs 0.2499 for a coin flip; the edge is small, so the desk leans on evidence.
+- Model: pooled LightGBM, calibrated on the stock's same-day peer rank (logistic), shrinkage toward the base rate. Walk-forward validation with purge and embargo.
+- Reported honestly in the app's model card: the skill is in ranking stocks against each other (same-day rank correlation +0.042; the top fifth beat NIFTY 53% of the time and returned +0.80% over 20 days, against 50% and +0.07% for the bottom fifth). Brier 0.2499 vs 0.2500 for always saying the base rate, so the odds stay near 50% and the app shows the peer rank beside them.
 - Code: `backend/app/ml/forecaster.py`, `backend/app/ml/features.py`.
 
 ## 5. Risk manager (paper portfolio)

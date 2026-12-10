@@ -12,6 +12,7 @@ import {
   Newspaper,
   ShieldCheck,
   Sparkles,
+  Filter,
 } from 'lucide-react'
 import { api } from '../api'
 import { markVisited } from '../progress'
@@ -107,6 +108,7 @@ export default function NoiseFilter() {
     <div className="mx-auto max-w-6xl px-5 py-10">
       <StationHeader
         n={7}
+        glyph={Filter}
         title="The noise filter"
         color="#dc2626"
         subtitle="Hype is designed to make you act fast. Here is how the desk slows it down, and how you can too."

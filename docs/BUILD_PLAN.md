@@ -61,7 +61,7 @@ See [PROBLEM_STATEMENT.md](PROBLEM_STATEMENT.md) for the rules and scoring.
 | Features | 12-1 momentum, 1M reversal, 20/60d volatility, RSI, MACD, volume z-score, relative strength vs NIFTY, beta, distance from 52w high, FinBERT sentiment (decayed), **HMM market regime** | Proven cross-sectional factors (momentum, low-vol, reversal) |
 | Model | **LightGBM, pooled cross-sectionally** across the universe + logistic-regression baseline | Pooling gives more training rows; GBMs are state-of-the-art on tabular data |
 | Validation | **Walk-forward with purging + embargo** (López de Prado) | Prevents look-ahead leakage from overlapping 20-day labels |
-| Calibration | **Isotonic regression** on out-of-fold predictions | A "62%" should actually come true about 62% of the time |
+| Calibration | **Logistic on the same-day peer rank**, fitted on out-of-fold predictions (isotonic on the raw score was tried and collapsed every stock to ~51%) | A "62%" should actually come true about 62% of the time |
 | Metrics shown in UI | **Brier score, log loss, reliability diagram**, hit rate vs baseline | Makes the forecast testable |
 | Regime | **Gaussian HMM** (hmmlearn) on NIFTY returns + volatility: calm / volatile / stress | Rate-hike shock shifts the regime and the forecast |
 | Final probability | `p = sigmoid(logit(p_ml) + clip(Δ_judge, -0.4, +0.4))` | The LLM can nudge the ML number in log-odds space but cannot overrule it (±0.4 log-odds ≈ ±10 pts at 50%) |
@@ -227,7 +227,7 @@ flowchart TD
             QUAR["Quarantine"]:::block
             STORE["3 · Evidence Store<br/>BM25 + bge + RRF + cross-encoder"]:::code
             DEB["4 · Debate<br/>Bull · Bear · Skeptic, 2 rounds"]:::llm
-            FC["5 · ML Forecaster<br/>LightGBM + isotonic + HMM regime<br/>FinBERT sentiment"]:::ml
+            FC["5 · ML Forecaster<br/>LightGBM + peer-rank calibration + HMM regime<br/>FinBERT sentiment"]:::ml
             JUD["6 · Judge<br/>log-odds adjustment ±0.4"]:::llm
             VER{"7 · Citation Verifier<br/>fuzzy quote + NLI + numbers"}:::code
             RISK["8 · Risk Manager<br/>Ledoit-Wolf · Black-Litterman · CVaR<br/>caps · drawdown · stress tests"]:::algo

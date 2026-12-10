@@ -7,6 +7,7 @@ import { api, inr, pct } from '../api'
 import { markVisited } from '../progress'
 import { Card, Eyebrow, Skeleton, SourceLink, StationHeader } from '../components/ui'
 import type { TimeMachinePoint } from '../types'
+import { Hourglass } from 'lucide-react'
 
 const PRESETS = [
   { year: '2008-01-01', label: '2008 · before the global crash' },
@@ -42,6 +43,7 @@ export default function TimeMachine() {
     <div className="mx-auto max-w-6xl px-5 py-10">
       <StationHeader
         n="0–1"
+        glyph={Hourglass}
         title="Why invest? · The Time Machine"
         color="#15803d"
         subtitle="Go back in time with real money. Watch what cash, a fixed deposit, gold and the NIFTY 50 did with it."

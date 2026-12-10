@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable
+from typing import TypeVar
 
 import numpy as np
 
@@ -33,6 +35,7 @@ from .pillars.smart_money import smart_money_metrics
 from .pillars.valuation import valuation_metrics
 
 log = logging.getLogger(__name__)
+T = TypeVar("T")  # whatever one pillar function returns
 
 
 def compute(symbol: str) -> dict:
@@ -50,16 +53,30 @@ def compute(symbol: str) -> dict:
     def add(**kw: object) -> None:
         metrics.append(Metric(**kw))
 
-    eps, fcf, ni, rev = growth_metrics(add, info, inc, bs, cf, q, yf_src, yf_url, fy_asof)
-    cl, ebit = quality_metrics(add, fin_sector, info, inc, bs, cf, yf_src, yf_url, ni, rev)
-    safety_metrics(add, sym, fin_sector, info, inc, bs, cf, yf_src, yf_url, cl, ebit)
-    close, px = valuation_metrics(add, sym, fin_sector, info, yf_url, eps, fcf)
-    last_date, r = momentum_metrics(add, stock, close, px)
-    smart_money_metrics(add, stock, sym, info)
-    expectations_metrics(add, sym, b, info, yf_url, close)
-    governance_metrics(add, sym, info, bs, yf_src, yf_url)
-    macro_metrics(add, stock, sym, close, r)
-    news_metrics(add, stock, sym)
+    def safe(name: str, fn: Callable[..., T], *args: object, default: T | None = None) -> T | None:
+        """Run one pillar; if its data is too short or odd (e.g. a company listed a few weeks ago), skip that pillar
+        and keep the other nine, instead of failing the whole analysis."""
+        n = len(metrics)
+        try:
+            return fn(add, *args)
+        except DATA_ERRORS as e:  # short or odd data: lookup, index, type, value or network errors
+            del metrics[n:]  # drop half-finished metrics from the failed pillar
+            skipped.append(name)
+            log.info("[metrics] %s: %s pillar skipped: %r", sym, name, e)
+            return default
+
+    skipped: list[str] = []
+    eps, fcf, ni, rev = safe("growth", growth_metrics, info, inc, bs, cf, q, yf_src, yf_url, fy_asof, default=(None,) * 4)
+    cl, ebit = safe("quality", quality_metrics, fin_sector, info, inc, bs, cf, yf_src, yf_url, ni, rev, default=(None, None))
+    safe("safety", safety_metrics, sym, fin_sector, info, inc, bs, cf, yf_src, yf_url, cl, ebit)
+    close, px = valuation_metrics(add, sym, fin_sector, info, yf_url, eps, fcf)  # price is required for everything
+    r_fallback = close.pct_change()
+    last_date, r = safe("momentum", momentum_metrics, stock, close, px, default=(str(close.index[-1].date()), r_fallback))
+    safe("smart_money", smart_money_metrics, stock, sym, info)
+    safe("expectations", expectations_metrics, sym, b, info, yf_url, close)
+    safe("governance", governance_metrics, sym, info, bs, yf_src, yf_url)
+    safe("macro", macro_metrics, stock, sym, close, r)
+    safe("news", news_metrics, stock, sym)
 
     return {
         "symbol": sym,
@@ -71,6 +88,7 @@ def compute(symbol: str) -> dict:
         "price": float(close.iloc[-1]),
         "price_date": last_date,
         "computed_at": time.time(),
+        "skipped_pillars": skipped,
     }
 
 

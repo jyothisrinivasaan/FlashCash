@@ -82,8 +82,8 @@ export const api = {
   kgPath: (src: string, dst: string) => j<KgPath>(`/api/kg/path?src=${q(src)}&dst=${q(dst)}`),
   kgImpact: (node: string) => j<KgImpact>(`/api/kg/impact?node=${q(node)}`),
   ask: (question: string) => post<AskAnswer>('/api/ask', { question }),
-  chat: (message: string, lang = 'en', provenance?: string, mode?: string) =>
-    post<ChatReply>('/api/chat', { message, lang, provenance, mode }),
+  chat: (message: string, lang = 'en', provenance?: string, mode?: string, symbols?: string[]) =>
+    post<ChatReply>('/api/chat', { message, lang, provenance, mode, symbols }),
   updates: (since: number) => j<{ updates: DeskUpdate[]; now: number }>(`/api/updates?since=${since}`),
   road: (symbol: string) => j<Road>(`/api/road/${q(symbol)}`),
   company: (symbol: string) => j<CompanyStory>(`/api/company/${q(symbol)}`),

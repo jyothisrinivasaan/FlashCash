@@ -43,10 +43,20 @@ def test_whatsapp_forward_is_treated_as_social_without_asking(monkeypatch):
         return Doc()
 
     monkeypatch.setattr(chat.runtime, "add_feed_item", fake_add)
+    # the instant guard fetches filings/news for corroboration; keep the test offline
+    monkeypatch.setattr(
+        chat, "_quick_guard", lambda d, targets: ("quarantined", ["material-claim-unverified"], [], {"searches": [], "closest": []})
+    )
+    import app.agents.factcheck as factcheck
+
+    monkeypatch.setattr(factcheck, "fact_check", lambda *a, **k: None)  # no network / LLM in unit tests
     out = chat.route("WhatsApp forward: TCS CEO arrested, shares will collapse tomorrow", mode="news")
     assert out["type"] == "feed"
     assert captured["provenance"] == "social"
     assert "unverified" in out["text"]
+    assert "elapsed" in out["instant"]
+    assert out["runs"] == {}  # unverified news never re-runs the desk
+    assert out["instant"]["status"] == "quarantined"
 
 
 @pytest.mark.parametrize(

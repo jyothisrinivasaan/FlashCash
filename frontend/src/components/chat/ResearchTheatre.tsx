@@ -5,6 +5,7 @@ import {
   Building2,
   CheckCheck,
   Gavel,
+  Lightbulb,
   Globe2,
   Megaphone,
   PenLine,
@@ -133,7 +134,7 @@ export default function ResearchTheatre({ events, facts }: { events: ProgressEve
                 <stop offset="100%" stopColor="#14b8a6" />
               </linearGradient>
             </defs>
-            <circle cx="140" cy="140" r="128" stroke="#1c2436" strokeWidth="6" fill="none" />
+            <circle cx="140" cy="140" r="128" stroke="#e3e9e1" strokeWidth="6" fill="none" />
             <motion.circle
               cx="140"
               cy="140"
@@ -184,10 +185,10 @@ export default function ResearchTheatre({ events, facts }: { events: ProgressEve
             <motion.div
               animate={{ scale: [1, 1.08, 1] }}
               transition={{ duration: 2, repeat: Infinity }}
-              className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-700 to-teal-600 shadow-[0_0_60px_#22c55eaa] flex flex-col items-center justify-center"
+              className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-600 to-teal-600 ring-4 ring-white shadow-[0_0_50px_#22c55e88] flex flex-col items-center justify-center text-white"
             >
-              <span className="text-2xl font-extrabold">{Math.round(progress)}%</span>
-              <span className="text-[10px] text-muted">{eta ? `~${eta}s left` : 'starting'}</span>
+              <span className="text-2xl font-bold tabular-nums leading-none">{Math.round(progress)}%</span>
+              <span className="text-[10px] text-white/85 mt-1 tabular-nums">{eta ? `~${eta}s left` : 'starting'}</span>
             </motion.div>
           </div>
         </div>
@@ -208,13 +209,29 @@ export default function ResearchTheatre({ events, facts }: { events: ProgressEve
           </AnimatePresence>
           <div className="flex gap-1.5 mt-5">
             {['Collect', 'Verify', 'Analyse', 'Debate', 'Judge', 'Cite-check', 'Explain'].map((s, i) => {
-              const done = progress >= [6, 14, 22, 45, 82, 90, 94][i]
+              const T = [6, 14, 22, 45, 82, 90, 94]
+              const done = progress >= T[i]
+              const current = !done && (i === 0 || progress >= T[i - 1])
               return (
                 <div key={s} className="flex-1">
-                  <div
-                    className={`h-1.5 rounded-full ${done ? 'bg-gradient-to-r from-brand-500 to-teal-500' : 'bg-line'}`}
-                  />
-                  <p className={`text-[9px] mt-1 ${done ? 'text-sage-700' : 'text-sage-400'}`}>{s}</p>
+                  <div className="h-1.5 rounded-full bg-line overflow-hidden">
+                    {done ? (
+                      <div className="h-full w-full bg-gradient-to-r from-brand-500 to-teal-500" />
+                    ) : current ? (
+                      <motion.div
+                        className="h-full w-1/2 rounded-full bg-gradient-to-r from-transparent via-brand-500 to-transparent"
+                        animate={{ x: ['-100%', '200%'] }}
+                        transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                      />
+                    ) : null}
+                  </div>
+                  <p
+                    className={`text-[10px] mt-1.5 ${
+                      current ? 'text-brand-700 font-semibold' : done ? 'text-sage-700' : 'text-sage-400'
+                    }`}
+                  >
+                    {s}
+                  </p>
                 </div>
               )
             })}
@@ -226,9 +243,15 @@ export default function ResearchTheatre({ events, facts }: { events: ProgressEve
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="mt-5 text-xs text-sage-600 rounded-xl border border-line px-3 py-2"
+                className="mt-5 flex items-start gap-2.5 text-xs text-sage-700 leading-relaxed rounded-xl bg-white/70 border border-line px-3 py-2.5"
               >
-                ðŸ’¡ While you wait: {facts[factIdx % facts.length]}
+                <span className="shrink-0 mt-px w-5 h-5 rounded-md bg-amber-100 text-amber-600 flex items-center justify-center">
+                  <Lightbulb size={12} />
+                </span>
+                <span>
+                  <span className="font-semibold text-sage-800">While you wait · </span>
+                  {facts[factIdx % facts.length]}
+                </span>
               </motion.p>
             </AnimatePresence>
           )}

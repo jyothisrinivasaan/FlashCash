@@ -217,10 +217,15 @@ def research(state: DeskState) -> DeskState:
     _emit(
         state,
         "research",
-        f"ML model: {ml['prob_beat_index']:.1%} to beat NIFTY in 4 weeks",
+        f"ML model: {ml['prob_beat_index']:.1%} to beat NIFTY in 4 weeks"
+        + (f"; {forecaster.rank_phrase(ml.get('peer_rank'))}" if ml.get("peer_rank") else ""),
         agent="Technical/Quant Analyst",
         kind="ml",
-        data={"prob": ml["prob_beat_index"], "drivers": [d["label"] + (" ↑" if d["push"] > 0 else " ↓") for d in ml["drivers"][:4]]},
+        data={
+            "prob": ml["prob_beat_index"],
+            "peer_rank": ml.get("peer_rank"),
+            "drivers": [d["label"] + (" ↑" if d["push"] > 0 else " ↓") for d in ml["drivers"][:4]],
+        },
     )
     news_docs = [d for d in state["docs"] if d.status == "accepted" and d.kind in ("news", "feed", "filing")]
     _emit(state, "research", "Scoring news sentiment", agent="News & Sentiment Analyst", tool="finbert_sentiment")

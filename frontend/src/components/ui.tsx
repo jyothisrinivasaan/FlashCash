@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, type LucideIcon } from 'lucide-react'
 import { Line, LineChart, ResponsiveContainer, Tooltip, YAxis } from 'recharts'
 
 export function Card({ children, className = '', glow }: { children: ReactNode; className?: string; glow?: string }) {
@@ -21,25 +21,69 @@ export function Eyebrow({ children, color = '#5f7368' }: { children: ReactNode; 
   )
 }
 
+/** Illustrated station icon: glossy gradient tile, white symbol, optional secondary badge, station-number chip. */
+export function StationIcon({
+  glyph: Glyph,
+  badge: Badge,
+  color,
+}: {
+  glyph: LucideIcon
+  badge?: LucideIcon
+  color: string
+  n?: number | string
+}) {
+  // Same visual language as the stops on the Investing Road: white tile, soft tint, coloured line icon, number badge.
+  return (
+    <div className="relative w-[60px] h-[60px] shrink-0">
+      <div
+        className="absolute inset-0 rounded-2xl bg-white ring-1 ring-black/[0.06] flex items-center justify-center"
+        style={{ boxShadow: `0 0 0 2px ${color}22, 0 10px 24px -12px ${color}88` }}
+      >
+        <span
+          className="absolute inset-1.5 rounded-xl"
+          style={{ background: `linear-gradient(160deg, ${color}10, ${color}22)` }}
+        />
+        <Glyph size={30} strokeWidth={2} className="relative" style={{ color }} />
+      </div>
+      {Badge && (
+        <span className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-white ring-1 ring-black/[0.08] shadow-sm flex items-center justify-center">
+          <Badge size={13} strokeWidth={2.2} style={{ color }} />
+        </span>
+      )}
+    </div>
+  )
+}
+
 export function StationHeader({
   n,
   title,
   subtitle,
   color,
+  icon,
+  glyph,
+  badge,
 }: {
   n: number | string
   title: string
   subtitle: string
   color: string
+  icon?: ReactNode // e.g. the company's logo; replaces the number badge
+  glyph?: LucideIcon // illustrated station icon (falls back to the plain number badge)
+  badge?: LucideIcon // small secondary symbol on the icon, e.g. a storm cloud
 }) {
   return (
     <div className="flex items-start gap-4 mb-6">
-      <div
-        className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-extrabold text-white shrink-0"
-        style={{ background: color, boxShadow: `0 0 30px ${color}66` }}
-      >
-        {n}
-      </div>
+      {icon ??
+        (glyph ? (
+          <StationIcon glyph={glyph} badge={badge} color={color} n={n} />
+        ) : (
+          <div
+            className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-extrabold text-white shrink-0"
+            style={{ background: color, boxShadow: `0 0 30px ${color}66` }}
+          >
+            {n}
+          </div>
+        ))}
       <div>
         <Eyebrow color={color}>Station {n}</Eyebrow>
         <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">{title}</h1>

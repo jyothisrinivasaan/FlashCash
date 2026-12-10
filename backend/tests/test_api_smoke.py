@@ -67,7 +67,8 @@ def test_cors_rejects_unknown_origins() -> None:
 
 
 def test_every_api_route_is_registered() -> None:
-    assert len(app.openapi()["paths"]) == 28
+    assert len(app.openapi()["paths"]) == 29  # 28 + /api/logo/{symbol}
+    assert "/api/logo/{symbol}" in app.openapi()["paths"]
 
 
 def test_spa_fallback_does_not_shadow_unknown_api_paths() -> None:

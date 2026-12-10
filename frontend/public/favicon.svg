@@ -1,18 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- FlashCash: the rupee sign whose leg is a lightning bolt -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#7c3aed"/>
-      <stop offset="100%" stop-color="#06b6d4"/>
+      <stop offset="0%" stop-color="#3fae3a"/>
+      <stop offset="100%" stop-color="#0f5c32"/>
     </linearGradient>
-    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
-      <stop offset="55%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#a7f3d0"/>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
     </linearGradient>
   </defs>
   <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)"/>
-  <!-- noise on the left, a clean signal rising on the right -->
-  <path d="M10 38 l3 -4 l2.5 6 l2.5 -8 l2.5 9 l2.5 -5 l2.5 3 L30 38 L36 38 L41 20 L46 46 L50 30 L54 30"
-        fill="none" stroke="url(#line)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="54" cy="30" r="3.5" fill="#a7f3d0"/>
+  <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 16 H45"/><path d="M19 26 H45"/>
+    <path d="M24 16 C35 16 38 20 38 26 C38 32 33 36 23 36"/>
+  </g>
+  <path d="M23 34 L38 34 L31 42 L41 42 L26 56 L29 45 L21 45 Z" fill="url(#gold)" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
 </svg>

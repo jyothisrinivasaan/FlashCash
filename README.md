@@ -10,7 +10,7 @@
 
 [![CI](https://img.shields.io/badge/CI-ruff%20%C2%B7%20pytest%20%C2%B7%20vitest-2ea44f)](.github/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776ab)
-![Tests](https://img.shields.io/badge/tests-196%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-211%20passing-brightgreen)
 ![Lint](https://img.shields.io/badge/lint-ruff%20%C2%B7%200%20issues-261230)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Accessibility](https://img.shields.io/badge/a11y-WCAG%202.2%20AA%20target-0f766e)
@@ -253,10 +253,10 @@ All calls go through one gateway (`backend/app/llm.py`):
 - **Walk-forward validation:** the model is always tested on a period *after* the one it trained on, over six expanding windows, just like real life.
 - **Purge and embargo:** a 20-day gap plus 5 extra days separates training from testing, so no training label overlaps the test period (the López de Prado method).
 - **Heavy regularisation:** small trees (15 leaves) and at least 200 examples per leaf, because market labels are noisy.
-- **Isotonic calibration:** probabilities are re-mapped on out-of-sample predictions, so "60%" really means it came true about 60% of the time.
-- **Shrinkage toward 50%:** the calibrated probability is pulled toward the base rate by an amount chosen on out-of-sample data, which keeps forecasts modest.
+- **Calibration on the peer rank:** the model's real skill is ordering stocks against each other on the same day, not predicting whether stocks in general beat the index. So each stock is ranked against the desk's universe, and a simple two-parameter logistic fit (on out-of-sample predictions) turns that rank into a probability around the long-run base rate. An earlier version calibrated the raw score with isotonic regression; with a weak model that collapsed every stock to the same ~51%, so it was replaced.
+- **Shrinkage toward the base rate:** how much the rank is allowed to move the odds is chosen on out-of-sample data (it keeps 85%), which keeps forecasts modest.
 - **Explanations:** for every prediction, the model reports how much each signal pushed the probability up or down. These become the "What drives the model" bars in the app and memo.
-- **Measured quality:** about 34,000 out-of-sample predictions, Brier score 0.2498, AUC 0.519, shown in the app's model card. Four-week moves of large companies are close to a coin toss in the research literature, so the model is built to be *calibrated*: when it is unsure, it says so.
+- **Measured quality:** about 34,000 out-of-sample predictions. Ranking skill (same-day rank correlation with the actual excess return) is +0.042, in the right order on 56% of days; stocks in the model's top fifth beat NIFTY 53% of the time and returned +0.80% over 20 days, against 50% and +0.07% for the bottom fifth. Brier score 0.2499 vs 0.2500 for always saying the base rate. Four-week moves of large companies are close to a coin toss in the research literature, so the odds stay near 50% and the app shows the rank alongside them.
 
 **FinBERT** scores each headline from −1 to +1. Scores are averaged with a 7-day half-life, so recent news counts more. If FinBERT cannot load, a finance word list takes over, and the app shows which one was used.
 
@@ -417,7 +417,7 @@ Every rule of the brief and how it is met: [docs/PROBLEM_STATEMENT.md](docs/PROB
 | **Code quality** | Layered packages with one job each (`data`, `guard`, `retrieval`, `ml`, `metrics`, `agents`, `graph`, `risk`, `kg`). One API router per area (`app/api/`) and one metric module per pillar (`app/metrics/pillars/`). Typed Pydantic contracts for every agent output and a typed TypeScript interface for every API response (`frontend/src/types.ts`, **0 `any`**). All tunable limits in `backend/app/config.py`. **`ruff` with 15 rule sets** including type annotations on every function and McCabe complexity ≤ 10: **0 issues**. Handlers catch **named error groups** (`app/errors.py`), never a bare `Exception`, except at thread boundaries and in re-raising wrappers. Strict TypeScript, `oxlint` and Prettier on the frontend. |
 | **Security** | Threat model in [SECURITY.md](SECURITY.md) mapping each threat to its mitigation, code and test: five-layer guard, spotlighting, corroboration, citation verification, bounded AI influence, input limits (rejected before any AI call), CORS allow-list, security headers, strict JSON, secrets only via environment, non-root container with a health check, HTTPS, read-only CI permissions. |
 | **Efficiency** | Rules before AI in the chat router. Analysts and debaters run in parallel. Disk caches with time limits for every data source and every AI answer. Measured on a laptop CPU: injection scan 0.43 ms per 2,000 characters, citation check 0.02 ms, BM25 index of 300 documents 39 ms, portfolio with stress tests 32 ms, graph build 0.09 s, PageRank + Louvain 9 ms, shock propagation 3 ms. Pages are code-split, results stream over SSE, and two model tiers keep cost low. |
-| **Testing** | **196 automated tests** (159 backend, 37 frontend), all offline and deterministic. CI runs lint, tests with coverage on Python 3.11, 3.12 and 3.13, and the frontend lint, format check, tests and type-checked build. |
+| **Testing** | **211 automated tests** (170 backend, 41 frontend), all offline and deterministic. CI runs lint, tests with coverage on Python 3.11, 3.12 and 3.13, and the frontend lint, format check, tests and type-checked build. |
 | **Accessibility** | A language switcher with `<html lang>` kept in sync, read-aloud, skip link, landmarks, labelled controls, `aria-live` updates, visible focus ring, WCAG AA contrast, text alternatives for every chart, reduced-motion support, and meaning never carried by colour alone ([ACCESSIBILITY.md](ACCESSIBILITY.md)). |
 | **Problem statement alignment** | All eight requirements above, the three live tests, and every rule of the brief ([docs/PROBLEM_STATEMENT.md](docs/PROBLEM_STATEMENT.md)). |
 
@@ -498,7 +498,7 @@ backend/
     risk/              Black-Litterman portfolio, VaR / CVaR, stress tests, rate-hike event study
     kg/                Knowledge graph and graph algorithms
     data/              Exchange, central bank, prices, news, listings, frozen-dataset loader, cache
-  tests/               159 offline tests + the live three-test script
+  tests/               170 offline tests + the live three-test script
   scripts/             Sample capture, coverage report, warm-up, synthetic dataset generator
 frontend/
   src/
@@ -507,7 +507,7 @@ frontend/
     api.ts             Typed API client
     types.ts           Interfaces for every API response and stream event
     locales.ts         Interface labels in English, Hindi and Tamil
-    *.test.ts          37 tests
+    *.test.ts          41 tests
 docs/                  Architecture, features, evaluation map, problem statement, metrics, deployment
 Dockerfile             Two-stage build: React app, then the Python runtime; non-root, with a health check
 ```
@@ -516,7 +516,7 @@ Dockerfile             Two-stage build: React app, then the Python runtime; non-
 
 ## Tests and quality gates
 
-**196 automated tests, all offline and repeatable** (no network, no AI calls, seeded data).
+**211 automated tests, all offline and repeatable** (no network, no AI calls, seeded data).
 
 <details>
 <summary><b>What each test suite proves</b></summary>
@@ -534,17 +534,20 @@ Dockerfile             Two-stage build: React app, then the Python runtime; non-
 | `test_metric_scoring.py` | 14 | Percentiles are oriented so higher is always better; missing and invalid data are ignored |
 | `test_cache.py` | 7 | Fresh values are reused; an outage falls back to the last good copy, then the snapshot |
 | `test_price_gaps.py` | 2 | An empty price response costs one metric, never the whole request |
+| `test_listing_outage.py` | 4 | If the exchange refuses its company list, unknown symbols get a clean 404, chat never guesses listing status, and the new-listings screen explains instead of failing |
 | `test_frozen_dataset.py` | 3 | Frozen mode: cutoff enforced, anonymised codes, zero live calls |
 | `test_config_env.py` · `test_llm_provider.py` · `test_jsonsafe.py` | 15 | Key resolution, provider order, placeholder keys ignored, strict JSON |
-| `test_api_smoke.py` | 27 | Every route is registered and answers with strict JSON, security and research-note headers, CORS rejection, 404s, 422 on oversized input |
-| `frontend/src/*.test.ts` | 37 | Every language has every string; ₹ formatting; read-aloud voices; saved progress; risk limits; pillar scores; memo formatting |
+| `test_api_smoke.py` | 28 | Every route is registered and answers with strict JSON, security and research-note headers, CORS rejection, 404s, 422 on oversized input |
+| `test_claims.py` | 2 | Numbers in a pasted news item are checked against the company's filed financials; inflated claims do not match |
+| `test_rumour.py` | 4 | Pump-and-dump wording raises every classic red flag with the quoted words; plain official news raises none; a harmless-sounding forward is never marked verified |
+| `frontend/src/*.test.ts` | 41 | Every language has every string; ₹ formatting; read-aloud voices; saved progress; risk limits; pillar scores; memo formatting; the money plan builds an emergency fund before investing |
 
 </details>
 
 ```bash
 cd backend
 ruff check . && ruff format --check .       # lint and format: 0 issues
-python -m pytest --cov=app                  # 159 tests with coverage
+python -m pytest --cov=app                  # 170 tests with coverage
 python tests/test_market_shocks.py          # live: the three tests against a running server
 
 cd ../frontend

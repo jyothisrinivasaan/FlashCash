@@ -46,3 +46,6 @@ networkx
 
 # Portfolio / risk
 pyportfolioopt
+
+# Logo sizing
+pillow

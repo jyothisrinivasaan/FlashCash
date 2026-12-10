@@ -60,6 +60,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if not FROZEN:  # a frozen dataset has no live watcher and no live metric / graph builds
         watcher.start()
         threading.Thread(target=_warm_caches, daemon=True).start()
+        from .data.logos import prewarm
+        from .data.universe import UNIVERSE
+
+        prewarm([s.symbol for s in UNIVERSE])  # real company logos for the core stocks, one at a time
     yield
 
 

@@ -97,6 +97,27 @@ export interface ModelMetrics {
   reliability: ReliabilityBin[]
   shrink: number
   n_train_stocks: number
+  calibration?: string
+  rank_ic?: number
+  rank_ic_positive_days?: number
+  quintiles?: PeerFifth[]
+}
+
+export interface PeerFifth {
+  fifth: number
+  hit_rate: number
+  avg_excess_20d: number
+  n: number
+}
+
+/** Where the quant model ranks a stock against the desk's universe today (5 = top fifth). */
+export interface PeerRank {
+  percentile: number
+  position: number
+  of: number
+  fifth: number
+  track_record: PeerFifth[]
+  in_training_set?: boolean
 }
 
 export interface ModelCard {
@@ -119,6 +140,7 @@ export interface MlForecast {
   horizon_days: number
   prob_beat_index: number
   raw_model_prob: number
+  peer_rank?: PeerRank | null
   drivers: Driver[]
   model_metrics: ModelMetrics
 }
@@ -833,6 +855,46 @@ export interface DeskUpdate {
   reason: string
 }
 
+/** Exactly what the guard checked for one pasted item, so its verdict can be retraced. */
+export interface VerdictAudit {
+  item_id: string
+  checked_at: string
+  tier: number
+  injection: { flagged: boolean; score: number; reasons: string[]; hidden_removed: number }
+  searches: {
+    symbol: string
+    source: string
+    count: number | null
+    url: string
+    established?: number
+    latest?: string | null
+    note?: string
+  }[]
+  closest: {
+    title: string
+    source: string
+    tier: number
+    url: string
+    published: string
+    similarity: number
+    same_story: boolean
+  }[]
+  corroborating?: { doc_id: string; source: string; tier: number; title: string; similarity: number }[]
+  rule: string
+}
+
+/** One number in a pasted news item, checked against the company's filed financials. */
+export interface ClaimCheck {
+  claim: string
+  what: string
+  claimed: string
+  actual: string
+  verdict: 'matches' | 'does_not_match' | 'unknown' | 'opinion'
+  source: string | null
+  url: string | null
+  as_of?: string
+}
+
 /** Every reply `/api/chat` can give, discriminated by `type`. */
 export type ChatReply =
   | { type: 'learn'; data: LearnAnswer; text: null }
@@ -841,6 +903,34 @@ export type ChatReply =
   | { type: 'portfolio'; text: string }
   | { type: 'analyze'; symbol: string; run_id: string; text: string }
   | { type: 'unlisted'; name: string; run_id: string; text: string }
+  | {
+      type: 'rumour'
+      doc_id: string
+      title: string
+      provenance: string
+      tier: number
+      verdict: 'unverified' | 'corroborated' | 'blocked'
+      risk: 'medium' | 'high' | 'very_high'
+      red_flags: { label: string; quote: string; why: string }[]
+      checks: {
+        company: string
+        listed: boolean
+        checked: number
+        list_url: string
+        corroboration: {
+          query: string
+          found: number
+          established: number
+          items: { title: string; source: string; url: string; tier: number; published: string }[]
+        }
+      }[]
+      summary: string
+      bottom_line: string
+      facts: { value: string; label: string }[]
+      injection: { flagged: boolean; reasons: string[] }
+      advice: string[]
+      text: string
+    }
   | { type: 'compare'; symbols: string[]; text: string }
   | { type: 'owners'; symbol: string; text: string }
   | { type: 'refuse'; text: string; suggestions: string[] }
@@ -858,5 +948,36 @@ export type ChatReply =
       tier: number
       runs: Record<string, string>
       text: string
+      claims?: ClaimCheck[]
+      claims_symbol?: string | null
+      why_these?: string
+      instant?: {
+        status: 'quarantined' | 'blocked'
+        reasons: string[]
+        evidence: string[]
+        meaning: string
+        bottom_line: string
+        red_flags: { label: string; quote: string; why: string }[]
+        forecasts: { symbol: string; prob: number | null; created: string | null; peer_rank?: PeerRank | null }[]
+        audit?: VerdictAudit
+        elapsed?: number
+        reviewed_by?: string
+        ai?: {
+          verdict: 'supported' | 'contradicted' | 'unverified' | 'opinion'
+          plausibility: 'low' | 'medium' | 'high'
+          reasoning: string
+          what_the_evidence_shows: string
+          check_yourself: string[]
+          evidence: { text: string; source: string; tier: number; url: string; published: string }[]
+          cited: number[]
+        } | null
+      }
+    }
+  | {
+      type: 'need_company'
+      text: string
+      pending: string
+      provenance: string
+      options: { symbol: string; label: string }[]
     }
   | ({ type: 'ask'; suggestions: string[]; text?: string } & AskAnswer)

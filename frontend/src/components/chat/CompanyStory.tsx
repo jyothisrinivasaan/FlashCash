@@ -3,6 +3,7 @@ import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAx
 import { Building, CalendarClock, Landmark, MapPin, Rocket, Users, type LucideIcon } from 'lucide-react'
 import { inr, pct } from '../../api'
 import { SourceLink } from '../ui'
+import CompanyLogo from '../CompanyLogo'
 import type { CompanyStory as Story } from '../../types'
 
 type Tile = { icon: LucideIcon; label: string; value: string }
@@ -29,9 +30,7 @@ export default function CompanyStory({ s }: { s: Story | null }) {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden">
       <div className="p-5 pb-3 flex gap-4 items-start">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-500 to-teal-500 flex items-center justify-center text-2xl font-black shrink-0 shadow-[0_0_30px_#22c55e66]">
-          {s.name.replace(/^the /i, '')[0]}
-        </div>
+        <CompanyLogo symbol={s.symbol} name={s.name} size={56} rounded="rounded-2xl" />
         <div className="min-w-0">
           <p className="text-[11px] uppercase tracking-[0.25em] text-sage-500">Meet the company</p>
           <h3 className="text-xl font-extrabold leading-tight">{s.name}</h3>

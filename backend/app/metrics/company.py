@@ -46,7 +46,11 @@ def company_story(symbol: str) -> dict:
         summary = info.get("longBusinessSummary") or ""
         founded = re.search(r"(?:founded|incorporated|established) in (\d{4})", summary, re.I)
         hq = re.search(r"(?:headquartered|based) in ([A-Z][A-Za-z .,]+?)(?:\.|,? India)", summary)
-        row = next((r for r in equities() if r["symbol"] == stock.symbol), {})
+        try:
+            row = next((r for r in equities() if r["symbol"] == stock.symbol), {})
+        except DATA_ERRORS:  # the listing date is an optional detail of the story
+            log.info("NSE equity list unavailable; story without a listing date", exc_info=True)
+            row = {}
         listed = row.get("listed", "")
         close = stock_history(stock.symbol, "max")["Close"]
         monthly = close.resample("ME").last().dropna()

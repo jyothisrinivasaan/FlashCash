@@ -1,4 +1,4 @@
-/** FlashCash mark: noise on the left, a clean signal rising on the right. */
+/** FlashCash mark: the ₹ sign whose leg is a lightning bolt (fast, evidence-backed money insight). */
 export default function Logo({ size = 30 }: { size?: number }) {
   return (
     <svg
@@ -6,29 +6,31 @@ export default function Logo({ size = 30 }: { size?: number }) {
       width={size}
       height={size}
       aria-label="FlashCash logo"
-      className="drop-shadow-[0_0_14px_#22c55e99]"
+      className="drop-shadow-[0_0_14px_#22c55e66]"
     >
       <defs>
-        <linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#15803d" />
-          <stop offset="100%" stopColor="#06b6d4" />
+        <linearGradient id="fc-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#3fae3a" />
+          <stop offset="100%" stopColor="#0f5c32" />
         </linearGradient>
-        <linearGradient id="lg-line" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.35" />
-          <stop offset="55%" stopColor="#ffffff" />
-          <stop offset="100%" stopColor="#a7f3d0" />
+        <linearGradient id="fc-gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fde68a" />
+          <stop offset="100%" stopColor="#f59e0b" />
         </linearGradient>
       </defs>
-      <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#lg-bg)" />
+      <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#fc-bg)" />
+      <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 16 H45" />
+        <path d="M19 26 H45" />
+        <path d="M24 16 C35 16 38 20 38 26 C38 32 33 36 23 36" />
+      </g>
       <path
-        d="M10 38 l3 -4 l2.5 6 l2.5 -8 l2.5 9 l2.5 -5 l2.5 3 L30 38 L36 38 L41 20 L46 46 L50 30 L54 30"
-        fill="none"
-        stroke="url(#lg-line)"
-        strokeWidth="4"
-        strokeLinecap="round"
+        d="M23 34 L38 34 L31 42 L41 42 L26 56 L29 45 L21 45 Z"
+        fill="url(#fc-gold)"
+        stroke="#fff"
+        strokeWidth="1.5"
         strokeLinejoin="round"
       />
-      <circle cx="54" cy="30" r="3.5" fill="#a7f3d0" />
     </svg>
   )
 }

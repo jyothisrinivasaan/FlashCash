@@ -9,7 +9,7 @@ Research and education. Paper trading only.
 |---|---|---|
 | 12-agent desk | 4 analysts (fundamental, quant, news, macro), Bull / Bear / Skeptic debate in 2 rounds, Judge, Explainer, plus supporting agents | `backend/app/agents/desk.py`, `backend/app/graph/pipeline.py` |
 | Live streamed analysis | Every step (ingest, guard, ML, debate turns, judge) streams to the UI over SSE | `GET /api/runs/{id}/stream`, `frontend/src/components/chat/LiveAnalysis.tsx`, `ResearchTheatre.tsx` |
-| Calibrated forecast | Pooled LightGBM, isotonic calibration, purged walk-forward validation, shrinkage toward 50%, per-prediction feature contributions | `backend/app/ml/forecaster.py`, `features.py` |
+| Calibrated forecast | Pooled LightGBM, peer-rank calibration, purged walk-forward validation, shrinkage toward 50%, per-prediction feature contributions | `backend/app/ml/forecaster.py`, `features.py` |
 | Bounded LLM judgement | Final probability = ML probability shifted by at most ±0.4 log-odds, with a stated reason | `pipeline.py` (`judge`), `config.py` |
 | Metric engine | Dozens of research-backed parameters per stock across 10 pillars (growth, quality, safety, valuation, momentum and risk, smart money, expectations, news, macro, governance). Piotroski, Altman Z, Beneish M included. Numbers come only from code | `backend/app/metrics/engine.py`, [METRICS.md](METRICS.md) |
 | Hybrid retrieval | Passages with stable ids, BM25 search, optional dense retrieval with rank fusion | `backend/app/retrieval/store.py` |

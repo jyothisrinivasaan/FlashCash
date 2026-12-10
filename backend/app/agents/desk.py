@@ -13,6 +13,7 @@ import re
 
 from ..guard.injection import spotlight
 from ..llm import call_structured, llm_available
+from ..ml.forecaster import rank_phrase
 from ..ml.sentiment import _lexicon
 from ..retrieval.store import Passage
 from ..schemas import (
@@ -43,7 +44,14 @@ def ml_block(ml: dict, sentiment: dict) -> str:
     drivers = "; ".join(f"{d['label']} pushes {'up' if d['push'] > 0 else 'down'}" for d in ml.get("drivers", [])[:5])
     return (
         f"Quant model: calibrated probability {ml['prob_beat_index']:.0%} that the stock beats NIFTY 50 "
-        f"over the next {ml['horizon_days']} trading days. Main drivers: {drivers}. "
+        f"over the next {ml['horizon_days']} trading days. "
+        + (
+            f"Against its peers it {rank_phrase(ml.get('peer_rank'))}; the model's real skill is this ordering, "
+            "so the probability stays near the base rate. "
+            if ml.get("peer_rank")
+            else ""
+        )
+        + f"Main drivers: {drivers}. "
         f"News sentiment ({sentiment.get('model')}): {sentiment.get('score', 0):+.2f} on -1..+1 "
         f"from {sentiment.get('n', 0)} items."
     )

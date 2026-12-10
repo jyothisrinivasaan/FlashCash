@@ -14,7 +14,9 @@ import CompanyStory from './CompanyStory'
 import KeyMetricsExplained from './KeyMetricsExplained'
 import Memo from './Memo'
 import { pillarScores } from '../../scores'
+import CompanyLogo from '../CompanyLogo'
 import type { CompanyStory as Story, DebateTurn, RunResult, StockMetrics } from '../../types'
+import { rankWords } from '../PeerRankBar'
 
 const SIDE = {
   bull: { color: '#22c55e', icon: TrendingUp, label: 'Bull', align: 'self-start' },
@@ -211,9 +213,7 @@ export default function LiveAnalysis({
     >
       {/* header */}
       <div className="flex items-center gap-3 px-5 pt-4">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-teal-500 flex items-center justify-center font-black">
-          {(story?.name || symbol)[0]}
-        </div>
+        <CompanyLogo symbol={symbol} name={story?.name} size={40} />
         <div className="min-w-0">
           <p className="font-semibold leading-tight truncate">{story?.name || symbol}</p>
           <p className="text-[11px] text-muted">
@@ -282,7 +282,9 @@ export default function LiveAnalysis({
                   <Dots p={result.final_prob} color={color} />
                   <p className="text-xs text-muted max-w-[220px]">
                     {Math.round(result.final_prob * 100)} of 100 similar situations beat the market. Quant model{' '}
-                    {pct(result.ml.prob_beat_index, 1)}, adjusted by the Judge.
+                    {pct(result.ml.prob_beat_index, 1)}
+                    {result.ml.peer_rank ? `, ranking ${rankWords(result.ml.peer_rank)} today` : ''}, adjusted by the
+                    Judge.
                   </p>
                 </div>
               </div>

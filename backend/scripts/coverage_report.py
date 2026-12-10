@@ -61,7 +61,7 @@ L += [
     "",
 ]
 L.append(
-    "**Reading the probability columns:** the walk-forward test found a very small edge (Brier 0.2498 vs 0.2499 for a coin flip), so the calibrated model is deliberately shrunk toward the base rate and sits near 50.8% for every stock. Differences between stocks come from the 10 evidence pillars and the Judge's bounded, reasoned shift, not from the ML number alone."
+    "**Reading the probability columns:** the model's skill is ranking stocks against each other on the same day (rank correlation +0.042; its top fifth beat NIFTY 53% of the time against 50% for the bottom fifth), so each probability is the peer rank turned into odds around the long-run base rate. The odds stay near 50%; read them together with the peer rank, the 10 evidence pillars and the Judge's bounded, reasoned shift."
 )
 out = Path(__file__).resolve().parents[2] / "docs" / "COVERAGE.md"
 out.write_text("\n".join(L), encoding="utf-8")

@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import IconArray from './IconArray'
+import PeerRankBar from './PeerRankBar'
 import { pct } from '../api'
 import type { ModelMetrics, RunResult } from '../types'
 
@@ -50,6 +51,7 @@ export default function ForecastPanel({ result }: { result: RunResult }) {
             </div>
           )}
         </div>
+        {result.ml.peer_rank && <PeerRankBar rank={result.ml.peer_rank} />}
         {/* how the number is built */}
         <div className="flex items-center gap-2 flex-wrap text-sm">
           <span className="rounded-lg bg-emerald-500/15 border border-emerald-600/40 px-3 py-1.5">
@@ -90,16 +92,28 @@ export default function ForecastPanel({ result }: { result: RunResult }) {
             </ResponsiveContainer>
           </div>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-center">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-center">
           {[
+            [
+              'Ranking skill',
+              m.rank_ic != null ? `${m.rank_ic >= 0 ? '+' : ''}${m.rank_ic.toFixed(3)}` : '—',
+              m.rank_ic_positive_days != null
+                ? `right order on ${Math.round(m.rank_ic_positive_days * 100)}% of days`
+                : 'same-day rank correlation',
+            ],
+            [
+              'Top vs bottom fifth',
+              (() => {
+                const q = m.quintiles
+                if (!q || q.length < 5) return '—'
+                const d = (q[4].avg_excess_20d - q[0].avg_excess_20d) * 100
+                return `${d >= 0 ? '+' : ''}${d.toFixed(2)}%`
+              })(),
+              'extra return over 20 days',
+            ],
             ['Brier score', m.brier?.toFixed(4), `coin flip ${m.brier_baseline?.toFixed(4)}`],
             ['AUC', m.auc?.toFixed(3), '0.5 = no skill'],
             ['Tested on', m.n_oof?.toLocaleString(), `predictions · ${m.n_train_stocks ?? ''} stocks`],
-            [
-              'Shrink to 50%',
-              m.shrink != null ? `${Math.round((1 - m.shrink) * 100)}%` : '—',
-              'honesty when the edge is small',
-            ],
           ].map(([a, b, c]) => (
             <div key={a} className="rounded-lg border border-line p-2">
               <p className="text-[10px] text-sage-500">{a}</p>
@@ -109,8 +123,9 @@ export default function ForecastPanel({ result }: { result: RunResult }) {
           ))}
         </div>
         <p className="text-[11px] text-sage-500">
-          The model's edge over a coin flip is small, and we tell you so. That is why the desk shows evidence, not just
-          a number.
+          Over 20 days no honest model can say "70%" for a large company's stock. This model's real skill is ordering
+          stocks against each other, so it tells you the rank, keeps the odds close to 50%, and the desk shows the
+          evidence.
         </p>
       </div>
     </div>
