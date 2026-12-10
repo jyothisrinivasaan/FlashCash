@@ -13,6 +13,7 @@ import pandas as pd
 from ..data.cache import cached
 from ..data.listing import EQUITY_LIST_URL, equities
 from ..data.prices import history
+from ..errors import DATA_ERRORS
 
 log = logging.getLogger(__name__)
 
@@ -48,8 +49,8 @@ def new_listings(n: int = 10) -> dict:
                 item["days"] = int((c.index[-1] - c.index[0]).days)
                 dd = c / c.cummax() - 1
                 item["worst_fall"] = round(float(dd.min()), 4)
-            except Exception:
-                log.debug("build: degraded gracefully", exc_info=True)
+            except DATA_ERRORS:
+                log.debug("listing history unavailable for %s", r["symbol"], exc_info=True)
                 item["since_listing"] = None
             out.append(item)
             if len(out) >= n:

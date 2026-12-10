@@ -7,6 +7,7 @@ from typing import Any
 
 from rapidfuzz import fuzz
 
+from ..errors import DATA_ERRORS, PARSE_ERRORS
 from .cache import cached
 from .official import _nse, quote
 from .universe import get_stock
@@ -26,8 +27,7 @@ def _get(path: str) -> Any:  # noqa: ANN401 - raw NSE JSON payload
 def _f(x: object, default: float | None = None) -> float | None:
     try:
         return float(str(x).replace(",", "").strip())
-    except Exception:
-        log.debug("_f: degraded gracefully", exc_info=True)
+    except PARSE_ERRORS:
         return default
 
 
@@ -301,6 +301,6 @@ def surveillance() -> set[str]:
 
     try:
         return set(cached("nse_asm", "all", DAY, fetch))
-    except Exception:
-        log.debug("surveillance: degraded gracefully", exc_info=True)
+    except DATA_ERRORS:
+        log.info("NSE surveillance list unavailable", exc_info=True)
         return set()

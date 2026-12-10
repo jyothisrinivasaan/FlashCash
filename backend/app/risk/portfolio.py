@@ -18,6 +18,7 @@ import pandas as pd
 from ..config import CASH_FLOOR, MAX_DRAWDOWN, MAX_POSITION, MAX_SECTOR
 from ..data.prices import closes, company_info
 from ..data.universe import UNIVERSE
+from ..errors import DATA_ERRORS
 
 log = logging.getLogger(__name__)
 
@@ -63,8 +64,13 @@ def rate_hike_sensitivity(px: pd.DataFrame | None = None, window: int = 5) -> di
 
 
 def build_portfolio(forecasts: dict[str, float], profile: dict | None = None, capital: float = 1_000_000) -> dict:
+    from cvxpy.error import SolverError
     from pypfopt import BlackLittermanModel, EfficientFrontier, HRPOpt, risk_models
     from pypfopt.black_litterman import market_implied_prior_returns, market_implied_risk_aversion
+    from pypfopt.exceptions import OptimizationError
+
+    # infeasible or ill-conditioned problems (numpy's LinAlgError is a ValueError)
+    optimiser_errors = (OptimizationError, SolverError, ValueError, KeyError)
 
     lim = _limits(profile)
     px_all = closes("10y")
@@ -78,8 +84,8 @@ def build_portfolio(forecasts: dict[str, float], profile: dict | None = None, ca
     for s in syms:
         try:
             mcaps[s] = float(company_info(s).get("marketCap") or 0) or 1e11
-        except Exception:
-            log.debug("build_portfolio: degraded gracefully", exc_info=True)
+        except DATA_ERRORS:
+            log.info("market cap unavailable for %s; neutral prior used", s, exc_info=True)
             mcaps[s] = 1e11
     delta = market_implied_risk_aversion(px["NIFTY"])
     prior = market_implied_prior_returns(mcaps, delta, cov)
@@ -96,12 +102,12 @@ def build_portfolio(forecasts: dict[str, float], profile: dict | None = None, ca
         ef.add_sector_constraints({s: SECTOR_OF[s] for s in syms}, {}, sector_upper)
         try:
             w = ef.max_sharpe(risk_free_rate=0.065)
-        except Exception:
-            log.debug("build_portfolio: degraded gracefully", exc_info=True)
+        except optimiser_errors as e:
+            log.info("max-Sharpe infeasible (%r); using minimum volatility", e)
             w = ef.min_volatility()
         w = dict(ef.clean_weights())
-    except Exception as e:
-        log.debug("build_portfolio: degraded gracefully", exc_info=True)
+    except optimiser_errors as e:
+        log.info("Black-Litterman failed (%r); using HRP", e)
         method = f"HRP fallback ({type(e).__name__})"
         w = dict(HRPOpt(prices.pct_change().dropna()).optimize())
         w = {k: min(v, lim["max_position"]) for k, v in w.items()}

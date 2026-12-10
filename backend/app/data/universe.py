@@ -9,6 +9,8 @@ from __future__ import annotations
 import logging
 from dataclasses import asdict, dataclass
 
+from ..errors import DATA_ERRORS
+
 log = logging.getLogger(__name__)
 
 
@@ -89,6 +91,6 @@ def ensure(symbol: str) -> Stock:
             import yfinance as yf
 
             sector = (yf.Ticker(f"{row['symbol']}.NS").info or {}).get("sector") or "Other"
-        except Exception:
-            log.debug("ensure: degraded gracefully", exc_info=True)
+        except DATA_ERRORS:
+            log.info("sector lookup failed for %s; using Other", row["symbol"], exc_info=True)
         return register(row["symbol"], row["name"].replace(" Limited", ""), sector)

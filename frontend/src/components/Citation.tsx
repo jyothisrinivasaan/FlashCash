@@ -24,7 +24,7 @@ function highlight(passage: string, quote: string) {
   return (
     <>
       {passage.slice(0, i)}
-      <mark className="bg-violet-500/40 text-white rounded px-0.5">{passage.slice(i, i + quote.length)}</mark>
+      <mark className="bg-brand-500/40 text-ink rounded px-0.5">{passage.slice(i, i + quote.length)}</mark>
       {passage.slice(i + quote.length)}
     </>
   )
@@ -45,13 +45,13 @@ export default function Citation({ n, c }: { n: number; c: Cite }) {
         {n}
       </button>
       {open && (
-        <span className="absolute z-50 left-0 top-6 w-[360px] max-w-[80vw] rounded-xl border border-line bg-ink p-3 shadow-2xl text-left">
+        <span className="absolute z-50 left-0 top-6 w-[360px] max-w-[80vw] rounded-xl border border-line bg-canvas p-3 shadow-2xl text-left">
           <span className="flex items-center gap-2 text-[11px] mb-1.5">
             <ShieldCheck size={12} color={color} /> <span style={{ color }}>{label} source</span>
-            <span className="text-slate-500 truncate">· {c.source}</span>
+            <span className="text-sage-500 truncate">· {c.source}</span>
           </span>
-          <span className="block text-xs font-semibold text-slate-200 mb-1">{c.title}</span>
-          <span className="block text-[11px] text-slate-400 leading-relaxed max-h-40 overflow-auto">
+          <span className="block text-xs font-semibold text-sage-800 mb-1">{c.title}</span>
+          <span className="block text-[11px] text-sage-600 leading-relaxed max-h-40 overflow-auto">
             {highlight(c.passage, c.quote)}
           </span>
           {c.url && (
@@ -59,7 +59,7 @@ export default function Citation({ n, c }: { n: number; c: Cite }) {
               href={c.url}
               target="_blank"
               rel="noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-[11px] text-sky-400 hover:underline"
+              className="mt-2 inline-flex items-center gap-1 text-[11px] text-teal-700 hover:underline"
             >
               <ExternalLink size={11} /> open source
             </a>

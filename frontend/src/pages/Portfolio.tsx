@@ -18,7 +18,8 @@ import {
 } from 'recharts'
 import { CloudLightning, Play } from 'lucide-react'
 import { api, inr, pct } from '../api'
-import { getProfile, markVisited } from '../progress'
+import { getProfile, markVisited, riskLimits } from '../progress'
+import { isHistorical, type RateHikeStress, type StressResult } from '../types'
 import { Card, Disclosure, Eyebrow, Skeleton, StationHeader } from '../components/ui'
 
 const COLORS = [
@@ -57,7 +58,7 @@ export default function Portfolio() {
   const capital = 1_000_000
   const q = useQuery({
     queryKey: ['portfolio', profile?.label],
-    queryFn: () => api.portfolio(profile ? ({ ...profile, label: undefined } as any) : {}, capital),
+    queryFn: () => api.portfolio(riskLimits(profile), capital),
   })
   const [mine, setMine] = useState<Record<string, number>>({})
   const [storm, setStorm] = useState(0)
@@ -67,7 +68,7 @@ export default function Portfolio() {
     () =>
       Object.entries(p?.weights ?? {})
         .filter(([k]) => k !== 'CASH')
-        .sort((a: any, b: any) => b[1] - a[1]) as [string, number][],
+        .sort((a, b) => b[1] - a[1]),
     [p],
   )
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function Portfolio() {
   const lim = p?.limits ?? { max_position: 0.2, max_sector: 0.35 }
   const sectorOf = useQuery({ queryKey: ['universe'], queryFn: api.universe })
   const secMap: Record<string, string> = Object.fromEntries(
-    (sectorOf.data?.stocks ?? []).map((s: any) => [s.symbol, s.sector]),
+    (sectorOf.data?.stocks ?? []).map((s) => [s.symbol, s.sector]),
   )
   const myTotal = Object.values(mine).reduce((a, b) => a + b, 0)
   const mySectors: Record<string, number> = {}
@@ -99,7 +100,7 @@ export default function Portfolio() {
       {q.isLoading ? (
         <Skeleton className="h-96" />
       ) : q.isError ? (
-        <p className="text-red-400">{String(q.error)}</p>
+        <p className="text-red-600">{String(q.error)}</p>
       ) : (
         p && (
           <>
@@ -123,7 +124,7 @@ export default function Portfolio() {
                       </Pie>
                       <Tooltip
                         contentStyle={{ background: '#ffffff', border: '1px solid #e6ebe4' }}
-                        formatter={(v: any, n: any) => [`${pct(Number(v), 1)} · ${inr(Number(v) * capital)}`, n]}
+                        formatter={(v, n) => [`${pct(Number(v), 1)} · ${inr(Number(v) * capital)}`, n]}
                       />
                     </PieChart>
                   </ResponsiveContainer>
@@ -136,16 +137,16 @@ export default function Portfolio() {
                         style={{ background: k === 'CASH' ? '#d3dacf' : COLORS[i % COLORS.length] }}
                       />
                       {k}
-                      <span className="ml-auto text-slate-400">{pct(v as number, 1)}</span>
+                      <span className="ml-auto text-sage-600">{pct(v as number, 1)}</span>
                     </div>
                   ))}
                 </div>
-                <p className={`mt-3 text-xs ${p.limit_breaches.length ? 'text-red-400' : 'text-emerald-400'}`}>
+                <p className={`mt-3 text-xs ${p.limit_breaches.length ? 'text-red-600' : 'text-green-700'}`}>
                   {p.limit_breaches.length
                     ? `Limit breaches: ${p.limit_breaches.join(', ')}`
                     : '✓ All position and sector limits respected'}
                 </p>
-                <p className="text-xs text-slate-400 mt-1">{p.drawdown_note}</p>
+                <p className="text-xs text-sage-600 mt-1">{p.drawdown_note}</p>
               </Card>
 
               <Card>
@@ -175,7 +176,7 @@ export default function Portfolio() {
                         </div>
                       )
                     })}
-                    <p className={`text-xs mt-1 ${myTotal > 100 ? 'text-red-400' : 'text-slate-400'}`}>
+                    <p className={`text-xs mt-1 ${myTotal > 100 ? 'text-red-600' : 'text-sage-600'}`}>
                       Invested {myTotal}% · cash {Math.max(0, 100 - myTotal)}% {myTotal > 100 && '(over 100%!)'}
                     </p>
                   </div>
@@ -197,7 +198,7 @@ export default function Portfolio() {
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center">
                         <p className="text-2xl font-extrabold">{Math.round(diversification * 100)}</p>
-                        <p className="text-[10px] text-slate-400">diversification</p>
+                        <p className="text-[10px] text-sage-600">diversification</p>
                       </div>
                     </div>
                     <div className="w-full flex flex-col gap-1">
@@ -207,7 +208,7 @@ export default function Portfolio() {
                           <div key={s} className="text-[11px]">
                             <div className="flex justify-between">
                               <span>{s}</span>
-                              <span className={over ? 'text-red-400 font-bold' : ''}>{v}%</span>
+                              <span className={over ? 'text-red-600 font-bold' : ''}>{v}%</span>
                             </div>
                             <div className="h-1.5 rounded bg-line relative overflow-hidden">
                               <div
@@ -219,7 +220,7 @@ export default function Portfolio() {
                                 }}
                               />
                               <div
-                                className="absolute top-0 h-full w-0.5 bg-white/60"
+                                className="absolute top-0 h-full w-0.5 bg-tint"
                                 style={{ left: `${lim.max_sector * 100}%` }}
                               />
                             </div>
@@ -245,9 +246,9 @@ export default function Portfolio() {
                 ],
               ].map(([a, b, c]) => (
                 <Card key={a as string}>
-                  <p className="text-[11px] text-slate-400">{a}</p>
+                  <p className="text-[11px] text-sage-600">{a}</p>
                   <p className="text-2xl font-bold mt-1">{b}</p>
-                  <p className="text-[10px] text-slate-500 mt-1">{c}</p>
+                  <p className="text-[10px] text-sage-500 mt-1">{c}</p>
                 </Card>
               ))}
             </div>
@@ -257,72 +258,70 @@ export default function Portfolio() {
                 <CloudLightning color="#ef4444" />
                 <div>
                   <Eyebrow color="#15803d">Station 9 · weather the storm</Eyebrow>
-                  <p className="text-sm text-slate-400">Replay real crises on this exact portfolio.</p>
+                  <p className="text-sm text-sage-600">Replay real crises on this exact portfolio.</p>
                 </div>
               </div>
               <div className="grid md:grid-cols-3 gap-4">
-                {p.stress
-                  .filter((s: any) => s.path)
-                  .map((s: any, i: number) => (
-                    <div key={s.scenario} className="rounded-xl border border-line p-4">
-                      <div className="flex justify-between items-start">
-                        <p className="text-sm font-semibold">{s.label}</p>
-                        <button
-                          onClick={() => setStorm(i + 1 + Math.random())}
-                          className="text-xs flex items-center gap-1 text-sky-400"
-                        >
-                          <Play size={12} /> play
-                        </button>
-                      </div>
-                      <div className="h-28 mt-2">
-                        <ResponsiveContainer>
-                          <LineChart key={storm} data={s.path.map((v: number, k: number) => ({ k, v: v * capital }))}>
-                            <YAxis hide domain={['auto', 'auto']} />
-                            <ReferenceLine y={capital} stroke="#52625a" strokeDasharray="3 3" />
-                            <Line
-                              type="monotone"
-                              dataKey="v"
-                              stroke={s.portfolio_return < 0 ? '#ef4444' : '#22c55e'}
-                              dot={false}
-                              strokeWidth={2}
-                              animationDuration={2500}
-                            />
-                            <Tooltip
-                              contentStyle={{ background: '#ffffff', border: '1px solid #e6ebe4' }}
-                              formatter={(v: any) => inr(Number(v))}
-                              labelFormatter={() => ''}
-                            />
-                          </LineChart>
-                        </ResponsiveContainer>
-                      </div>
-                      <div className="flex justify-between text-xs mt-2">
-                        <span>
-                          Portfolio{' '}
-                          <b className={s.portfolio_return < 0 ? 'text-red-400' : 'text-emerald-400'}>
-                            {pct(s.portfolio_return, 1)}
-                          </b>
-                        </span>
-                        <span>
-                          NIFTY <b>{pct(s.nifty_return, 1)}</b>
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-1">
-                        Worst holding: {s.worst_holding} ({pct(s.worst_holding_return, 0)})
-                      </p>
+                {p.stress.filter(isHistorical).map((s, i) => (
+                  <div key={s.scenario} className="rounded-xl border border-line p-4">
+                    <div className="flex justify-between items-start">
+                      <p className="text-sm font-semibold">{s.label}</p>
+                      <button
+                        onClick={() => setStorm(i + 1 + Math.random())}
+                        className="text-xs flex items-center gap-1 text-teal-700"
+                      >
+                        <Play size={12} /> play
+                      </button>
                     </div>
-                  ))}
+                    <div className="h-28 mt-2">
+                      <ResponsiveContainer>
+                        <LineChart key={storm} data={s.path.map((v: number, k: number) => ({ k, v: v * capital }))}>
+                          <YAxis hide domain={['auto', 'auto']} />
+                          <ReferenceLine y={capital} stroke="#52625a" strokeDasharray="3 3" />
+                          <Line
+                            type="monotone"
+                            dataKey="v"
+                            stroke={s.portfolio_return < 0 ? '#ef4444' : '#22c55e'}
+                            dot={false}
+                            strokeWidth={2}
+                            animationDuration={2500}
+                          />
+                          <Tooltip
+                            contentStyle={{ background: '#ffffff', border: '1px solid #e6ebe4' }}
+                            formatter={(v) => inr(Number(v))}
+                            labelFormatter={() => ''}
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="flex justify-between text-xs mt-2">
+                      <span>
+                        Portfolio{' '}
+                        <b className={s.portfolio_return < 0 ? 'text-red-600' : 'text-green-700'}>
+                          {pct(s.portfolio_return, 1)}
+                        </b>
+                      </span>
+                      <span>
+                        NIFTY <b>{pct(s.nifty_return, 1)}</b>
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-sage-500 mt-1">
+                      Worst holding: {s.worst_holding} ({pct(s.worst_holding_return, 0)})
+                    </p>
+                  </div>
+                ))}
               </div>
               {p.stress
-                .filter((s: any) => s.scenario === 'rate_hike_50bp')
-                .map((s: any) => (
+                .filter((s: StressResult): s is RateHikeStress => !isHistorical(s))
+                .map((s) => (
                   <div key="rh" className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
                     <p className="text-sm font-semibold">{s.label}</p>
-                    <p className="text-xs text-slate-300 mt-1">
+                    <p className="text-xs text-sage-700 mt-1">
                       Expected 5-day move vs NIFTY:{' '}
-                      <b className={s.portfolio_excess_vs_nifty < 0 ? 'text-red-400' : 'text-emerald-400'}>
+                      <b className={s.portfolio_excess_vs_nifty < 0 ? 'text-red-600' : 'text-green-700'}>
                         {pct(s.portfolio_excess_vs_nifty, 2)}
                       </b>
-                      . Most hurt: {s.most_hurt.map((m: any) => `${m[0]} (${pct(m[1], 1)})`).join(', ')}
+                      . Most hurt: {s.most_hurt.map(([sym, move]) => `${sym} (${pct(move, 1)})`).join(', ')}
                     </p>
                   </div>
                 ))}
@@ -359,13 +358,13 @@ export default function Portfolio() {
                       <YAxis tick={{ fill: '#6b7a70', fontSize: 10 }} tickFormatter={(v) => inr(v)} width={60} />
                       <Tooltip
                         contentStyle={{ background: '#ffffff', border: '1px solid #e6ebe4' }}
-                        formatter={(v: any) => inr(Number(v))}
+                        formatter={(v) => inr(Number(v))}
                       />
                       <Bar dataKey="v" fill="#f97316" radius={4} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-sage-600">
                   Total ≈ <b>{inr(costs.total)}</b> each time you buy, and again when you sell. Overtrading quietly eats
                   returns (Barber & Odean 2000).
                 </p>
@@ -376,7 +375,7 @@ export default function Portfolio() {
         )
       )}
       <div className="flex justify-end mt-6">
-        <button onClick={() => nav('/judge')} className="px-5 py-2.5 rounded-xl bg-white text-black font-semibold">
+        <button onClick={() => nav('/judge')} className="px-5 py-2.5 rounded-xl bg-forest text-white font-semibold">
           Next: Report card & control room →
         </button>
       </div>

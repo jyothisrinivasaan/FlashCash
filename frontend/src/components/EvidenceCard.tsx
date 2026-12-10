@@ -2,22 +2,7 @@ import { useState } from 'react'
 import { BookOpen } from 'lucide-react'
 import { FlagDot, FLAG_COLOR, PercentileBar, SourceLink, Sparkline } from './ui'
 
-export type Metric = {
-  id: string
-  pillar: string
-  name: string
-  value: number | null
-  display: string
-  better?: string | null
-  why: string
-  research: string
-  source: string
-  source_url: string
-  as_of?: string
-  series?: { x: string; y: number; url?: string; source?: string }[]
-  flag?: string | null
-  percentile?: number | null
-}
+import type { Metric } from '../types'
 
 export default function EvidenceCard({ m }: { m: Metric }) {
   const [open, setOpen] = useState(false)
@@ -25,12 +10,12 @@ export default function EvidenceCard({ m }: { m: Metric }) {
   const isChecklist = m.id === 'piotroski'
   const isNews = m.id === 'news_sentiment'
   return (
-    <div className="rounded-xl border border-line bg-ink/60 p-4 hover:border-slate-600 transition flex flex-col gap-2">
+    <div className="rounded-xl border border-line bg-canvas/60 p-4 hover:border-sage-400 transition flex flex-col gap-2">
       <div className="flex items-start gap-2">
         <FlagDot flag={m.flag} />
-        <p className="text-xs text-slate-400 leading-snug flex-1">{m.name}</p>
+        <p className="text-xs text-sage-600 leading-snug flex-1">{m.name}</p>
       </div>
-      <p className="text-xl font-bold tracking-tight" style={{ color: m.flag ? color : '#f1f5f9' }}>
+      <p className="text-xl font-bold tracking-tight" style={{ color: m.flag ? color : '#0f2e22' }}>
         {m.display}
       </p>
       {isChecklist && m.series && (
@@ -38,7 +23,7 @@ export default function EvidenceCard({ m }: { m: Metric }) {
           {m.series.map((c) => (
             <span key={c.x} className="text-[11px] flex items-center gap-1.5">
               <span style={{ color: c.y ? '#22c55e' : '#ef4444' }}>{c.y ? '✔' : '✘'}</span>{' '}
-              <span className="text-slate-400">{c.x}</span>
+              <span className="text-sage-600">{c.x}</span>
             </span>
           ))}
         </div>
@@ -60,8 +45,8 @@ export default function EvidenceCard({ m }: { m: Metric }) {
                 {h.y > 0 ? '+' : ''}
                 {h.y.toFixed(2)}
               </span>
-              <span className="text-slate-300 line-clamp-2">
-                {h.x} <span className="text-slate-500">· {h.source}</span>
+              <span className="text-sage-700 line-clamp-2">
+                {h.x} <span className="text-sage-500">· {h.source}</span>
               </span>
             </a>
           ))}
@@ -69,17 +54,17 @@ export default function EvidenceCard({ m }: { m: Metric }) {
       )}
       {!isChecklist && !isNews && m.series && m.series.length > 2 && <Sparkline data={m.series} color={color} />}
       <PercentileBar value={m.percentile} />
-      <p className="text-[12px] text-slate-400 leading-snug">{m.why}</p>
+      <p className="text-[12px] text-sage-600 leading-snug">{m.why}</p>
       <button
         onClick={() => setOpen(!open)}
-        className="text-[11px] text-violet-300 flex items-center gap-1 w-fit hover:underline"
+        className="text-[11px] text-brand-700 flex items-center gap-1 w-fit hover:underline"
       >
         <BookOpen size={11} /> {open ? 'Hide research' : 'Why this matters (research)'}
       </button>
-      {open && <p className="text-[11px] text-violet-200/80 bg-violet-500/10 rounded-lg px-2 py-1.5">{m.research}</p>}
+      {open && <p className="text-[11px] text-brand-700/80 bg-brand-500/10 rounded-lg px-2 py-1.5">{m.research}</p>}
       <div className="mt-auto pt-1 flex items-center justify-between gap-2">
         <SourceLink href={m.source_url} label={m.source} />
-        {m.as_of && <span className="text-[10px] text-slate-500 shrink-0">as of {m.as_of.slice(0, 11)}</span>}
+        {m.as_of && <span className="text-[10px] text-sage-500 shrink-0">as of {m.as_of.slice(0, 11)}</span>}
       </div>
     </div>
   )

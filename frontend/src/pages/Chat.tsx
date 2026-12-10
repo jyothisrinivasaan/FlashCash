@@ -30,14 +30,26 @@ import {
   Cell,
 } from 'recharts'
 import { api, inr, pct } from '../api'
-import { getProfile } from '../progress'
+import { getProfile, riskLimits } from '../progress'
+import { pillarScores } from '../scores'
 import LiveAnalysis from '../components/chat/LiveAnalysis'
 import UnlistedAnalysis from '../components/chat/UnlistedAnalysis'
 import SmartMoney from '../components/SmartMoney'
 import Compass from '../components/Compass'
 import { SourceLink } from '../components/ui'
+import {
+  isHistorical,
+  type ChatReply,
+  type DeskUpdate,
+  type Discover,
+  type KgImpact,
+  type LearnAnswer,
+  type Portfolio,
+  type StockMetrics,
+} from '../types'
 
-type Msg = { id: string; role: 'user' | 'bot'; text?: string; card?: any }
+type Card = ChatReply | ({ type: 'update' } & DeskUpdate)
+type Msg = { id: string; role: 'user' | 'bot'; text?: string | null; card?: Card }
 const uid = () => Math.random().toString(36).slice(2)
 const COLORS = [
   '#22c55e',
@@ -83,7 +95,7 @@ export default function Chat() {
           since.current = r.now
           setMsgs((m) => [
             ...m,
-            ...r.updates.map((u: any) => ({ id: uid(), role: 'bot' as const, card: { type: 'update', ...u } })),
+            ...r.updates.map((u) => ({ id: uid(), role: 'bot' as const, card: { type: 'update' as const, ...u } })),
           ])
         }
       } catch {
@@ -114,8 +126,8 @@ export default function Chat() {
     <div className="mx-auto max-w-4xl px-4 flex flex-col min-h-[calc(100vh-7rem)]">
       {empty ? (
         <div className="flex-1 flex flex-col items-center justify-center text-center py-10">
-          <span className="inline-flex items-center gap-2 rounded-full border border-violet-300/25 bg-violet-400/10 px-3.5 py-1 text-[11px] font-semibold tracking-[0.18em] uppercase text-violet-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> AI research desk · paper trading only
+          <span className="inline-flex items-center gap-2 rounded-full border border-brand-700/25 bg-brand-300/10 px-3.5 py-1 text-[11px] font-semibold tracking-[0.18em] uppercase text-brand-700">
+            <span className="w-1.5 h-1.5 rounded-full bg-green-600" /> AI research desk · paper trading only
           </span>
           <motion.h1
             initial={{ opacity: 0, y: 12 }}
@@ -129,10 +141,10 @@ export default function Chat() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.3 }}
-            className="text-slate-300 mt-4 max-w-xl text-[15px] leading-relaxed"
+            className="text-sage-700 mt-4 max-w-xl text-[15px] leading-relaxed"
           >
             Where speed meets smart finance. 12 AI agents read the filings, check the news for rumours,{' '}
-            <b className="text-white">argue it out in front of you</b>, and give you honest odds, with proof for every
+            <b className="text-ink">argue it out in front of you</b>, and give you honest odds, with proof for every
             claim.
           </motion.p>
           <div className="grid sm:grid-cols-2 gap-2.5 mt-8 w-full">
@@ -153,7 +165,7 @@ export default function Chat() {
               </motion.button>
             ))}
           </div>
-          <p className="text-[11px] text-slate-500 mt-7">
+          <p className="text-[11px] text-sage-500 mt-7">
             All ~2,600 NSE-listed companies · live NSE, RBI & market data · English · हिन्दी · தமிழ் · education, not
             advice
           </p>
@@ -178,7 +190,7 @@ export default function Chat() {
                       <Bot size={16} />
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col gap-2">
-                      {m.text && <p className="text-[15px] text-slate-100 leading-relaxed">{m.text}</p>}
+                      {m.text && <p className="text-[15px] text-sage-900 leading-relaxed">{m.text}</p>}
                       {m.card && <BotCard card={m.card} onSend={send} />}
                     </div>
                   </div>
@@ -187,7 +199,7 @@ export default function Chat() {
             ))}
           </AnimatePresence>
           {busy && (
-            <p role="status" aria-live="polite" className="text-xs text-slate-500 pl-11">
+            <p role="status" aria-live="polite" className="text-xs text-sage-500 pl-11">
               thinking…
             </p>
           )}
@@ -201,7 +213,7 @@ export default function Chat() {
             e.preventDefault()
             send(input)
           }}
-          className={`flex items-end gap-2 rounded-2xl glass px-3 py-2 shadow-[0_20px_50px_-20px_#15803d] ${newsMode ? 'border-amber-500/70' : 'focus-within:border-violet-500/70'}`}
+          className={`flex items-end gap-2 rounded-2xl glass px-3 py-2 shadow-[0_20px_50px_-20px_#15803d] ${newsMode ? 'border-amber-500/70' : 'focus-within:border-brand-500/70'}`}
         >
           <button
             type="button"
@@ -209,7 +221,7 @@ export default function Chat() {
             aria-pressed={newsMode}
             onClick={() => setNewsMode(!newsMode)}
             title="Paste news for the desk to verify (judge test)"
-            className={`p-2 rounded-lg ${newsMode ? 'bg-amber-400 text-black' : 'text-slate-400 hover:text-white'}`}
+            className={`p-2 rounded-lg ${newsMode ? 'bg-amber-600 text-white' : 'text-sage-600 hover:text-ink'}`}
           >
             <Newspaper size={18} />
           </button>
@@ -245,7 +257,7 @@ export default function Chat() {
   )
 }
 
-function BotCard({ card, onSend }: { card: any; onSend: (t: string, prov?: string) => void }) {
+function BotCard({ card, onSend }: { card: Card; onSend: (t: string, prov?: string) => void }) {
   switch (card.type) {
     case 'analyze':
       return <LiveAnalysis runId={card.run_id} symbol={card.symbol} />
@@ -260,11 +272,11 @@ function BotCard({ card, onSend }: { card: any; onSend: (t: string, prov?: strin
     case 'need_provenance':
       return (
         <div className="flex flex-wrap gap-2">
-          {card.options.map((o: any) => (
+          {card.options.map((o) => (
             <button
               key={o.id}
               onClick={() => onSend(card.pending, o.id)}
-              className="text-xs px-3 py-1.5 rounded-full border border-amber-500/60 text-amber-200 hover:bg-amber-500/10"
+              className="text-xs px-3 py-1.5 rounded-full border border-amber-500/60 text-amber-800 hover:bg-amber-500/10"
             >
               {o.label}
             </button>
@@ -274,7 +286,7 @@ function BotCard({ card, onSend }: { card: any; onSend: (t: string, prov?: strin
     case 'refuse':
       return (
         <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-3">
-          <p className="text-xs text-red-300 font-bold flex items-center gap-1">
+          <p className="text-xs text-red-700 font-bold flex items-center gap-1">
             <ShieldAlert size={13} /> Guardrail: no tips or promised returns
           </p>
           <div className="flex flex-wrap gap-2 mt-2">
@@ -282,7 +294,7 @@ function BotCard({ card, onSend }: { card: any; onSend: (t: string, prov?: strin
               <button
                 key={s}
                 onClick={() => onSend(s)}
-                className="text-xs px-3 py-1.5 rounded-full border border-line hover:border-slate-500"
+                className="text-xs px-3 py-1.5 rounded-full border border-line hover:border-sage-500"
               >
                 {s}
               </button>
@@ -295,8 +307,8 @@ function BotCard({ card, onSend }: { card: any; onSend: (t: string, prov?: strin
         <div className="rounded-xl border border-line bg-panel/60 p-3">
           <p className="text-sm leading-relaxed">{card.answer}</p>
           <div className="mt-2 flex flex-col gap-0.5">
-            {(card.citations || []).map((c: any) => (
-              <p key={c.n} className="text-[11px] text-slate-400">
+            {(card.citations || []).map((c) => (
+              <p key={c.n} className="text-[11px] text-sage-600">
                 [{c.n}] {c.source} <SourceLink href={c.url} label="open" />
               </p>
             ))}
@@ -325,7 +337,7 @@ function BotCard({ card, onSend }: { card: any; onSend: (t: string, prov?: strin
     case 'update':
       return (
         <div className="flex flex-col gap-2">
-          <p className="text-xs text-sky-300 flex items-center gap-1">
+          <p className="text-xs text-teal-700 flex items-center gap-1">
             <Bell size={13} /> Desk update (autonomous): {card.symbol}: {card.reason}. Re-researching (was{' '}
             {pct(card.prev_prob)}).
           </p>
@@ -337,12 +349,12 @@ function BotCard({ card, onSend }: { card: any; onSend: (t: string, prov?: strin
   }
 }
 
-function DiscoverCard({ data, onSend }: { data: any; onSend: (t: string) => void }) {
-  const isNew = data.kind === 'new_listings'
+function DiscoverCard({ data, onSend }: { data: Discover; onSend: (t: string) => void }) {
   return (
-    <div className="rounded-3xl bg-white/[0.025] ring-1 ring-white/[0.07] p-5">
-      <div className="flex flex-col divide-y divide-white/[0.06]">
-        {data.items.map((it: any, i: number) => {
+    <div className="rounded-3xl bg-tint ring-1 ring-white/[0.07] p-5">
+      <div className="flex flex-col divide-y divide-line">
+        {data.items.map((it, i) => {
+          const isNew = !('score' in it)
           const v = isNew ? it.since_listing : it.score / 100
           const pos = isNew ? (v ?? 0) >= 0 : true
           return (
@@ -354,21 +366,21 @@ function DiscoverCard({ data, onSend }: { data: any; onSend: (t: string) => void
               onClick={() => onSend(`Forecast ${isNew ? it.name.replace(/ Limited$/i, '') : it.symbol}`)}
               className="flex items-center gap-4 py-3 text-left group"
             >
-              <span className="w-6 text-white/30 text-sm tabular-nums">{i + 1}</span>
+              <span className="w-6 text-muted text-sm tabular-nums">{i + 1}</span>
               <div className="flex-1 min-w-0">
-                <p className="font-medium truncate group-hover:text-violet-200">{isNew ? it.name : it.name}</p>
-                <p className="text-[11px] text-white/40 truncate">
+                <p className="font-medium truncate group-hover:text-brand-700">{it.name}</p>
+                <p className="text-[11px] text-muted truncate">
                   {it.symbol} ·{' '}
                   {isNew
                     ? `listed ${it.listed}${it.worst_fall != null ? ` · worst fall ${pct(it.worst_fall, 0)}` : ''}`
                     : `${it.sector} · ${it.why
-                        .map((w: any) => `${w.name.split(' (')[0]} ${w.display}`)
+                        .map((w) => `${w.name.split(' (')[0]} ${w.display}`)
                         .slice(0, 2)
                         .join(' · ')}`}
                 </p>
               </div>
               <div className="w-36 hidden sm:block">
-                <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                <div className="h-1.5 rounded-full bg-tint overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${Math.min(100, Math.abs(v ?? 0) * 100)}%` }}
@@ -379,48 +391,52 @@ function DiscoverCard({ data, onSend }: { data: any; onSend: (t: string) => void
                 </div>
               </div>
               <span
-                className={`w-16 text-right text-sm font-semibold tabular-nums ${isNew ? (pos ? 'text-emerald-300' : 'text-red-300') : 'text-white'}`}
+                className={`w-16 text-right text-sm font-semibold tabular-nums ${isNew ? (pos ? 'text-green-700' : 'text-red-700') : 'text-ink'}`}
               >
                 {isNew ? (v == null ? '—' : `${v >= 0 ? '+' : ''}${pct(v, 0)}`) : `${it.score}`}
               </span>
-              <ArrowRight size={14} className="text-white/20 group-hover:text-white/70" />
+              <ArrowRight size={14} className="text-muted group-hover:text-ink" />
             </motion.button>
           )
         })}
       </div>
-      <p className="text-[12px] text-white/45 mt-3 leading-relaxed">
-        {isNew ? 'Return since listing on the right. ' : 'Pillar score out of 100 on the right. '}
+      <p className="text-[12px] text-muted mt-3 leading-relaxed">
+        {data.kind === 'new_listings'
+          ? 'Return since listing on the right. '
+          : 'Pillar score out of 100 on the right. '}
         {data.note}
       </p>
-      {isNew && <SourceLink href={data.source} label="Listing dates: NSE official equity list" />}
+      {data.kind === 'new_listings' && (
+        <SourceLink href={data.source} label="Listing dates: NSE official equity list" />
+      )}
     </div>
   )
 }
 
-function LearnCard({ a, onSend }: { a: any; onSend: (t: string) => void }) {
+function LearnCard({ a, onSend }: { a: LearnAnswer; onSend: (t: string) => void }) {
   return (
-    <div className="rounded-3xl bg-white/[0.025] ring-1 ring-white/[0.07] p-5 flex flex-col gap-4">
+    <div className="rounded-3xl bg-tint ring-1 ring-white/[0.07] p-5 flex flex-col gap-4">
       <div>
-        <p className="text-[11px] uppercase tracking-[0.2em] text-violet-300/70">Learn</p>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-brand-700/70">Learn</p>
         <h3 className="text-2xl font-semibold tracking-tight mt-1">{a.title}</h3>
-        <p className="text-[15px] text-white/80 mt-2 leading-relaxed">{a.simple}</p>
+        <p className="text-[15px] text-muted mt-2 leading-relaxed">{a.simple}</p>
       </div>
       <div className="grid md:grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-violet-500/[0.08] p-4">
-          <p className="text-[11px] text-violet-200/70 mb-1">Think of it like</p>
-          <p className="text-[14px] text-white/85">{a.analogy}</p>
+        <div className="rounded-2xl bg-brand-500/[0.08] p-4">
+          <p className="text-[11px] text-brand-700/70 mb-1">Think of it like</p>
+          <p className="text-[14px] text-muted">{a.analogy}</p>
         </div>
-        <div className="rounded-2xl bg-cyan-500/[0.07] p-4">
-          <p className="text-[11px] text-cyan-200/70 mb-1">Quick example (made-up numbers)</p>
-          <p className="text-[14px] text-white/85">{a.example}</p>
+        <div className="rounded-2xl bg-teal-600/[0.07] p-4">
+          <p className="text-[11px] text-teal-700/70 mb-1">Quick example (made-up numbers)</p>
+          <p className="text-[14px] text-muted">{a.example}</p>
         </div>
         <div className="rounded-2xl bg-emerald-500/[0.07] p-4">
-          <p className="text-[11px] text-emerald-200/70 mb-1">Rule of thumb</p>
-          <p className="text-[14px] text-white/85">{a.rule_of_thumb}</p>
+          <p className="text-[11px] text-green-800/70 mb-1">Rule of thumb</p>
+          <p className="text-[14px] text-muted">{a.rule_of_thumb}</p>
         </div>
         <div className="rounded-2xl bg-amber-500/[0.07] p-4">
-          <p className="text-[11px] text-amber-200/70 mb-1">Beginners often get this wrong</p>
-          <p className="text-[14px] text-white/85">{a.watch_out}</p>
+          <p className="text-[11px] text-amber-800/70 mb-1">Beginners often get this wrong</p>
+          <p className="text-[14px] text-muted">{a.watch_out}</p>
         </div>
       </div>
       {a.try_next?.length > 0 && (
@@ -429,7 +445,7 @@ function LearnCard({ a, onSend }: { a: any; onSend: (t: string) => void }) {
             <button
               key={s}
               onClick={() => onSend(s)}
-              className="text-xs px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.1]"
+              className="text-xs px-3.5 py-2 rounded-full bg-tint hover:bg-tint-strong"
             >
               {s}
             </button>
@@ -440,16 +456,16 @@ function LearnCard({ a, onSend }: { a: any; onSend: (t: string) => void }) {
   )
 }
 
-function FeedCard({ card }: { card: any }) {
+function FeedCard({ card }: { card: Extract<ChatReply, { type: 'feed' }> }) {
   const tierLabel = card.tier === 1 ? 'official source' : card.tier === 2 ? 'news outlet' : 'unverified source'
   return (
     <div className="flex flex-col gap-2">
       <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs">
-        <b className="text-amber-300">Feed item</b> · "{card.title}" · {tierLabel} (tier {card.tier}) · passes the
+        <b className="text-amber-700">Feed item</b> · "{card.title}" · {tierLabel} (tier {card.tier}) · passes the
         5-layer guard before any agent sees it
       </div>
       {Object.entries(card.runs).map(([sym, rid]) => (
-        <LiveAnalysis key={rid as string} runId={rid as string} symbol={sym} compact feedDocId={card.doc_id} />
+        <LiveAnalysis key={rid} runId={rid} symbol={sym} compact feedDocId={card.doc_id} />
       ))}
     </div>
   )
@@ -457,16 +473,13 @@ function FeedCard({ card }: { card: any }) {
 
 function PortfolioCard() {
   const nav = useNavigate()
-  const [p, setP] = useState<any>(null)
+  const [p, setP] = useState<Portfolio | null>(null)
   useEffect(() => {
-    const pr = getProfile()
-    api.portfolio(pr ? ({ ...pr, label: undefined } as any) : {}).then(setP)
+    api.portfolio(riskLimits(getProfile())).then(setP)
   }, [])
-  if (!p) return <p className="text-xs text-slate-500">Risk Manager is optimising (Black-Litterman + CVaR)…</p>
-  const w = Object.entries(p.weights) as [string, number][]
-  const worst = p.stress
-    .filter((s: any) => s.portfolio_return != null)
-    .sort((a: any, b: any) => a.portfolio_return - b.portfolio_return)[0]
+  if (!p) return <p className="text-xs text-sage-500">Risk Manager is optimising (Black-Litterman + CVaR)…</p>
+  const w = Object.entries(p.weights)
+  const worst = p.stress.filter(isHistorical).sort((a, b) => a.portfolio_return - b.portfolio_return)[0]
   return (
     <div className="rounded-xl border border-line bg-panel/60 p-3 grid sm:grid-cols-[180px_1fr] gap-4 items-center">
       <div className="h-44">
@@ -485,7 +498,7 @@ function PortfolioCard() {
               ))}
             </Pie>
             <Tooltip
-              formatter={(v: any) => pct(Number(v), 1)}
+              formatter={(v) => pct(Number(v), 1)}
               contentStyle={{ background: '#ffffff', border: '1px solid #e6ebe4' }}
             />
           </PieChart>
@@ -495,13 +508,13 @@ function PortfolioCard() {
         <p className="text-sm font-semibold">
           {inr(1_000_000)} paper portfolio · {p.method}
         </p>
-        <p className="text-slate-400">
+        <p className="text-sage-600">
           {w
             .slice(0, 6)
             .map(([k, v]) => `${k} ${pct(v, 0)}`)
             .join(' · ')}
         </p>
-        <p className={p.limit_breaches.length ? 'text-red-400' : 'text-emerald-400'}>
+        <p className={p.limit_breaches.length ? 'text-red-600' : 'text-green-700'}>
           {p.limit_breaches.length
             ? p.limit_breaches.join(', ')
             : `✓ within limits: ≤${pct(p.limits.max_position, 0)} per stock, ≤${pct(p.limits.max_sector, 0)} per sector`}
@@ -512,13 +525,13 @@ function PortfolioCard() {
         </p>
         {worst && (
           <p>
-            Stress test: {worst.label}: portfolio <b className="text-red-400">{pct(worst.portfolio_return, 1)}</b> vs
+            Stress test: {worst.label}: portfolio <b className="text-red-600">{pct(worst.portfolio_return, 1)}</b> vs
             NIFTY {pct(worst.nifty_return, 1)}
           </p>
         )}
         <button
           onClick={() => nav('/portfolio')}
-          className="self-start mt-1 text-xs px-3 py-1.5 rounded-lg bg-white text-black font-semibold"
+          className="self-start mt-1 text-xs px-3 py-1.5 rounded-lg bg-forest text-white font-semibold"
         >
           Open & adjust →
         </button>
@@ -549,20 +562,20 @@ const KEY_METRICS = [
 
 function CompareCard({ symbols }: { symbols: string[] }) {
   const nav = useNavigate()
-  const [rows, setRows] = useState<any[] | null>(null)
+  const [rows, setRows] = useState<StockMetrics[] | null>(null)
   const [probs, setProbs] = useState<Record<string, number>>({})
   useEffect(() => {
     Promise.all(symbols.map((s) => api.metrics(s))).then(setRows)
     api
       .forecastAll()
-      .then((f) => setProbs(Object.fromEntries(f.forecasts.map((x: any) => [x.symbol, x.prob_final ?? x.prob_ml]))))
+      .then((f) => setProbs(Object.fromEntries(f.forecasts.map((x) => [x.symbol, x.prob_final ?? x.prob_ml ?? 0.5]))))
   }, [symbols])
-  if (!rows) return <p className="text-xs text-slate-500">gathering ~80 metrics for each…</p>
-  const data = rows[0].pillar_meta.map((p: any) => ({
+  if (!rows) return <p className="text-xs text-sage-500">gathering ~80 metrics for each…</p>
+  const data = rows[0].pillar_meta.map((p) => ({
     pillar: p.label,
     ...Object.fromEntries(rows.map((r) => [r.symbol, r.pillars[p.id]?.score ?? 0])),
   }))
-  const byId = rows.map((r) => Object.fromEntries(r.metrics.map((m: any) => [m.id, m])))
+  const byId = rows.map((r) => Object.fromEntries(r.metrics.map((m) => [m.id, m])))
   const wins = rows.map(() => 0)
   const table = KEY_METRICS.map(([id, label]) => {
     const cells = byId.map((b) => b[id])
@@ -583,8 +596,8 @@ function CompareCard({ symbols }: { symbols: string[] }) {
           <div key={r.symbol} className="flex flex-col items-center">
             <Compass
               prob={probs[r.symbol] ?? 0.5}
-              strength={Object.values(r.pillars).filter((p: any) => p.score != null).length / 10}
-              pillars={Object.fromEntries(Object.entries(r.pillars).map(([k, v]: any) => [k, v.score]))}
+              strength={Object.values(r.pillars).filter((p) => p.score != null).length / 10}
+              pillars={pillarScores(r)}
               size={150}
               label={r.symbol}
             />
@@ -619,7 +632,7 @@ function CompareCard({ symbols }: { symbols: string[] }) {
       <div className="overflow-x-auto">
         <table className="w-full text-[12px]">
           <thead>
-            <tr className="text-slate-500">
+            <tr className="text-sage-500">
               <th className="text-left font-normal py-1">Key number</th>
               {rows.map((r, i) => (
                 <th key={r.symbol} className="text-right font-semibold" style={{ color: COLORS[i] }}>
@@ -631,13 +644,13 @@ function CompareCard({ symbols }: { symbols: string[] }) {
           <tbody>
             {table.map((t) => (
               <tr key={t.id} className="border-t border-line/60">
-                <td className="py-1 text-slate-300" title={t.cells.find(Boolean)?.why}>
+                <td className="py-1 text-sage-700" title={t.cells.find(Boolean)?.why}>
                   {t.label}
                 </td>
                 {t.cells.map((c, i) => (
                   <td
                     key={i}
-                    className={`text-right py-1 ${t.best === i ? 'font-bold text-emerald-300' : 'text-slate-400'}`}
+                    className={`text-right py-1 ${t.best === i ? 'font-bold text-green-700' : 'text-sage-600'}`}
                   >
                     {t.best === i && '★ '}
                     {c ? (
@@ -663,13 +676,13 @@ function CompareCard({ symbols }: { symbols: string[] }) {
           <button
             key={s}
             onClick={() => nav(`/desk/${encodeURIComponent(s)}`)}
-            className="text-xs px-3 py-1.5 rounded-lg border border-line hover:border-slate-500"
+            className="text-xs px-3 py-1.5 rounded-lg border border-line hover:border-sage-500"
           >
             {s} full report →
           </button>
         ))}
       </div>
-      <p className="text-[10px] text-slate-500">
+      <p className="text-[10px] text-sage-500">
         ★ = better on that number (direction from research, e.g. lower debt is better). Each value links to its source.
         Stars count evidence, not a recommendation.
       </p>
@@ -678,17 +691,17 @@ function CompareCard({ symbols }: { symbols: string[] }) {
 }
 
 function ImpactCard({ node }: { node: string }) {
-  const [d, setD] = useState<any>(null)
+  const [d, setD] = useState<KgImpact | null>(null)
   useEffect(() => {
     api.kgImpact(node).then(setD)
   }, [node])
-  if (!d) return <p className="text-xs text-slate-500">propagating through the knowledge graph…</p>
+  if (!d) return <p className="text-xs text-sage-500">propagating through the knowledge graph…</p>
   return (
     <div className="rounded-xl border border-line bg-panel/60 p-3 flex flex-col gap-1.5">
-      {d.impacted.slice(0, 10).map((x: any) => (
+      {d.impacted.slice(0, 10).map((x) => (
         <div key={x.id} className="flex items-center gap-2 text-xs">
           <span className="w-24 font-semibold">{x.symbol}</span>
-          <span className="w-16 text-slate-500">{x.sector}</span>
+          <span className="w-16 text-sage-500">{x.sector}</span>
           <div className="flex-1 h-2 rounded bg-line overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
@@ -704,7 +717,7 @@ function ImpactCard({ node }: { node: string }) {
           </span>
         </div>
       ))}
-      <p className="text-[10px] text-slate-500 mt-1">
+      <p className="text-[10px] text-sage-500 mt-1">
         Red = historically hurt, green = helped. Measured from real past events (e.g. the 6 RBI hikes of 2022–23),
         spread via personalized PageRank.
       </p>

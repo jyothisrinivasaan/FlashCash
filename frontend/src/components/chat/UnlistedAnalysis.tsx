@@ -16,6 +16,7 @@ import { api, streamRun, type ProgressEvent } from '../../api'
 import { speak } from '../../i18n'
 import Citation from '../Citation'
 import { SourceLink } from '../ui'
+import type { UnlistedResult } from '../../types'
 
 const SIDE = {
   bull: { color: '#22c55e', icon: TrendingUp, label: 'Bull', align: 'self-start' },
@@ -40,7 +41,7 @@ const STEPS = [
 export default function UnlistedAnalysis({ runId, name }: { runId: string; name: string }) {
   const { i18n } = useTranslation()
   const [events, setEvents] = useState<ProgressEvent[]>([])
-  const [result, setResult] = useState<any>(null)
+  const [result, setResult] = useState<UnlistedResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(
     () =>
@@ -48,7 +49,7 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
         runId,
         (e) => setEvents((x) => [...x, e]),
         async (status) => {
-          const r = await api.run(runId)
+          const r = await api.run<UnlistedResult>(runId)
           if (status === 'done' && r.result) setResult(r.result)
           else
             setError(
@@ -78,7 +79,7 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
           return (
             <span
               key={id}
-              className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full border ${active ? 'border-violet-400 text-violet-200 bg-violet-500/15' : reached.has(id) ? 'border-emerald-700 text-emerald-300' : 'border-line text-slate-600'}`}
+              className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full border ${active ? 'border-brand-300 text-brand-700 bg-brand-500/15' : reached.has(id) ? 'border-emerald-700 text-green-700' : 'border-line text-sage-400'}`}
             >
               {active && <Loader2 size={9} className="inline animate-spin mr-1" />}
               {label}
@@ -87,7 +88,7 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
         })}
       </div>
       {running && current && (
-        <p className="px-4 pb-2 text-[11px] text-slate-400 truncate">
+        <p className="px-4 pb-2 text-[11px] text-sage-600 truncate">
           {current.agent ? `${current.agent}: ` : ''}
           {current.msg}
         </p>
@@ -99,12 +100,12 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
           <motion.div
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-xl border border-sky-600/50 bg-sky-500/5 p-3 flex gap-3 items-start"
+            className="rounded-xl border border-teal-700/50 bg-teal-700/5 p-3 flex gap-3 items-start"
           >
-            <SearchX className="text-sky-300 shrink-0" size={20} />
+            <SearchX className="text-teal-700 shrink-0" size={20} />
             <div>
               <p className="text-sm font-semibold">Proof: not listed on NSE</p>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-sage-700">
                 Searched all <b>{proof.checked.toLocaleString()}</b> companies in NSE's official list of listed
                 equities: no match for "{name}". Its shares can't be bought on the exchange.
               </p>
@@ -113,22 +114,22 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
           </motion.div>
         )}
         {guard && (
-          <p className="text-[11px] text-slate-400">
-            <ShieldCheck size={11} className="inline text-emerald-400 mr-1" />
+          <p className="text-[11px] text-sage-600">
+            <ShieldCheck size={11} className="inline text-green-700 mr-1" />
             {guard.accepted} verified evidence items · {guard.quarantined.length} kept out as unverified ·{' '}
             {guard.blocked.length} blocked
           </p>
         )}
 
         {/* news evidence wall */}
-        {result?.news?.length > 0 && (
-          <div className="rounded-xl bg-ink/40 p-3">
-            <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">
+        {result && result.news.length > 0 && (
+          <div className="rounded-xl bg-canvas/40 p-3">
+            <p className="text-[10px] uppercase tracking-widest text-sage-500 mb-2">
               Evidence: news, last 90 days ({result.sentiment.model} sentiment {result.sentiment.score >= 0 ? '+' : ''}
               {result.sentiment.score})
             </p>
             <div className="flex flex-col gap-1 max-h-60 overflow-auto pr-1">
-              {result.news.map((n: any, i: number) => (
+              {result.news.map((n, i) => (
                 <a
                   key={i}
                   href={n.url}
@@ -143,8 +144,8 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
                     {n.score > 0 ? '+' : ''}
                     {n.score.toFixed(2)}
                   </span>
-                  <span className="text-[12px] text-slate-200 flex-1 line-clamp-1">{n.title}</span>
-                  <span className="text-[10px] text-slate-500 shrink-0 w-28 truncate text-right">
+                  <span className="text-[12px] text-sage-800 flex-1 line-clamp-1">{n.title}</span>
+                  <span className="text-[10px] text-sage-500 shrink-0 w-28 truncate text-right">
                     {n.source}
                     {n.status !== 'accepted' ? ' · unverified' : ''}
                   </span>
@@ -156,11 +157,11 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
 
         {/* debate */}
         {debate.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-xl bg-ink/40 p-3">
-            <p className="text-[10px] uppercase tracking-widest text-slate-500">Live debate</p>
+          <div className="flex flex-col gap-2 rounded-xl bg-canvas/40 p-3">
+            <p className="text-[10px] uppercase tracking-widest text-sage-500">Live debate</p>
             <AnimatePresence initial={false}>
-              {debate.map((t: any, i: number) => {
-                const S = SIDE[t.position as keyof typeof SIDE]
+              {debate.map((t, i) => {
+                const S = SIDE[t.position]
                 const Icon = S.icon
                 return (
                   <motion.div
@@ -172,26 +173,26 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
                   >
                     <p className="text-[10px] font-bold flex items-center gap-1" style={{ color: S.color }}>
                       <Icon size={11} /> {S.label}{' '}
-                      <span className="text-slate-500 font-normal">
+                      <span className="text-sage-500 font-normal">
                         evidence {'●'.repeat(t.strength)}
                         {'○'.repeat(4 - t.strength)}
                       </span>
                     </p>
-                    <p className="text-[12px] text-slate-200 leading-snug mt-0.5">{t.argument}</p>
+                    <p className="text-[12px] text-sage-800 leading-snug mt-0.5">{t.argument}</p>
                   </motion.div>
                 )
               })}
             </AnimatePresence>
           </div>
         )}
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p className="text-sm text-red-600">{error}</p>}
 
         {/* verdict */}
         {v && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-6">
               <div>
-                <p className="text-[11px] text-slate-400">Risk for a first-time investor</p>
+                <p className="text-[11px] text-sage-600">Risk for a first-time investor</p>
                 <div className="flex gap-1 mt-1">
                   {[1, 2, 3, 4].map((k) => (
                     <motion.span
@@ -209,31 +210,31 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-400">Evidence quality</p>
+                <p className="text-[11px] text-sage-600">Evidence quality</p>
                 <p className="text-lg font-bold">{v.evidence_quality}</p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-400">Buy on the exchange?</p>
+                <p className="text-[11px] text-sage-600">Buy on the exchange?</p>
                 <p className="text-lg font-bold">
                   {v.can_retail_buy_on_exchange ? (
-                    <span className="text-emerald-400">Yes</span>
+                    <span className="text-green-700">Yes</span>
                   ) : (
-                    <span className="text-red-400">No: not listed</span>
+                    <span className="text-red-600">No: not listed</span>
                   )}
                 </p>
               </div>
             </div>
             <p className="text-sm font-semibold">{v.headline}</p>
-            <p className="text-[13px] text-slate-300 leading-relaxed">
-              <Gavel size={12} className="inline text-amber-400 mr-1" />
+            <p className="text-[13px] text-sage-700 leading-relaxed">
+              <Gavel size={12} className="inline text-amber-700 mr-1" />
               {v.thesis}
             </p>
             {v.key_claims?.length > 0 && (
               <div className="flex flex-col gap-1">
-                {v.key_claims.map((c: any, i: number) => {
-                  const k = cites.findIndex((x: any) => x.doc_id.split('#')[0] === c.doc_id.split('#')[0])
+                {v.key_claims.map((c, i) => {
+                  const k = cites.findIndex((x) => x.doc_id.split('#')[0] === c.doc_id.split('#')[0])
                   return (
-                    <p key={i} className={`text-[12px] ${k >= 0 ? 'text-slate-300' : 'text-slate-500 line-through'}`}>
+                    <p key={i} className={`text-[12px] ${k >= 0 ? 'text-sage-700' : 'text-sage-500 line-through'}`}>
                       • {c.text}
                       {k >= 0 && <Citation n={k + 1} c={cites[k]} />}
                     </p>
@@ -241,15 +242,15 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
                 })}
               </div>
             )}
-            <p className="text-[12px] text-amber-200/90 rounded-lg bg-amber-500/5 border border-amber-500/30 px-3 py-2">
+            <p className="text-[12px] text-amber-800/90 rounded-lg bg-amber-500/5 border border-amber-500/30 px-3 py-2">
               ⚠ {result.unlisted_risks}
             </p>
             {v.what_would_change_my_mind?.length > 0 && (
-              <div className="text-[12px] text-slate-400">
+              <div className="text-[12px] text-sage-600">
                 What would change this view: {v.what_would_change_my_mind.join(' · ')}
               </div>
             )}
-            <div className="flex flex-wrap gap-2 text-[11px] text-slate-500">
+            <div className="flex flex-wrap gap-2 text-[11px] text-sage-500">
               <span>
                 <BadgeCheck size={11} className="inline" /> {cites.length} citations verified
               </span>
@@ -257,11 +258,11 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
             </div>
             <button
               onClick={() => speak(`${v.headline}. ${v.thesis}`, i18n.language)}
-              className="self-start text-xs px-3 py-1.5 rounded-lg border border-line hover:border-slate-500 flex items-center gap-1"
+              className="self-start text-xs px-3 py-1.5 rounded-lg border border-line hover:border-sage-500 flex items-center gap-1"
             >
               <Volume2 size={12} /> Read to me
             </button>
-            <p className="text-[10px] text-slate-600">Education, not investment advice.</p>
+            <p className="text-[10px] text-sage-400">Education, not investment advice.</p>
           </motion.div>
         )}
       </div>

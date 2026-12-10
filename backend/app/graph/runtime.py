@@ -7,6 +7,8 @@ import threading
 import time
 from typing import TYPE_CHECKING
 
+from ..errors import STORE_ERRORS
+
 if TYPE_CHECKING:
     import sqlite3
 
@@ -54,9 +56,8 @@ def load_history() -> None:
             r = json.loads(res)
             HISTORY.setdefault(sym, []).append(r)
             RUNS[run_id] = {"symbol": sym, "events": [], "result": r, "status": "done", "started": ts}
-    except Exception as e:
-        log.debug("load_history: degraded gracefully", exc_info=True)
-        log.warning(f"[runtime] history not loaded: {e!r}")
+    except STORE_ERRORS as e:
+        log.warning("[runtime] history not loaded: %r", e)
 
 
 def finish_run(run_id: str, result: dict | None) -> None:
@@ -88,9 +89,8 @@ def finish_run(run_id: str, result: dict | None) -> None:
                     (run_id, result["symbol"], result["_ts"], json.dumps(result, default=str)),
                 )
                 con.commit()
-            except Exception as e:
-                log.debug("finish_run: degraded gracefully", exc_info=True)
-                log.warning(f"[runtime] could not persist run: {e!r}")
+            except STORE_ERRORS as e:
+                log.warning("[runtime] could not persist run %s: %r", run_id, e)
 
 
 PROVENANCE_TIER = {"official": 1, "major_outlet": 2, "social": 3, "unknown": 3}

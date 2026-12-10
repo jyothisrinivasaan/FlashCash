@@ -24,11 +24,11 @@ All paths are relative to `backend/` unless stated otherwise.
 
 | Control | Detail | Code | Tested in |
 |---|---|---|---|
-| Input limits | Every request body is a Pydantic model with length and count limits (feed item ≤ 20,000 chars, chat message ≤ 8,000, question ≤ 1,000, ≤ 20 tickers). Oversized or empty input is rejected with 422 before any LLM call | `app/main.py` | `tests/test_api_smoke.py` |
+| Input limits | Every request body is a Pydantic model with length and count limits (feed item ≤ 20,000 chars, chat message ≤ 8,000, question ≤ 1,000, ≤ 20 tickers). Oversized or empty input is rejected with 422 before any LLM call | `app/api/schemas.py` | `tests/test_api_smoke.py` |
 | Security headers | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, plus an `X-Disclosure` header on every response | `app/main.py` | `tests/test_api_smoke.py` |
 | CORS | Allow-list only (`CORS_ORIGINS`, default: the local dev server); `GET`/`POST` and `Content-Type` only. The deployed UI is same-origin | `app/config.py`, `app/main.py` | `tests/test_api_smoke.py`, `tests/test_config_env.py` |
 | Strict JSON | Non-finite numbers from live data are serialised as `null`, never as invalid JSON | `app/jsonsafe.py` | `tests/test_jsonsafe.py` |
-| Clean errors | Unknown symbols return a 404 with a message, never a stack trace | `app/main.py` | `tests/test_api_smoke.py` |
+| Clean errors | Unknown symbols return a 404 with a message, never a stack trace; unknown `/api/*` paths are never answered by the SPA fallback | `app/api/market.py`, `app/api/frontend.py` | `tests/test_api_smoke.py` |
 | Secrets | Keys are read from the environment or `backend/.env`, which is git-ignored (`.env.example` holds placeholders only). Placeholder keys are ignored. The container receives keys at run time via `--env-file`; none are baked into the image | `app/config.py`, `app/llm.py`, `.gitignore` | `tests/test_config_env.py`, `tests/test_llm_provider.py` |
 | Container | Slim base image, **unprivileged user** (uid 10001), health check, minimal build context (no tests, docs, caches or secrets) | `Dockerfile`, `.dockerignore` | CI build |
 | Transport | Served behind Caddy with automatic HTTPS (Let's Encrypt); the container port is published on `127.0.0.1` only, so only the proxy can reach it | `docs/DEPLOY_GCP.md` | n/a |
@@ -38,7 +38,7 @@ All paths are relative to `backend/` unless stated otherwise.
 
 ## 3. Static analysis
 
-`ruff` runs in CI with the **bandit (`S`)** security rules, **bugbear (`B`)**, **blind-except (`BLE`)** and **type-annotation (`ANN`)** rules enabled alongside style, import-order, naming and a McCabe complexity limit of 10 (config: `backend/pyproject.toml`). Each remaining `noqa` names its rule and the reason it is safe.
+`ruff` runs in CI with the **bandit (`S`)** security rules, **bugbear (`B`)**, **blind-except (`BLE`)** and **type-annotation (`ANN`)** rules enabled alongside style, import-order, naming and a McCabe complexity limit of 10 (config: `backend/pyproject.toml`). Each remaining `noqa` names its rule and the reason it is safe. Handlers catch named exception groups from `app/errors.py`; a broad `Exception` is caught only at thread boundaries (so a worker thread never dies silently) and in wrappers that log and re-raise.
 
 ## 4. Reporting a vulnerability
 

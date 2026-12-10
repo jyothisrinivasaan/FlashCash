@@ -57,7 +57,7 @@ export default function KnowYourself() {
   const [answers, setAnswers] = useState<number[]>([])
 
   const data = useMemo(() => crash.data?.series ?? [], [crash.data])
-  const bottomIdx = useMemo(() => data.findIndex((d: any) => d.date === crash.data?.bottom_date), [data, crash.data])
+  const bottomIdx = useMemo(() => data.findIndex((d) => d.date === crash.data?.bottom_date), [data, crash.data])
   const shown =
     step === 0
       ? data.slice(0, Math.max(1, Math.floor(bottomIdx * 0.5)))
@@ -121,7 +121,7 @@ export default function KnowYourself() {
                   />
                   <Tooltip
                     contentStyle={{ background: '#ffffff', border: '1px solid #e6ebe4' }}
-                    formatter={(v: any) => inr(Number(v))}
+                    formatter={(v) => inr(Number(v))}
                   />
                   <Area
                     type="monotone"
@@ -150,7 +150,7 @@ export default function KnowYourself() {
                     <p className="text-lg">
                       It's January 2020. You invest <b>{inr(100000)}</b> in the NIFTY 50.
                     </p>
-                    <p className="text-slate-400 text-sm mt-2">News of a new virus is spreading…</p>
+                    <p className="text-sage-600 text-sm mt-2">News of a new virus is spreading…</p>
                     <button
                       onClick={() => setStep(1)}
                       className="mt-4 px-4 py-2 rounded-lg bg-red-500 text-white font-semibold"
@@ -166,9 +166,9 @@ export default function KnowYourself() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
                   >
-                    <p className="text-sm text-red-300">{crash.data.bottom_date}</p>
-                    <p className="text-4xl font-extrabold text-red-400 mt-1">{inr(crash.data.bottom_value)}</p>
-                    <p className="text-slate-300 mt-1">
+                    <p className="text-sm text-red-700">{crash.data.bottom_date}</p>
+                    <p className="text-4xl font-extrabold text-red-600 mt-1">{inr(crash.data.bottom_value)}</p>
+                    <p className="text-sage-700 mt-1">
                       Your ₹1 lakh is down {Math.round((1 - crash.data.bottom_value / 100000) * 100)}%. Every headline
                       says it will get worse. What do you do?
                     </p>
@@ -197,7 +197,7 @@ export default function KnowYourself() {
                     <p className="text-lg font-semibold" style={{ color: outcome.color }}>
                       {outcome.text}
                     </p>
-                    <p className="text-slate-400 text-sm mt-3">
+                    <p className="text-sage-600 text-sm mt-3">
                       Losses hurt about twice as much as equal gains feel good (<i>loss aversion</i>, Kahneman & Tversky
                       1979). Knowing this about yourself is the first step.
                     </p>
@@ -206,7 +206,7 @@ export default function KnowYourself() {
                         setStep(0)
                         setChoice(null)
                       }}
-                      className="mt-3 text-xs text-sky-400 hover:underline"
+                      className="mt-3 text-xs text-teal-700 hover:underline"
                     >
                       Replay
                     </button>
@@ -235,7 +235,7 @@ export default function KnowYourself() {
                         return n.slice(0, QUIZ.length)
                       })
                     }
-                    className={`text-xs px-3 py-1.5 rounded-lg border ${answers[qi] === v ? 'bg-emerald-400 text-black border-emerald-400' : 'border-line hover:border-slate-500'}`}
+                    className={`text-xs px-3 py-1.5 rounded-lg border ${answers[qi] === v ? 'bg-green-600 text-white border-green-600' : 'border-line hover:border-sage-500'}`}
                   >
                     {label}
                   </button>
@@ -251,7 +251,7 @@ export default function KnowYourself() {
             className="mt-5 rounded-xl bg-emerald-500/10 border border-emerald-600/40 p-4 flex flex-wrap items-center gap-6"
           >
             <div>
-              <p className="text-xs text-emerald-300">You are</p>
+              <p className="text-xs text-green-700">You are</p>
               <p className="text-3xl font-extrabold">{profile.label}</p>
             </div>
             {[
@@ -261,18 +261,18 @@ export default function KnowYourself() {
               ['Cash kept', profile.cash_floor],
             ].map(([l, v]) => (
               <div key={l as string}>
-                <p className="text-[11px] text-slate-400">{l}</p>
+                <p className="text-[11px] text-sage-600">{l}</p>
                 <p className="text-xl font-bold">{Math.round((v as number) * 100)}%</p>
               </div>
             ))}
-            <p className="text-xs text-slate-400 w-full">
+            <p className="text-xs text-sage-600 w-full">
               The Risk Manager will enforce these limits on your paper portfolio.
             </p>
           </motion.div>
         )}
       </Card>
       <div className="flex justify-end mt-6">
-        <button onClick={() => nav('/desk/TCS')} className="px-5 py-2.5 rounded-xl bg-white text-black font-semibold">
+        <button onClick={() => nav('/desk/TCS')} className="px-5 py-2.5 rounded-xl bg-forest text-white font-semibold">
           Next: Meet the desk →
         </button>
       </div>

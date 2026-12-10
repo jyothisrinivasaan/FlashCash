@@ -24,6 +24,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from ..data.universe import UNIVERSE
+from ..errors import LLM_ERRORS
 from ..graph import runtime
 
 log = logging.getLogger(__name__)
@@ -199,9 +200,8 @@ def start_run(symbol: str, lang: str = "en") -> str:
     def work() -> None:
         try:
             run_analysis(symbol, lang, run_id)
-        except Exception as e:
-            log.debug("work: degraded gracefully", exc_info=True)
-            log.warning(f"[chat run {run_id}] failed: {e!r}")
+        except Exception:
+            log.warning("chat run %s failed", run_id, exc_info=True)  # thread boundary
 
     threading.Thread(target=work, daemon=True).start()
     return run_id
@@ -238,8 +238,8 @@ def llm_route(msg: str) -> RouteDecision | None:
         return None
     try:
         return call_structured(RouteDecision, ROUTER_PROMPT, f"Message: {msg}", agent="router", max_tokens=200)
-    except Exception:
-        log.debug("llm_route: degraded gracefully", exc_info=True)
+    except LLM_ERRORS:
+        log.info("LLM router unavailable; using the rules router", exc_info=True)
         return None
 
 

@@ -120,7 +120,7 @@ export default function Compass({
         {label ? `${label}: ` : ''}
         {dir}
       </p>
-      <p className="text-[10px] text-slate-500">{conf}</p>
+      <p className="text-[10px] text-sage-500">{conf}</p>
     </div>
   )
 }

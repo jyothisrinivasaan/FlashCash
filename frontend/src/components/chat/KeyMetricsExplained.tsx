@@ -1,7 +1,8 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Info } from 'lucide-react'
 import { SourceLink } from '../ui'
+import type { Metric } from '../../types'
 
 // Real investor terms, explained the way you'd explain them to a friend.
 const GLOSSARY: Record<string, { term: string; plain: string; rule: string; group: string }> = {
@@ -116,7 +117,7 @@ const GLOSSARY: Record<string, { term: string; plain: string; rule: string; grou
   analyst_consensus: {
     term: 'Analyst consensus',
     group: 'Expectations',
-    plain: 'Average professional rating: 1 = strong buy â€¦ 5 = sell.',
+    plain: 'Average professional rating: 1 = strong buy … 5 = sell.',
     rule: 'Useful but often optimistic.',
   },
   target_upside: {
@@ -128,7 +129,7 @@ const GLOSSARY: Record<string, { term: string; plain: string; rule: string; grou
 }
 const ORDER = Object.keys(GLOSSARY)
 
-export default function KeyMetricsExplained({ metrics }: { metrics: any[] }) {
+export default function KeyMetricsExplained({ metrics }: { metrics: Metric[] }) {
   const [open, setOpen] = useState<string | null>(null)
   const [all, setAll] = useState(false)
   const byId = Object.fromEntries((metrics || []).map((m) => [m.id, m]))
@@ -137,8 +138,8 @@ export default function KeyMetricsExplained({ metrics }: { metrics: any[] }) {
   if (!items.length) return null
   return (
     <div className="p-5">
-      <p className="text-[11px] uppercase tracking-[0.25em] text-slate-500">Key numbers, explained</p>
-      <p className="text-sm text-slate-400 mt-1">
+      <p className="text-[11px] uppercase tracking-[0.25em] text-sage-500">Key numbers, explained</p>
+      <p className="text-sm text-sage-600 mt-1">
         The terms real investors use, in plain words. Bars show where it ranks among India's 20 largest companies.
       </p>
       <div className="grid md:grid-cols-2 gap-2.5 mt-4">
@@ -180,14 +181,14 @@ export default function KeyMetricsExplained({ metrics }: { metrics: any[] }) {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.03 * i }}
-              className="rounded-xl border border-line bg-ink/50 p-3 cursor-pointer hover:border-slate-600"
+              className="rounded-xl border border-line bg-canvas/50 p-3 cursor-pointer hover:border-sage-400"
               onClick={() => setOpen(open === id ? null : id)}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[10px] text-slate-500">{g.group}</p>
+                  <p className="text-[10px] text-sage-500">{g.group}</p>
                   <p className="text-sm font-semibold flex items-center gap-1">
-                    {g.term} <Info size={11} className="text-slate-500" />
+                    {g.term} <Info size={11} className="text-sage-500" />
                   </p>
                 </div>
                 <div className="text-right shrink-0">
@@ -201,7 +202,7 @@ export default function KeyMetricsExplained({ metrics }: { metrics: any[] }) {
                   )}
                 </div>
               </div>
-              <p className="text-[12px] text-slate-300 mt-1">{g.plain}</p>
+              <p className="text-[12px] text-sage-700 mt-1">{g.plain}</p>
               {p != null && (
                 <div className="mt-2">
                   <div className="relative h-2 rounded-full bg-gradient-to-r from-red-500/40 via-amber-500/40 to-emerald-500/40">
@@ -209,21 +210,21 @@ export default function KeyMetricsExplained({ metrics }: { metrics: any[] }) {
                       initial={{ left: 0 }}
                       animate={{ left: `calc(${p * 100}% - 6px)` }}
                       transition={{ type: 'spring', stiffness: 60 }}
-                      className="absolute -top-1 w-3 h-4 rounded-sm bg-white shadow-[0_0_8px_#fff]"
+                      className="absolute -top-1 w-3 h-4 rounded-sm bg-forest text-white shadow-[0_0_8px_#fff]"
                     />
                   </div>
-                  <div className="flex justify-between text-[9px] text-slate-600 mt-0.5">
+                  <div className="flex justify-between text-[9px] text-sage-400 mt-0.5">
                     <span>weaker</span>
                     <span>stronger</span>
                   </div>
                 </div>
               )}
               {open === id && (
-                <div className="mt-2 text-[11px] rounded-lg bg-violet-500/10 px-2 py-1.5 text-violet-100">
+                <div className="mt-2 text-[11px] rounded-lg bg-brand-500/10 px-2 py-1.5 text-brand-800">
                   <p>
                     <b>Rule of thumb:</b> {g.rule}
                   </p>
-                  <p className="mt-1 text-violet-200/70">Research: {m.research}</p>
+                  <p className="mt-1 text-brand-700/70">Research: {m.research}</p>
                   <div className="mt-1">
                     <SourceLink href={m.source_url} label={m.source} />
                   </div>
@@ -234,7 +235,7 @@ export default function KeyMetricsExplained({ metrics }: { metrics: any[] }) {
         })}
       </div>
       {items.length > 8 && (
-        <button onClick={() => setAll(!all)} className="mt-3 text-xs text-sky-400 hover:underline">
+        <button onClick={() => setAll(!all)} className="mt-3 text-xs text-teal-700 hover:underline">
           {all ? 'Show fewer' : `Show all ${items.length} key numbers`}
         </button>
       )}

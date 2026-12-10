@@ -29,9 +29,9 @@ SKIP = ("stream", "{run_id}", "/api/kg/path")  # live-run state or required quer
 
 
 def _get_routes():
-    for r in app.routes:
-        path = getattr(r, "path", "")
-        if "GET" not in getattr(r, "methods", set()) or not path.startswith("/api") or any(s in path for s in SKIP):
+    """Every GET operation in the OpenAPI spec (the routers in app/api/ all publish there)."""
+    for path, ops in app.openapi()["paths"].items():
+        if "get" not in ops or any(s in path for s in SKIP):
             continue
         for k, v in SAMPLE.items():
             path = path.replace(k, v)
@@ -63,6 +63,14 @@ def test_security_and_disclosure_headers_are_set() -> None:
 def test_cors_rejects_unknown_origins() -> None:
     r = client.options("/api/health", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"})
     assert r.headers.get("access-control-allow-origin") != "https://evil.example"
+
+
+def test_every_api_route_is_registered() -> None:
+    assert len(app.openapi()["paths"]) == 28
+
+
+def test_spa_fallback_does_not_shadow_unknown_api_paths() -> None:
+    assert client.get("/api/does-not-exist").status_code == 404
 
 
 def test_unknown_symbol_is_a_clean_404() -> None:

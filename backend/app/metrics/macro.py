@@ -9,6 +9,7 @@ from ..data import nse_extra as nse
 from ..data.cache import cached
 from ..data.official import rbi_press_releases
 from ..data.prices import history
+from ..errors import DATA_ERRORS
 
 log = logging.getLogger(__name__)
 
@@ -64,24 +65,24 @@ def macro_dashboard() -> dict:
                         "source_url": f"https://finance.yahoo.com/quote/{code}",
                     }
                 )
-            except Exception as e:
-                log.debug("build: degraded gracefully", exc_info=True)
+            except DATA_ERRORS as e:
+                log.info("macro tile %s unavailable: %r", code, e)
                 tiles.append({"code": code, "label": label, "error": str(e)})
         out = {"tiles": tiles, "repo_rate": _repo_rate()}
         try:
             out["nse"] = nse.indices()
-        except Exception as e:
-            log.debug("build: degraded gracefully", exc_info=True)
+        except DATA_ERRORS as e:
+            log.info("NSE indices unavailable: %r", e)
             out["nse"] = {"error": str(e)}
         try:
             out["fii_dii"] = nse.fii_dii()
-        except Exception as e:
-            log.debug("build: degraded gracefully", exc_info=True)
+        except DATA_ERRORS as e:
+            log.info("FII/DII flows unavailable: %r", e)
             out["fii_dii"] = [{"error": str(e)}]
         try:
             out["rbi_releases"] = [{"title": d.title, "url": d.url, "date": d.published} for d in rbi_press_releases(6)]
-        except Exception:
-            log.debug("build: degraded gracefully", exc_info=True)
+        except DATA_ERRORS:
+            log.info("RBI press releases unavailable", exc_info=True)
             out["rbi_releases"] = []
         return out
 

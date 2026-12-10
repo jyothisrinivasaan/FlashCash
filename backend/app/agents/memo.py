@@ -12,6 +12,7 @@ import re
 from pydantic import BaseModel, Field
 
 from ..config import DISCLOSURE
+from ..errors import DATA_ERRORS
 from ..graph import runtime
 from ..llm import call_structured, llm_available
 
@@ -164,8 +165,8 @@ def build_memo(run_id: str) -> dict:
     road = road_ahead(sym, r["final_prob"])
     try:
         story = company_story(sym)
-    except Exception:
-        log.debug("build_memo: degraded gracefully", exc_info=True)
+    except DATA_ERRORS:
+        log.info("company story unavailable for %s", sym, exc_info=True)
         story = {}
 
     evidence = _memo_evidence(r["citations"], by_id)

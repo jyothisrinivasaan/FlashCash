@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { getProfile, markVisited, setProfile, visited, type Profile } from './progress'
+import { getProfile, markVisited, riskLimits, setProfile, visited, type Profile } from './progress'
 
 beforeEach(() => localStorage.clear())
 
@@ -42,5 +42,13 @@ describe('risk profile', () => {
   it('returns null for corrupted storage', () => {
     localStorage.setItem('risk-profile', '{oops')
     expect(getProfile()).toBeNull()
+  })
+
+  it('sends only the numeric limits to the portfolio builder', () => {
+    expect(riskLimits(cautious)).toEqual({ max_position: 0.1, max_sector: 0.25, max_drawdown: 0.1, cash_floor: 0.25 })
+  })
+
+  it('sends no limits before the quiz, so the server defaults apply', () => {
+    expect(riskLimits(null)).toEqual({})
   })
 })

@@ -23,6 +23,7 @@ from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, ValidationError
 
 from .config import DB_PATH, MODEL_FAST, MODEL_STRONG, OPENROUTER_API_KEY, OPENROUTER_BASE_URL
+from .errors import LLM_ERRORS, ProviderError
 
 log = logging.getLogger(__name__)
 
@@ -104,7 +105,7 @@ def _claude_code_invoke(system: str, user: str, tier: str, timeout: int = 180) -
         "cost": float(out.get("total_cost_usd") or 0),
     }
     if out.get("is_error") or "result" not in out:
-        raise RuntimeError(f"claude -p failed: {(proc.stderr or proc.stdout)[:300]}")
+        raise ProviderError(f"claude -p failed: {(proc.stderr or proc.stdout)[:300]}")
     return str(out["result"]), meta
 
 
@@ -183,9 +184,8 @@ def call_structured(
                 resp = chat.invoke(messages)
                 content = str(resp.content)
                 usage = (resp.response_metadata or {}).get("token_usage") or {}
-        except Exception as e:
-            log.debug("call_structured: degraded gracefully", exc_info=True)
-            log.warning(f"[llm] {agent} call failed ({type(e).__name__}: {str(e)[:200]}); agent abstains")
+        except LLM_ERRORS as e:
+            log.warning("[llm] %s call failed (%s: %.200s); agent abstains", agent, type(e).__name__, e)
             return None
         cost = float(usage.get("cost") or 0.0)
         with _lock:

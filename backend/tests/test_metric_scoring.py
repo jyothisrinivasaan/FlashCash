@@ -71,9 +71,9 @@ def test_average_pillars_ignores_missing_scores() -> None:
 
 @pytest.mark.parametrize("value", [None, float("nan"), float("inf"), -float("inf")])
 def test_invalid_numbers_are_rejected(value: float | None) -> None:
-    assert not engine._ok(value)
+    assert not engine.is_valid(value)
 
 
 @pytest.mark.parametrize("value", [0, 0.0, -3.5, 1e9])
 def test_valid_numbers_are_accepted(value: float) -> None:
-    assert engine._ok(value)
+    assert engine.is_valid(value)

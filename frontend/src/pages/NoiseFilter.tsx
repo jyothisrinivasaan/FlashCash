@@ -128,10 +128,10 @@ export default function NoiseFilter() {
                 >
                   <Icon color={l.color} />
                   <p className="font-semibold mt-2 text-sm">{l.title}</p>
-                  <p className="text-xs text-slate-400 mt-1">{l.text}</p>
+                  <p className="text-xs text-sage-600 mt-1">{l.text}</p>
                 </motion.div>
                 {k < LAYERS.length - 1 && (
-                  <ArrowRight className="text-slate-600 rotate-90 md:rotate-0 shrink-0" size={18} />
+                  <ArrowRight className="text-sage-400 rotate-90 md:rotate-0 shrink-0" size={18} />
                 )}
               </div>
             )
@@ -155,8 +155,8 @@ export default function NoiseFilter() {
               exit={{ opacity: 0, x: -30 }}
               className="mt-5"
             >
-              <div className="rounded-xl border border-line bg-ink p-5">
-                <p className="text-[11px] text-slate-500 mb-1">via {item.src}</p>
+              <div className="rounded-xl border border-line bg-canvas p-5">
+                <p className="text-[11px] text-sage-500 mb-1">via {item.src}</p>
                 <p className="text-xl font-bold leading-snug">{item.h}</p>
               </div>
               {guess === null ? (
@@ -182,11 +182,11 @@ export default function NoiseFilter() {
                     <p className="font-bold">
                       {guess === item.real ? 'Correct!' : 'Not quite.'} This is {item.real ? 'REAL' : 'a RUMOUR'}.
                     </p>
-                    <p className="text-sm text-slate-300 mt-1">{item.why}</p>
+                    <p className="text-sm text-sage-700 mt-1">{item.why}</p>
                   </div>
                   <button
                     onClick={next}
-                    className="mt-3 px-4 py-2 rounded-lg bg-white text-black font-semibold text-sm"
+                    className="mt-3 px-4 py-2 rounded-lg bg-forest text-white font-semibold text-sm"
                   >
                     Next headline →
                   </button>
@@ -194,7 +194,7 @@ export default function NoiseFilter() {
               )}
             </motion.div>
           </AnimatePresence>
-          <p className="text-[10px] text-slate-600 mt-4">
+          <p className="text-[10px] text-sage-400 mt-4">
             Companies in this game are fictional, so the game teaches patterns without spreading claims about real
             firms.
           </p>
@@ -204,9 +204,9 @@ export default function NoiseFilter() {
           <Eyebrow color="#15803d">Live feed · what the desk accepted, quarantined or blocked</Eyebrow>
           <div className="flex flex-col gap-2 mt-4 max-h-[420px] overflow-auto">
             {(feed.data?.items ?? []).length === 0 && (
-              <p className="text-sm text-slate-500">No feed items yet. Judges add them in Judge Mode.</p>
+              <p className="text-sm text-sage-500">No feed items yet. Judges add them in Judge Mode.</p>
             )}
-            {[...(feed.data?.items ?? [])].reverse().map((d: any) => {
+            {[...(feed.data?.items ?? [])].reverse().map((d) => {
               const st = d.status
               const color =
                 st === 'accepted'
@@ -233,7 +233,7 @@ export default function NoiseFilter() {
                     </span>
                   )}
                   <p className="text-sm font-semibold pr-20">{d.title}</p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-sage-500">
                     {d.source} · tier {d.tier} · {d.tickers?.join(', ') || 'market-wide'}
                   </p>
                   <p className="text-[11px] mt-1 flex items-center gap-1" style={{ color }}>
@@ -256,7 +256,7 @@ export default function NoiseFilter() {
         </Card>
       </div>
       <div className="flex justify-end mt-6">
-        <button onClick={() => nav('/portfolio')} className="px-5 py-2.5 rounded-xl bg-white text-black font-semibold">
+        <button onClick={() => nav('/portfolio')} className="px-5 py-2.5 rounded-xl bg-forest text-white font-semibold">
           Next: Build your portfolio →
         </button>
       </div>

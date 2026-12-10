@@ -30,43 +30,33 @@ export default function App() {
 
   return (
     <div className="min-h-full flex flex-col">
-      <a href="#main" className="skip-link">
+      <a href="#main" className="skip-link no-print">
         Skip to content
       </a>
-      <header className="sticky top-0 z-30" role="banner">
+      <header className="sticky top-0 z-30 no-print" role="banner">
         <div className="mx-auto max-w-7xl px-5 h-14 flex items-center gap-4">
           <button onClick={() => nav('/')} className="flex items-center gap-2 font-extrabold tracking-tight text-lg">
             <Logo size={28} />
             {t('appName')}
           </button>
-          <nav aria-label="Main" className="hidden md:flex items-center gap-1 text-sm text-slate-400">
+          <nav aria-label="Main" className="hidden md:flex items-center gap-1 text-sm text-sage-600">
             {[
               ['/', 'Chat'],
               ['/desk/TCS', 'Reports'],
               ['/portfolio', 'Portfolio'],
               ['/graph', 'Graph'],
             ].map(([to, label]) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/'}
-                className={({ isActive }) => `px-3 py-1.5 rounded-lg ${isActive ? 'bg-white/10 text-white' : ''}`}
-              >
+              <NavLink key={to} to={to} end={to === '/'} className="px-3 py-1.5 rounded-lg">
                 {label}
               </NavLink>
             ))}
-            <NavLink
-              to="/tour"
-              className={({ isActive }) =>
-                `px-3 py-1.5 rounded-lg flex items-center gap-1.5 ${isActive ? 'bg-white/10 text-white' : ''}`
-              }
-            >
+            <NavLink to="/tour" className="px-3 py-1.5 rounded-lg flex items-center gap-1.5">
               <Map size={14} /> New to investing?
             </NavLink>
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <span
-              className={`hidden sm:flex items-center gap-1.5 text-xs px-2 py-1 rounded-full border ${health.data?.llm_mode === 'llm' ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' : 'border-amber-400/30 bg-amber-400/10 text-amber-300'}`}
+              className={`hidden sm:flex items-center gap-1.5 text-xs px-2 py-1 rounded-full border ${health.data?.llm_mode === 'llm' ? 'border-green-600/30 bg-green-600/10 text-green-700' : 'border-amber-600/30 bg-amber-600/10 text-amber-700'}`}
             >
               <Radio size={12} />{' '}
               {health.data ? (health.data.llm_mode === 'llm' ? 'LLM agents live' : 'Offline agents') : 'connecting…'}
@@ -96,7 +86,7 @@ export default function App() {
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Suspense
           fallback={
-            <p role="status" aria-live="polite" className="p-8 text-center text-sm text-slate-500">
+            <p role="status" aria-live="polite" className="p-8 text-center text-sm text-sage-500">
               Loading…
             </p>
           }
@@ -117,7 +107,7 @@ export default function App() {
         </Suspense>
       </main>
 
-      <footer className="border-t border-line/80 text-center text-xs text-slate-500 py-3 px-4">
+      <footer className="no-print border-t border-line/80 text-center text-xs text-sage-500 py-3 px-4">
         ⚠ {t('disclosure')}
       </footer>
     </div>

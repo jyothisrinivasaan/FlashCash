@@ -64,7 +64,7 @@ export default function Road() {
         <motion.p
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-xs tracking-[0.35em] text-slate-400 uppercase"
+          className="text-xs tracking-[0.35em] text-sage-600 uppercase"
         >
           {t('road')}
         </motion.p>
@@ -80,25 +80,25 @@ export default function Road() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.25 }}
-          className="mt-4 text-slate-400 max-w-2xl mx-auto"
+          className="mt-4 text-sage-600 max-w-2xl mx-auto"
         >
-          Ten stops. Each one lets you <em className="text-white not-italic font-semibold">feel</em> a part of investing
-          — with real Indian market data and an AI research desk that cites every claim.
+          Ten stops. Each one lets you <em className="text-ink not-italic font-semibold">feel</em> a part of investing —
+          with real Indian market data and an AI research desk that cites every claim.
         </motion.p>
         <div className="mt-6 mx-auto max-w-md">
           <div className="h-2 rounded-full bg-line overflow-hidden">
             <motion.div
-              className="h-full bg-gradient-to-r from-violet-500 to-sky-400"
+              className="h-full bg-gradient-to-r from-brand-500 to-teal-600"
               initial={{ width: 0 }}
               animate={{ width: `${progress * 100}%` }}
               transition={{ duration: 1 }}
             />
           </div>
-          <p className="mt-2 text-xs text-slate-500">{Math.round(progress * 100)}% of the road travelled</p>
+          <p className="mt-2 text-xs text-sage-500">{Math.round(progress * 100)}% of the road travelled</p>
         </div>
         <button
           onClick={() => nav('/time-machine')}
-          className="mt-6 px-6 py-3 rounded-xl bg-white text-black font-semibold hover:scale-[1.03] transition"
+          className="mt-6 px-6 py-3 rounded-xl bg-forest text-white font-semibold hover:scale-[1.03] transition"
         >
           {t('start')} →
         </button>
@@ -179,8 +179,8 @@ export default function Road() {
                 <span
                   className={`absolute top-1/2 -translate-y-1/2 whitespace-nowrap text-left ${s.x > 500 ? 'right-20 text-right' : 'left-20'}`}
                 >
-                  <span className="block font-bold text-white text-base md:text-lg">{t(s.id)}</span>
-                  <span className="block text-xs md:text-sm text-slate-400">{t(s.id + 'd')}</span>
+                  <span className="block font-bold text-ink text-base md:text-lg">{t(s.id)}</span>
+                  <span className="block text-xs md:text-sm text-sage-600">{t(s.id + 'd')}</span>
                 </span>
               </motion.button>
             )

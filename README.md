@@ -10,11 +10,11 @@
 
 [![CI](https://img.shields.io/badge/CI-ruff%20%C2%B7%20pytest%20%C2%B7%20vitest-2ea44f)](.github/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776ab)
-![Tests](https://img.shields.io/badge/tests-180%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-194%20passing-brightgreen)
 ![Lint](https://img.shields.io/badge/lint-ruff%20%C2%B7%200%20issues-261230)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Accessibility](https://img.shields.io/badge/a11y-WCAG%202.2%20AA%20target-0f766e)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![License: Proprietary](https://img.shields.io/badge/license-proprietary-555555)](LICENSE)
 
 **PromptWaves 2026 · Problem statement: _Signal in the noise_**
 
@@ -143,10 +143,10 @@ Paste an item into the chat (news button) or open **Judge Mode**. End-to-end scr
 
 | Criterion | Evidence in this repository |
 |---|---|
-| **Code quality** | Layered packages with one job each (`data`, `guard`, `retrieval`, `ml`, `metrics`, `agents`, `graph`, `risk`, `kg`). Typed Pydantic contracts for every agent output. All tunable limits in one place (`backend/app/config.py`). **`ruff` with 15 rule sets** (pycodestyle, pyflakes, isort, bugbear, bandit, pyupgrade, simplify, comprehensions, blind-except, return, naming, **type annotations on every function**, **McCabe complexity ≤ 10**, ruff-specific): **0 issues**, and only 5 `noqa`, each with its reason. `ruff format` enforced. Every degraded path logs with `exc_info`, nothing is swallowed silently. Strict TypeScript, `oxlint` and Prettier (checked in CI) on the frontend. Diagnostics go through `logging`, never `print`. |
+| **Code quality** | Layered packages with one job each (`data`, `guard`, `retrieval`, `ml`, `metrics`, `agents`, `graph`, `risk`, `kg`). The API is split into one router per area (`app/api/`), and the metric engine into one module per pillar (`app/metrics/pillars/`). Typed Pydantic contracts for every agent output, and a typed TypeScript interface for every API response (`frontend/src/types.ts`, **0 `any`**). All tunable limits in one place (`backend/app/config.py`). **`ruff` with 15 rule sets** (pycodestyle, pyflakes, isort, bugbear, bandit, pyupgrade, simplify, comprehensions, blind-except, return, naming, **type annotations on every function**, **McCabe complexity ≤ 10**, ruff-specific): **0 issues**, and only 5 `noqa`, each with its reason. `ruff format` enforced. Handlers catch **named error groups** (`app/errors.py`: data, model, LLM, store), never a bare `Exception`, except at thread boundaries and in re-raising wrappers; every degraded path logs with `exc_info`, nothing is swallowed silently. Strict TypeScript, `oxlint` and Prettier (checked in CI) on the frontend, with colour tokens named for their role (`ink`, `muted`, `canvas`, `brand`, `sage`). Diagnostics go through `logging`, never `print`. |
 | **Security** | Threat model in [SECURITY.md](SECURITY.md) mapping each threat to its mitigation, code and test: five-layer injection guard, spotlighting with random delimiters, corroboration of material claims, citation verification, bounded LLM influence, Pydantic input limits (422 before any LLM call), CORS allow-list, security headers, strict JSON, secrets only via environment, **non-root container with a health check**, HTTPS via Caddy, read-only CI permissions. |
 | **Efficiency** | Rule-based chat routing first (instant, free), LLM only as a fallback. Analysts and debaters run **in parallel**. Disk cache with TTL for every data source; LLM responses cached by model, schema and prompt; knowledge graph and universe scores cached for 6 h. Measured on a laptop CPU: injection scan **0.43 ms** per 2,000 characters, citation check **0.02 ms**, BM25 index of 300 documents **39 ms**, portfolio with stress tests **32 ms**, graph build **0.09 s**, PageRank + Louvain **9 ms**, shock propagation **3 ms**. Frontend pages are code-split (`React.lazy`), so the 225 kB graph library loads only on the graph page. Results stream over SSE instead of polling. Two model tiers (fast analysts, strong judge) with a per-run token and cost log (`GET /api/cost`). |
-| **Testing** | **180 automated tests**: 155 backend (unit, integration and API) + 25 frontend. All run offline and deterministically (seeded synthetic prices, rules-only guard, no network, no LLM). CI runs `ruff`, `pytest` with coverage on **Python 3.11, 3.12 and 3.13**, and `oxlint` + `vitest` + the type-checked build. A separate live script exercises the three Market Shocks against a running server. See [Tests and quality gates](#tests-and-quality-gates). |
+| **Testing** | **194 automated tests**: 157 backend (unit, integration and API) + 37 frontend. All run offline and deterministically (seeded synthetic prices, rules-only guard, no network, no LLM). CI runs `ruff`, `pytest` with coverage on **Python 3.11, 3.12 and 3.13**, and `oxlint` + `vitest` + the type-checked build. A separate live script exercises the three Market Shocks against a running server. See [Tests and quality gates](#tests-and-quality-gates). |
 | **Accessibility** | [ACCESSIBILITY.md](ACCESSIBILITY.md): English, Hindi and Tamil with `<html lang>` kept in sync, read-aloud in Indian voices, skip link, landmarks, labelled controls, `aria-live` status messages, always-visible focus ring, WCAG AA text contrast, text alternatives for every chart, reduced-motion support, and meaning never carried by colour alone. |
 | **Problem statement alignment** | All eight requirements, each mapped to code and tests ([table above](#the-eight-requirements-and-where-each-one-lives)), plus the three live Market Shocks and every rule of the brief ([docs/PROBLEM_STATEMENT.md](docs/PROBLEM_STATEMENT.md)): live Indian market data, judges can add a feed item and re-run, paper trading only, disclosures everywhere, data sources cited, models and AI assistants declared. |
 
@@ -307,7 +307,9 @@ Interactive OpenAPI docs are served at `/docs` when the backend is running.
 ```
 backend/
   app/
-    main.py            FastAPI app: routes, input limits, security headers, strict JSON, SPA hosting
+    main.py            App factory: lifespan, CORS, security headers, router registration
+    api/               One router per area (meta, research, forecasts, market, knowledge, chat), request schemas, SPA hosting
+    errors.py          Named exception groups used by every handler
     config.py          Every tunable limit and setting in one place
     schemas.py         Typed contracts for every agent output
     llm.py             LLM gateway: provider fallback, disk cache, repair-or-abstain, cost log
@@ -315,19 +317,22 @@ backend/
     graph/             LangGraph pipeline, run registry, unlisted investigator, autonomous watcher
     guard/             Injection defence (sanitise, rules, classifier, spotlight) and source verification
     retrieval/         Evidence store: chunking, BM25 search, citation verifier
-    metrics/           70+ metric engine, company story, Road Ahead fan, macro dashboard
+    metrics/           Metric engine, shared helpers, scores (Piotroski, Altman, Beneish), company story, Road Ahead fan, macro
+      pillars/         One module per pillar: growth, quality, safety, valuation, momentum, smart money, ...
     ml/                LightGBM forecaster, features, FinBERT sentiment
     risk/              Black-Litterman portfolio, VaR / CVaR, stress tests, rate-hike event study
     kg/                Knowledge graph and graph algorithms
     data/              NSE, RBI, prices, news, listings, frozen-dataset loader, disk cache
-  tests/               155 offline tests (see below) + live Market Shock script
+  tests/               157 offline tests (see below) + live Market Shock script
   scripts/             Sample capture, coverage report, universe warm-up, synthetic dataset generator
 frontend/
   src/
     pages/             Chat, Desk, Judge, Graph, Portfolio, Road, Noise Filter, Time Machine, Memo
     components/        Forecast panel, icon array, compass, radar, debate arena, citations
+    api.ts             Typed API client
+    types.ts           Interfaces for every API response and stream event
     locales.ts         English, Hindi and Tamil strings
-    *.test.ts          25 vitest tests
+    *.test.ts          37 vitest tests
 docs/                  Architecture, features, evaluation map, problem statement, metrics, deployment
 Dockerfile             Two-stage build: React → Python runtime, non-root, health check
 ```
@@ -336,7 +341,7 @@ Dockerfile             Two-stage build: React → Python runtime, non-root, heal
 
 ## Tests and quality gates
 
-**180 automated tests, all offline and deterministic.**
+**194 automated tests, all offline and deterministic.**
 
 | Suite | Tests | What it proves |
 |---|---:|---|
@@ -352,13 +357,13 @@ Dockerfile             Two-stage build: React → Python runtime, non-root, heal
 | `test_cache.py` | 7 | Fresh values are reused; an outage falls back to the last good copy, then the snapshot |
 | `test_frozen_dataset.py` | 3 | Frozen mode: cutoff enforced, anonymised codes, zero live fetches |
 | `test_config_env.py` · `test_llm_provider.py` · `test_jsonsafe.py` | 15 | Key resolution, provider order, placeholder keys ignored, strict JSON |
-| `test_api_smoke.py` | 25 | Every GET route answers with strict JSON, security and disclosure headers, CORS rejection, 404s, 422 on oversized input (runs with a trained model) |
-| `frontend/src/*.test.ts` | 25 | Every language has every string and is really translated; ₹ formatting; read-aloud voices; saved progress |
+| `test_api_smoke.py` | 27 | Every registered route is present and the SPA fallback never shadows an unknown API path; every GET route answers with strict JSON, security and disclosure headers, CORS rejection, 404s, 422 on oversized input (runs with a trained model) |
+| `frontend/src/*.test.ts` | 37 | Every language has every string and is really translated; ₹ formatting; read-aloud voices; saved progress; risk-limit mapping; pillar scores; memo citation grouping, dates and file names |
 
 ```bash
 cd backend
 ruff check . && ruff format --check .       # lint + format: 0 issues
-python -m pytest --cov=app                  # 155 tests with coverage
+python -m pytest --cov=app                  # 157 tests with coverage
 python tests/test_market_shocks.py          # live: real / fake / poisoned shocks against a running server
 
 cd ../frontend
@@ -416,6 +421,6 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the lint job, t
 
 ## License and disclaimer
 
-Released under the [MIT License](LICENSE).
+Proprietary. Copyright (c) 2026 The FlashCash team, all rights reserved. The source is published for viewing and evaluation in the PromptWaves 2026 hackathon only; see [LICENSE](LICENSE).
 
 FlashCash is an educational research tool. It does not provide investment advice, does not execute trades and makes no promise of returns. Markets are risky, and you can lose money.

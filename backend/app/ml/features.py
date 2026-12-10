@@ -14,6 +14,7 @@ import pandas as pd
 from ..config import HORIZON_DAYS
 from ..data.prices import benchmark_history, history, stock_history
 from ..data.universe import UNIVERSE
+from ..errors import DATA_ERRORS
 
 log = logging.getLogger(__name__)
 
@@ -163,9 +164,8 @@ def build_panel(period: str = "10y", training: bool = False) -> pd.DataFrame:
     for sym in symbols:
         try:
             frames.append(symbol_features(sym, mkt, period))
-        except Exception as e:  # one bad ticker must not kill training
-            log.debug("build_panel: degraded gracefully", exc_info=True)
-            log.info(f"[features] skip {sym}: {e}")
+        except DATA_ERRORS as e:  # one bad ticker must not kill training
+            log.info("[features] skip %s: %r", sym, e)
     panel = pd.concat(frames)
     panel.index.name = "date"
     panel = panel.reset_index()

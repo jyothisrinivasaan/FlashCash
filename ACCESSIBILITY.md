@@ -15,7 +15,7 @@ FlashCash is built for first-time investors, including people who are more comfo
 | **Colour and contrast** | Body text is deep green on white (about 14.6:1). Secondary text and accent text use shades chosen to meet the 4.5:1 AA ratio on white. Meaning is never carried by colour alone: stances, verdicts and statuses are written out ("leans bullish", "quarantined", "blocked"). | `index.css` |
 | **Motion** | With the operating system's **reduce motion** setting on, animations and transitions are effectively switched off. | `index.css` (`prefers-reduced-motion`) |
 | **Cognitive load** | One idea per screen. The guided **Investing Road** walks a beginner through eleven short stations, and progress is saved so they can stop and come back. | `pages/Road.tsx`, `progress.ts` |
-| **Printing** | Research memos print on a clean white page with the app chrome hidden. | `index.css` (`@media print`) |
+| **Printing** | Research memos save as a clean A4 PDF: app chrome hidden, no split tables or cards, page numbers and the disclaimer on every page, and charts that carry direction and values as text, not colour alone. | `components/chat/memo.css` (`@page`, `@media print`) |
 
 ## How we check it
 

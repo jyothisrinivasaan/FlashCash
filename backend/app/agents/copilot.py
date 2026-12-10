@@ -12,6 +12,7 @@ import re
 from pydantic import BaseModel, Field
 
 from ..data.documents import Document
+from ..errors import DATA_ERRORS
 from ..guard.injection import scan, spotlight
 from ..kg import graph as kg
 from ..llm import call_structured, llm_available
@@ -55,8 +56,8 @@ def ask(question: str, run_id: str = "copilot") -> dict:
     for s in syms[:3]:
         try:
             docs += fact_documents(compute_cached(s))
-        except Exception:
-            log.debug("ask: degraded gracefully", exc_info=True)
+        except DATA_ERRORS:
+            log.info("fact cards unavailable for %s", s, exc_info=True)
     # KG facts as evidence lines
     kg_lines = []
     for e in entities[:3]:

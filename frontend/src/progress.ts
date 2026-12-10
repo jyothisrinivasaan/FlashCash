@@ -31,6 +31,13 @@ export function getProfile(): Profile | null {
   }
 }
 
+/** The numeric limits of a saved profile, as the portfolio builder expects them. */
+export function riskLimits(p: Profile | null): Omit<Profile, 'label'> | Record<string, never> {
+  if (!p) return {}
+  const { max_position, max_sector, max_drawdown, cash_floor } = p
+  return { max_position, max_sector, max_drawdown, cash_floor }
+}
+
 export function setProfile(p: Profile) {
   localStorage.setItem('risk-profile', JSON.stringify(p))
 }

@@ -11,6 +11,7 @@ import logging
 import threading
 import time
 
+from ..errors import DATA_ERRORS
 from . import runtime
 
 log = logging.getLogger(__name__)
@@ -29,8 +30,8 @@ def _evidence_ids(symbol: str) -> set[str]:
     for fn in (lambda: nse_announcements(symbol), lambda: company_news(symbol)):
         try:
             ids |= {d.doc_id for d in fn()}
-        except Exception:
-            log.debug("_evidence_ids: degraded gracefully", exc_info=True)
+        except DATA_ERRORS:
+            log.info("watcher evidence source unavailable for %s", symbol, exc_info=True)
     return ids
 
 
@@ -69,8 +70,7 @@ def start() -> None:
             time.sleep(WATCH_SECONDS)
             try:
                 check_once()
-            except Exception as e:
-                log.debug("loop: degraded gracefully", exc_info=True)
-                log.warning(f"[watcher] {e!r}")
+            except Exception:
+                log.warning("[watcher] check failed", exc_info=True)  # thread boundary: keep watching
 
     threading.Thread(target=loop, daemon=True).start()

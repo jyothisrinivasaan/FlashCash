@@ -6,12 +6,20 @@ import { Area, CartesianGrid, Legend, Line, ResponsiveContainer, Tooltip, XAxis,
 import { api, inr, pct } from '../api'
 import { markVisited } from '../progress'
 import { Card, Eyebrow, Skeleton, SourceLink, StationHeader } from '../components/ui'
+import type { TimeMachinePoint } from '../types'
 
 const PRESETS = [
   { year: '2008-01-01', label: '2008 · before the global crash' },
   { year: '2015-01-01', label: '2015' },
   { year: '2020-02-01', label: 'Feb 2020 · just before COVID' },
   { year: '2022-04-01', label: 'Apr 2022 · RBI starts hiking' },
+]
+
+const RACE: { k: Exclude<keyof TimeMachinePoint, 'date'>; label: string; color: string }[] = [
+  { k: 'cash_real', label: 'Cash (after inflation)', color: '#16a34a' },
+  { k: 'fd', label: 'Fixed deposit (6.5%)', color: '#6b7a70' },
+  { k: 'gold', label: 'Gold', color: '#d97706' },
+  { k: 'nifty', label: 'NIFTY 50', color: '#16a34a' },
 ]
 
 export default function TimeMachine() {
@@ -45,7 +53,7 @@ export default function TimeMachine() {
           <div>
             <Eyebrow color="#15803d">Station 0 · money that sits still</Eyebrow>
             <h2 className="text-2xl font-bold mt-2">Your {inr(amount)} under the mattress</h2>
-            <p className="text-slate-400 mt-2 text-sm">
+            <p className="text-sage-600 mt-2 text-sm">
               Prices rise every year (about 5–6% in India). Cash that doesn't grow buys less and less.
             </p>
           </div>
@@ -54,14 +62,14 @@ export default function TimeMachine() {
               const v = amount / Math.pow(1.055, y)
               return (
                 <div key={y} className="flex-1 flex flex-col items-center gap-1">
-                  <span className="text-[11px] text-slate-300">{inr(v)}</span>
+                  <span className="text-[11px] text-sage-700">{inr(v)}</span>
                   <motion.div
                     initial={{ height: 0 }}
                     animate={{ height: `${(v / amount) * 120}px` }}
                     transition={{ delay: y / 30, duration: 0.8 }}
-                    className="w-full rounded-t-lg bg-gradient-to-t from-violet-700 to-violet-400"
+                    className="w-full rounded-t-lg bg-gradient-to-t from-brand-900 to-brand-300"
                   />
-                  <span className="text-[11px] text-slate-500">{y === 0 ? 'today' : `+${y}y`}</span>
+                  <span className="text-[11px] text-sage-500">{y === 0 ? 'today' : `+${y}y`}</span>
                 </div>
               )
             })}
@@ -74,14 +82,14 @@ export default function TimeMachine() {
         <div className="flex flex-wrap items-end gap-4 mb-4">
           <div>
             <Eyebrow color="#15803d">Station 1 · the race</Eyebrow>
-            <p className="text-sm text-slate-400 mt-1">Pick a starting point and an amount.</p>
+            <p className="text-sm text-sage-600 mt-1">Pick a starting point and an amount.</p>
           </div>
           <div className="flex flex-wrap gap-2 ml-auto">
             {PRESETS.map((p) => (
               <button
                 key={p.year}
                 onClick={() => setStart(p.year)}
-                className={`text-xs px-3 py-1.5 rounded-lg border ${start === p.year ? 'bg-emerald-400 text-black border-emerald-400' : 'border-line hover:border-slate-500'}`}
+                className={`text-xs px-3 py-1.5 rounded-lg border ${start === p.year ? 'bg-green-600 text-white border-green-600' : 'border-line hover:border-sage-500'}`}
               >
                 {p.label}
               </button>
@@ -90,7 +98,7 @@ export default function TimeMachine() {
               aria-label="Starting amount"
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value))}
-              className="bg-ink border border-line rounded-lg text-xs px-2"
+              className="bg-canvas border border-line rounded-lg text-xs px-2"
             >
               {[1000, 10000, 100000].map((a) => (
                 <option key={a} value={a}>
@@ -101,19 +109,14 @@ export default function TimeMachine() {
           </div>
         </div>
 
-        {q.isLoading ? (
+        {q.isPending ? (
           <Skeleton className="h-80" />
         ) : q.isError ? (
-          <p className="text-red-400">Could not load data: {String(q.error)}</p>
+          <p className="text-red-600">Could not load data: {String(q.error)}</p>
         ) : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-              {[
-                { k: 'cash_real', label: 'Cash (after inflation)', color: '#16a34a' },
-                { k: 'fd', label: 'Fixed deposit (6.5%)', color: '#6b7a70' },
-                { k: 'gold', label: 'Gold', color: '#d97706' },
-                { k: 'nifty', label: 'NIFTY 50', color: '#16a34a' },
-              ].map((s) => (
+              {RACE.map((s) => (
                 <motion.div
                   key={s.k}
                   initial={{ opacity: 0, y: 8 }}
@@ -121,12 +124,12 @@ export default function TimeMachine() {
                   className="rounded-xl border border-line p-3"
                   style={{ borderColor: s.color + '55' }}
                 >
-                  <p className="text-[11px] text-slate-400">{s.label}</p>
+                  <p className="text-[11px] text-sage-600">{s.label}</p>
                   <p className="text-2xl font-extrabold" style={{ color: s.color }}>
-                    {last?.[s.k] ? inr(last[s.k]) : '—'}
+                    {last?.[s.k] ? inr(last[s.k] ?? 0) : '—'}
                   </p>
-                  <p className="text-[11px] text-slate-500">
-                    {last?.[s.k] ? `${(last[s.k] / amount).toFixed(1)}× in ${years.toFixed(1)} years` : ''}
+                  <p className="text-[11px] text-sage-500">
+                    {last?.[s.k] ? `${((last[s.k] ?? 0) / amount).toFixed(1)}× in ${years.toFixed(1)} years` : ''}
                   </p>
                 </motion.div>
               ))}
@@ -145,7 +148,7 @@ export default function TimeMachine() {
                   <YAxis tick={{ fill: '#6b7a70', fontSize: 11 }} tickFormatter={(v) => inr(v)} width={80} />
                   <Tooltip
                     contentStyle={{ background: '#ffffff', border: '1px solid #e6ebe4' }}
-                    formatter={(v: any) => inr(Number(v))}
+                    formatter={(v) => inr(Number(v))}
                   />
                   <Legend />
                   <Area
@@ -170,25 +173,25 @@ export default function TimeMachine() {
               </ResponsiveContainer>
             </div>
             <div className="grid md:grid-cols-3 gap-3 mt-5">
-              <div className="rounded-xl bg-ink/60 border border-line p-4">
-                <p className="text-xs text-slate-400">NIFTY yearly growth (CAGR)</p>
-                <p className="text-2xl font-bold text-emerald-400">{pct(q.data.nifty_cagr, 1)}</p>
-                <p className="text-[11px] text-slate-500">Compounding: growth on top of growth.</p>
+              <div className="rounded-xl bg-canvas/60 border border-line p-4">
+                <p className="text-xs text-sage-600">NIFTY yearly growth (CAGR)</p>
+                <p className="text-2xl font-bold text-green-700">{pct(q.data.nifty_cagr, 1)}</p>
+                <p className="text-[11px] text-sage-500">Compounding: growth on top of growth.</p>
               </div>
-              <div className="rounded-xl bg-ink/60 border border-line p-4">
-                <p className="text-xs text-slate-400">But the worst fall along the way</p>
-                <p className="text-2xl font-bold text-red-400">{pct(q.data.worst_drawdown, 0)}</p>
-                <p className="text-[11px] text-slate-500">
+              <div className="rounded-xl bg-canvas/60 border border-line p-4">
+                <p className="text-xs text-sage-600">But the worst fall along the way</p>
+                <p className="text-2xl font-bold text-red-600">{pct(q.data.worst_drawdown, 0)}</p>
+                <p className="text-[11px] text-sage-500">
                   around {q.data.worst_drawdown_date}. Returns come with bumps.
                 </p>
               </div>
-              <div className="rounded-xl bg-ink/60 border border-line p-4">
-                <p className="text-xs text-slate-400">Best day / worst day</p>
+              <div className="rounded-xl bg-canvas/60 border border-line p-4">
+                <p className="text-xs text-sage-600">Best day / worst day</p>
                 <p className="text-2xl font-bold">
-                  <span className="text-emerald-400">+{pct(q.data.best_day, 1)}</span> /{' '}
-                  <span className="text-red-400">{pct(q.data.worst_day, 1)}</span>
+                  <span className="text-green-700">+{pct(q.data.best_day, 1)}</span> /{' '}
+                  <span className="text-red-600">{pct(q.data.worst_day, 1)}</span>
                 </p>
-                <p className="text-[11px] text-slate-500">Missing a few best days hurts a lot.</p>
+                <p className="text-[11px] text-sage-500">Missing a few best days hurts a lot.</p>
               </div>
             </div>
             <div className="mt-3 flex gap-4">
@@ -201,7 +204,7 @@ export default function TimeMachine() {
       <div className="flex justify-end mt-6">
         <button
           onClick={() => nav('/know-yourself')}
-          className="px-5 py-2.5 rounded-xl bg-white text-black font-semibold"
+          className="px-5 py-2.5 rounded-xl bg-forest text-white font-semibold"
         >
           Next: Know yourself →
         </button>

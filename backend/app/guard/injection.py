@@ -17,6 +17,8 @@ import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from ..errors import MODEL_ERRORS
+
 log = logging.getLogger(__name__)
 
 HIDDEN_HTML = [
@@ -86,10 +88,9 @@ def _load_classifier() -> None:
         _clf = pipeline("text-classification", model="protectai/deberta-v3-base-prompt-injection-v2", truncation=True, max_length=512)
         _clf_state = "ready"
         log.info("[guard] DeBERTa injection classifier ready")
-    except Exception as e:
-        log.debug("_load_classifier: degraded gracefully", exc_info=True)
+    except MODEL_ERRORS as e:
         _clf_state = "failed"
-        log.warning(f"[guard] injection classifier unavailable ({type(e).__name__}); rules only")
+        log.warning("[guard] injection classifier unavailable (%s); rules only", type(e).__name__)
 
 
 def _classifier() -> Callable[..., list] | None:
@@ -138,8 +139,8 @@ def _classifier_score(chunks: list[str], reasons: list[str], evidence: list[str]
                 reasons.append("classifier")
                 evidence.append(chunk[:200])
             score = max(score, p)
-    except Exception:
-        log.debug("classifier scoring failed; rules-only result kept", exc_info=True)
+    except (*MODEL_ERRORS, KeyError, IndexError):
+        log.warning("injection classifier scoring failed; rules-only result kept", exc_info=True)
     return score
 
 

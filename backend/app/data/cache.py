@@ -33,6 +33,7 @@ def cached(namespace: str, key: str, ttl_seconds: int, fn: Callable[[], T]) -> T
         p.write_bytes(pickle.dumps(value))
         return value
     except Exception:
+        # any failure of the producer: serve the stale copy or snapshot, else re-raise
         if p.exists():
             return pickle.loads(p.read_bytes())  # noqa: S301 - only our own cache/snapshot files, never user input
         snap = SNAPSHOT_DIR / namespace / p.name

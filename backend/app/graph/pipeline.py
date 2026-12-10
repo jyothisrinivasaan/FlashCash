@@ -20,6 +20,7 @@ from ..data.documents import Document, now_iso
 from ..data.news import company_news
 from ..data.official import nse_announcements, rbi_press_releases
 from ..data.universe import get_stock
+from ..errors import DATA_ERRORS
 from ..guard.injection import scan
 from ..guard.verify import hype_clusters, verify
 from ..ml import forecaster
@@ -83,8 +84,8 @@ def ingest(state: DeskState) -> DeskState:
             got = fn()
             docs += got
             _emit(state, "ingest", f"{label}: {len(got)} items", tool=label)
-        except Exception as e:
-            log.debug("ingest: degraded gracefully", exc_info=True)
+        except DATA_ERRORS as e:
+            log.info("%s unavailable for %s: %r", label, sym, e)
             _emit(state, "ingest", f"{label} unavailable ({type(e).__name__})", level="warn")
     try:
         from ..metrics.engine import compute_cached, fact_documents
@@ -98,8 +99,8 @@ def ingest(state: DeskState) -> DeskState:
             f"momentum, smart money, expectations, news, macro, governance)",
             tool="metric_engine",
         )
-    except Exception as e:
-        log.debug("ingest: degraded gracefully", exc_info=True)
+    except DATA_ERRORS as e:
+        log.warning("metric engine unavailable for %s", sym, exc_info=True)
         _emit(state, "ingest", f"metric engine unavailable ({type(e).__name__})", level="warn")
     feed = runtime.feed_for(sym)
     if feed:
@@ -177,7 +178,7 @@ def _record_feed_events(docs: list[Document], symbol: str) -> None:
         for d in docs:
             if d.kind == "feed":
                 kg.add_event(f"event:{d.doc_id}", d.title, d.tickers or [symbol], d.status, d.source, d.url)
-    except Exception:
+    except DATA_ERRORS:
         log.debug("could not record feed events in the knowledge graph", exc_info=True)
 
 
@@ -390,8 +391,8 @@ def macro_shock_adjustments(state: DeskState) -> list[dict]:
         from ..risk.portfolio import rate_hike_sensitivity
 
         sens = cached("rate_sens", "all", 86400, rate_hike_sensitivity)
-    except Exception:
-        log.debug("macro_shock_adjustments: degraded gracefully", exc_info=True)
+    except DATA_ERRORS:
+        log.info("rate-hike sensitivity unavailable; no macro-shock adjustment", exc_info=True)
         return out
     beta = sens.get(state["symbol"], 0.0)
     for d in accepted:

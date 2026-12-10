@@ -24,6 +24,7 @@ from rapidfuzz import fuzz, process
 
 from ..data import nse_extra as nse
 from ..data.universe import UNIVERSE, Stock
+from ..errors import DATA_ERRORS
 
 log = logging.getLogger(__name__)
 
@@ -141,8 +142,8 @@ def _add_ownership(kgraph: nx.MultiDiGraph, linker: EntityLinker, symbol: str, c
                 url=d.get("attachment") or nse.nse_url("sast", symbol),
                 link_confidence=conf,
             )
-    except Exception:
-        log.debug("_add_ownership: degraded gracefully", exc_info=True)
+    except DATA_ERRORS:
+        log.info("SAST holders unavailable for %s", symbol, exc_info=True)
 
 
 def _aggregate_insiders(symbol: str) -> dict[str, dict]:
@@ -175,8 +176,8 @@ def _add_insiders(kgraph: nx.MultiDiGraph, linker: EntityLinker, symbol: str, ci
                 source="NSE insider trading (SEBI PIT)",
                 url=nse.nse_url("pit", symbol),
             )
-    except Exception:
-        log.debug("_add_insiders: degraded gracefully", exc_info=True)
+    except DATA_ERRORS:
+        log.info("insider trades unavailable for %s", symbol, exc_info=True)
 
 
 def _add_correlations(kgraph: nx.MultiDiGraph) -> None:
@@ -193,8 +194,8 @@ def _add_correlations(kgraph: nx.MultiDiGraph) -> None:
                 rho = float(c.loc[a, b])
                 if rho >= 0.55:
                     kgraph.add_edge(f"co:{a}", f"co:{b}", rel="CORRELATED", weight=rho, source="1-year daily return correlation")
-    except Exception:
-        log.debug("_add_correlations: degraded gracefully", exc_info=True)
+    except DATA_ERRORS:
+        log.info("correlation edges skipped: price history unavailable", exc_info=True)
 
 
 def build(force: bool = False) -> nx.MultiDiGraph:

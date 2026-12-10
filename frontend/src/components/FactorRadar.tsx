@@ -20,7 +20,7 @@ export default function FactorRadar({
 }: {
   pillars: Pillar[]
   scores: Record<string, number | null>
-  ghost?: Record<string, number>
+  ghost?: Partial<Record<string, number | null>>
   ghostLabel?: string
   name: string
 }) {
@@ -51,7 +51,7 @@ export default function FactorRadar({
           <Radar name={name} dataKey="stock" stroke="#22c55e" fill="#22c55e" fillOpacity={0.35} strokeWidth={2} />
           <Tooltip
             contentStyle={{ background: '#ffffff', border: '1px solid #e6ebe4', fontSize: 12 }}
-            formatter={(v: any) => [`${v}/100`, '']}
+            formatter={(v) => [`${v}/100`, '']}
           />
           <Legend wrapperStyle={{ fontSize: 11, color: '#6b7a70' }} />
         </RadarChart>

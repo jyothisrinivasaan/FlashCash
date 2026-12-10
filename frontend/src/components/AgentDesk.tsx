@@ -98,20 +98,20 @@ export default function AgentDesk({ events, running }: { events: ProgressEvent[]
                     />
                   )}
                   {wasDone && !isActive && (
-                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-[9px] flex items-center justify-center text-black font-bold">
+                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-[9px] flex items-center justify-center text-white font-bold">
                       ✓
                     </span>
                   )}
                 </div>
                 <span className="text-[11px] font-semibold leading-tight">{a.id}</span>
-                <span className="text-[10px] text-slate-500 leading-tight">{a.role}</span>
+                <span className="text-[10px] text-sage-500 leading-tight">{a.role}</span>
               </motion.div>
             )
           })}
         </div>
       </div>
-      <div className="rounded-2xl border border-line bg-ink/70 p-4 h-[320px] overflow-auto font-mono text-[11px]">
-        <p className="text-slate-500 mb-2">// live agent trace</p>
+      <div className="rounded-2xl border border-line bg-canvas/70 p-4 h-[320px] overflow-auto font-mono text-[11px]">
+        <p className="text-sage-500 mb-2">// live agent trace</p>
         <AnimatePresence initial={false}>
           {events.map((e, i) => {
             const a = agentOf(e)
@@ -123,13 +123,13 @@ export default function AgentDesk({ events, running }: { events: ProgressEvent[]
                 className="mb-1.5 leading-snug"
               >
                 <span style={{ color: a.color }}>{a.id}</span>
-                {e.tool && <span className="text-slate-500"> → {e.tool}</span>}
-                <span className={e.level === 'warn' ? 'text-amber-300' : 'text-slate-300'}>: {e.msg}</span>
+                {e.tool && <span className="text-sage-500"> → {e.tool}</span>}
+                <span className={e.level === 'warn' ? 'text-amber-700' : 'text-sage-700'}>: {e.msg}</span>
               </motion.div>
             )
           })}
         </AnimatePresence>
-        {running && <span className="inline-block w-2 h-3 bg-violet-400 animate-pulse" />}
+        {running && <span className="inline-block w-2 h-3 bg-brand-300 animate-pulse" />}
       </div>
     </div>
   )

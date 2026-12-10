@@ -9,7 +9,7 @@ The LLM never produces a price, ratio or probability on its own. It may shift th
 
 ```mermaid
 flowchart LR
-    UI["React + Vite UI<br/>chat · live debate · memo · Judge Mode"] <-->|"REST + SSE"| API["FastAPI<br/>backend/app/main.py"]
+    UI["React + Vite UI<br/>chat · live debate · memo · Judge Mode"] <-->|"REST + SSE"| API["FastAPI<br/>backend/app/main.py + app/api/ routers"]
     API --> G["LangGraph desk<br/>graph/pipeline.py"]
     G --> ML["Local ML<br/>LightGBM · FinBERT · DeBERTa"]
     G --> LLM["LLM agents<br/>llm.py (typed JSON, cache, cost log)"]

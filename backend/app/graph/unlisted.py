@@ -16,6 +16,7 @@ from ..config import DISCLOSURE
 from ..data.documents import TIER_OFFICIAL, Document, make_doc_id, now_iso
 from ..data.listing import EQUITY_LIST_URL, equities
 from ..data.news import search_news
+from ..errors import DATA_ERRORS
 from ..guard.injection import scan
 from ..guard.verify import verify
 from ..llm import call_structured, llm_available
@@ -182,8 +183,8 @@ def _run(name: str, run_id: str) -> dict:
         news = search_news(name, limit=30)
         if not news:  # retry without exact-phrase quotes and with a longer window
             news = _news_fallback(name)
-    except Exception as e:
-        log.debug("_run: degraded gracefully", exc_info=True)
+    except DATA_ERRORS as e:
+        log.info("news search for %r unavailable: %r", name, e)
         _emit(run_id, "ingest", f"News search unavailable ({type(e).__name__})", level="warn")
         news = []
     _emit(

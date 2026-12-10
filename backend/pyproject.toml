@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "FlashCash: multi-agent, manipulation-resistant AI research desk for Indian equities"
 requires-python = ">=3.11"
 readme = "../README.md"
-license = { text = "MIT" }
+license = { text = "Proprietary" }
 
 [project.optional-dependencies]
 dev = ["ruff>=0.6", "pytest>=8", "pytest-cov>=5"]

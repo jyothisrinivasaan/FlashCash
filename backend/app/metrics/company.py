@@ -15,7 +15,9 @@ from ..data.listing import EQUITY_LIST_URL, equities
 from ..data.official import nse_announcements
 from ..data.prices import stock_history
 from ..data.universe import get_stock
+from ..errors import DATA_ERRORS
 from ..llm import call_structured, llm_available
+from .common import yf_bundle
 
 log = logging.getLogger(__name__)
 
@@ -39,9 +41,8 @@ def company_story(symbol: str) -> dict:
     stock = get_stock(symbol)
 
     def build() -> dict:
-        from .engine import _yf_bundle
 
-        info = _yf_bundle(stock.symbol).get("info") or {}
+        info = yf_bundle(stock.symbol).get("info") or {}
         summary = info.get("longBusinessSummary") or ""
         founded = re.search(r"(?:founded|incorporated|established) in (\d{4})", summary, re.I)
         hq = re.search(r"(?:headquartered|based) in ([A-Z][A-Za-z .,]+?)(?:\.|,? India)", summary)
@@ -62,8 +63,8 @@ def company_story(symbol: str) -> dict:
         years = max(1.0, (close.index[-1] - first).days / 365.25)
         try:
             anns = nse_announcements(stock.symbol, limit=12)
-        except Exception:
-            log.debug("build: degraded gracefully", exc_info=True)
+        except DATA_ERRORS:
+            log.debug("NSE announcements unavailable for %s", stock.symbol, exc_info=True)
             anns = []
         milestones = [
             {"date": a.published[:10], "title": a.title.split(": ", 1)[-1], "text": a.text[:220], "url": a.url} for a in anns if a.text

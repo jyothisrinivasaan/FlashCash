@@ -27,7 +27,7 @@ export default function IconArray({
           />
         ))}
       </div>
-      {label && <p className="mt-3 text-sm text-slate-300">{label}</p>}
+      {label && <p className="mt-3 text-sm text-sage-700">{label}</p>}
     </div>
   )
 }

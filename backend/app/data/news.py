@@ -11,6 +11,7 @@ import feedparser
 import requests
 
 from ..config import USER_AGENT
+from ..errors import DATA_ERRORS
 from .cache import cached
 from .documents import Document, make_doc_id, tier_for
 from .universe import get_stock
@@ -89,8 +90,8 @@ def market_news(limit_per_feed: int = 20) -> list[Document]:
     for outlet, url in MARKET_FEEDS.items():
         try:
             entries = cached("news", url, 1800, lambda u=url: _parse(u))[:limit_per_feed]
-        except Exception:
-            log.debug("market_news: degraded gracefully", exc_info=True)
+        except DATA_ERRORS:
+            log.info("market feed %s unavailable", outlet, exc_info=True)
             continue
         for e in entries:
             title = _clean(e.get("title", ""))

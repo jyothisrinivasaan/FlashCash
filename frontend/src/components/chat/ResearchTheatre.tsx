@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   BarChart3,
@@ -44,13 +44,13 @@ const STEP_PROGRESS: Record<string, number> = {
 
 /** Turn raw pipeline events into friendly sentences. */
 function narrate(e?: ProgressEvent): { title: string; sub?: string } {
-  if (!e) return { title: 'Waking up the research deskâ€¦' }
+  if (!e) return { title: 'Waking up the research desk…' }
   const m = e.msg
   if (e.node === 'ingest') {
     if (m.startsWith('Metric engine'))
       return {
         title: 'Running 80 health checks',
-        sub: 'growth, profits, debt, valuation, who owns it, analyst viewsâ€¦',
+        sub: 'growth, profits, debt, valuation, who owns it, analyst views…',
       }
     if (m.startsWith('NSE filings')) return { title: 'Reading official NSE filings', sub: m }
     return { title: 'Collecting filings, news and RBI updates', sub: m }
@@ -184,16 +184,16 @@ export default function ResearchTheatre({ events, facts }: { events: ProgressEve
             <motion.div
               animate={{ scale: [1, 1.08, 1] }}
               transition={{ duration: 2, repeat: Infinity }}
-              className="w-24 h-24 rounded-full bg-gradient-to-br from-violet-600 to-cyan-500 shadow-[0_0_60px_#22c55eaa] flex flex-col items-center justify-center"
+              className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-700 to-teal-600 shadow-[0_0_60px_#22c55eaa] flex flex-col items-center justify-center"
             >
               <span className="text-2xl font-extrabold">{Math.round(progress)}%</span>
-              <span className="text-[10px] text-white/80">{eta ? `~${eta}s left` : 'starting'}</span>
+              <span className="text-[10px] text-muted">{eta ? `~${eta}s left` : 'starting'}</span>
             </motion.div>
           </div>
         </div>
         {/* narration */}
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-[0.25em] text-slate-500">The desk is working</p>
+          <p className="text-[11px] uppercase tracking-[0.25em] text-sage-500">The desk is working</p>
           <AnimatePresence mode="wait">
             <motion.div
               key={n.title}
@@ -203,7 +203,7 @@ export default function ResearchTheatre({ events, facts }: { events: ProgressEve
               transition={{ duration: 0.35 }}
             >
               <h3 className="text-2xl font-bold mt-2 text-gradient leading-tight">{n.title}</h3>
-              {n.sub && <p className="text-sm text-slate-300 mt-2 leading-relaxed line-clamp-4">{n.sub}</p>}
+              {n.sub && <p className="text-sm text-sage-700 mt-2 leading-relaxed line-clamp-4">{n.sub}</p>}
             </motion.div>
           </AnimatePresence>
           <div className="flex gap-1.5 mt-5">
@@ -212,9 +212,9 @@ export default function ResearchTheatre({ events, facts }: { events: ProgressEve
               return (
                 <div key={s} className="flex-1">
                   <div
-                    className={`h-1.5 rounded-full ${done ? 'bg-gradient-to-r from-violet-500 to-cyan-400' : 'bg-line'}`}
+                    className={`h-1.5 rounded-full ${done ? 'bg-gradient-to-r from-brand-500 to-teal-500' : 'bg-line'}`}
                   />
-                  <p className={`text-[9px] mt-1 ${done ? 'text-slate-300' : 'text-slate-600'}`}>{s}</p>
+                  <p className={`text-[9px] mt-1 ${done ? 'text-sage-700' : 'text-sage-400'}`}>{s}</p>
                 </div>
               )
             })}
@@ -226,7 +226,7 @@ export default function ResearchTheatre({ events, facts }: { events: ProgressEve
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="mt-5 text-xs text-slate-400 rounded-xl border border-line px-3 py-2"
+                className="mt-5 text-xs text-sage-600 rounded-xl border border-line px-3 py-2"
               >
                 ðŸ’¡ While you wait: {facts[factIdx % facts.length]}
               </motion.p>

@@ -11,6 +11,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 
+from ..errors import MODEL_ERRORS, PARSE_ERRORS
+
 log = logging.getLogger(__name__)
 
 POS = {
@@ -102,9 +104,8 @@ def _finbert() -> Callable[..., list] | None:
             from transformers import pipeline
 
             _pipe = pipeline("text-classification", model="ProsusAI/finbert", truncation=True, max_length=256)
-        except Exception as e:
-            log.debug("_finbert: degraded gracefully", exc_info=True)
-            log.info(f"[sentiment] FinBERT unavailable ({type(e).__name__}); using lexicon")
+        except MODEL_ERRORS as e:
+            log.info("[sentiment] FinBERT unavailable (%s); using lexicon", type(e).__name__)
             _failed = True
     return _pipe
 
@@ -123,8 +124,8 @@ def score_texts(texts: list[str]) -> tuple[list[float], str]:
             outs = pipe(texts, batch_size=16)
             m = {"positive": 1.0, "negative": -1.0, "neutral": 0.0}
             return [m.get(o["label"].lower(), 0.0) * o["score"] for o in outs], "FinBERT"
-        except Exception:
-            log.debug("score_texts: degraded gracefully", exc_info=True)
+        except (*MODEL_ERRORS, KeyError, IndexError, TypeError):
+            log.warning("FinBERT scoring failed; using lexicon", exc_info=True)
     return [_lexicon(t) for t in texts], "lexicon"
 
 
@@ -133,12 +134,10 @@ def _age_days(published: str) -> float:
         return 7.0
     try:
         dt = parsedate_to_datetime(published)
-    except Exception:
-        log.debug("_age_days: degraded gracefully", exc_info=True)
+    except PARSE_ERRORS:
         try:
             dt = datetime.fromisoformat(published.replace("Z", "+00:00"))
-        except Exception:
-            log.debug("_age_days: degraded gracefully", exc_info=True)
+        except PARSE_ERRORS:
             return 7.0
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=UTC)

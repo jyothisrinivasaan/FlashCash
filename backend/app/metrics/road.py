@@ -16,6 +16,7 @@ from ..config import HORIZON_DAYS
 from ..data import nse_extra as nse
 from ..data.prices import stock_history
 from ..data.universe import get_stock
+from ..errors import DATA_ERRORS
 
 log = logging.getLogger(__name__)
 
@@ -61,15 +62,15 @@ def road_ahead(symbol: str, prob: float | None = None, n_paths: int = 5000) -> d
                         "url": nse.nse_url("board", sym),
                     }
                 )
-    except Exception:
-        log.debug("road_ahead: degraded gracefully", exc_info=True)
+    except DATA_ERRORS:
+        log.debug("NSE board meetings unavailable for %s", sym, exc_info=True)
     try:
         for a in nse.corporate_actions(sym):
             d = pd.to_datetime(a.get("ex_date"), dayfirst=True, errors="coerce")
             if pd.notna(d) and now <= d <= horizon_end:
                 events.append({"date": str(d.date()), "type": "action", "label": a["subject"], "url": nse.nse_url("actions", sym)})
-    except Exception:
-        log.debug("road_ahead: degraded gracefully", exc_info=True)
+    except DATA_ERRORS:
+        log.debug("NSE corporate actions unavailable for %s", sym, exc_info=True)
     events.append({"date": fan[-1]["date"], "type": "horizon", "label": "Forecast horizon (4 weeks): graded on the Report Card"})
     return {
         "symbol": sym,
