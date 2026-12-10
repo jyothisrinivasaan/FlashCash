@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import {
+  AlertOctagon,
   BadgeCheck,
   Gavel,
   Loader2,
@@ -242,8 +243,9 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
                 })}
               </div>
             )}
-            <p className="text-[12px] text-amber-800/90 rounded-lg bg-amber-500/5 border border-amber-500/30 px-3 py-2">
-              ⚠ {result.unlisted_risks}
+            <p className="text-[12px] text-amber-800/90 rounded-lg bg-amber-500/5 border border-amber-500/30 px-3 py-2 flex gap-1.5">
+              <AlertOctagon size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{result.unlisted_risks}</span>
             </p>
             {v.what_would_change_my_mind?.length > 0 && (
               <div className="text-[12px] text-sage-600">
@@ -262,7 +264,7 @@ export default function UnlistedAnalysis({ runId, name }: { runId: string; name:
             >
               <Volume2 size={12} /> Read to me
             </button>
-            <p className="text-[10px] text-sage-400">Education, not investment advice.</p>
+            <p className="text-[10px] text-sage-400">Research & education · paper trading.</p>
           </motion.div>
         )}
       </div>

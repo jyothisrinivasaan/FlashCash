@@ -140,7 +140,7 @@ export default function KeyMetricsExplained({ metrics }: { metrics: Metric[] }) 
     <div className="p-5">
       <p className="text-[11px] uppercase tracking-[0.25em] text-sage-500">Key numbers, explained</p>
       <p className="text-sm text-sage-600 mt-1">
-        The terms real investors use, in plain words. Bars show where it ranks among India's 20 largest companies.
+        The terms real investors use, in plain words. Bars show where it ranks among 20 large-cap peers.
       </p>
       <div className="grid md:grid-cols-2 gap-2.5 mt-4">
         {shown.map((id, i) => {

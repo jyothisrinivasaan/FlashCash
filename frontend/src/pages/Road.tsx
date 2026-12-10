@@ -83,7 +83,7 @@ export default function Road() {
           className="mt-4 text-sage-600 max-w-2xl mx-auto"
         >
           Ten stops. Each one lets you <em className="text-ink not-italic font-semibold">feel</em> a part of investing —
-          with real Indian market data and an AI research desk that cites every claim.
+          with real, live market data and an AI research desk that cites every claim.
         </motion.p>
         <div className="mt-6 mx-auto max-w-md">
           <div className="h-2 rounded-full bg-line overflow-hidden">

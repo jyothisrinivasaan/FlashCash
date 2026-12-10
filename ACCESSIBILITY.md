@@ -1,12 +1,12 @@
 # Accessibility
 
-FlashCash is built for first-time investors, including people who are more comfortable in Hindi or Tamil than in English, people who use a keyboard or a screen reader, and people who find dense financial text hard to read. We target **WCAG 2.2 level AA**.
+FlashCash is built for first-time investors, including people who use a keyboard or a screen reader, and people who find dense financial text hard to read. We target **WCAG 2.2 level AA**.
 
 ## What the app does
 
 | Need | What FlashCash does | Where |
 |---|---|---|
-| **Language** | The interface is available in English, हिन्दी (Hindi) and தமிழ் (Tamil), switchable at any time from the header. Analyses are explained in the selected language. `<html lang>` follows the selected language, so screen readers use the right pronunciation (WCAG 3.1.1). | `frontend/src/locales.ts`, `frontend/src/i18n.ts` |
+| **Language** | A switcher in the header offers English, हिन्दी (Hindi) and தமிழ் (Tamil). It translates the Investing Road and the key interface labels, and the AI writes each analysis summary in the selected language. `<html lang>` follows the selected language, so screen readers use the right pronunciation (WCAG 3.1.1). | `frontend/src/locales.ts`, `frontend/src/i18n.ts` |
 | **Listening instead of reading** | **Read to me / Listen** buttons read the headline and summary aloud with the browser's own speech engine, using an Indian voice for the selected language (`en-IN`, `hi-IN`, `ta-IN`). No audio leaves the device. | `speak()` in `frontend/src/i18n.ts` |
 | **Plain language** | Every analysis opens with a one-sentence headline and a 4–6 sentence summary written for a first-time investor. Technical terms carry glossary tooltips. Probabilities are shown as natural frequencies ("62 out of 100"), which research shows people read more accurately than percentages. | `IconArray.tsx`, `Desk.tsx`, `KeyMetricsExplained.tsx` |
 | **Keyboard use** | A **Skip to content** link is the first focusable element. All controls are native buttons, links, inputs and selects, so they work with Tab, Enter and Space. A high-contrast focus ring (`:focus-visible`) is always shown on the focused element. | `App.tsx`, `index.css` |

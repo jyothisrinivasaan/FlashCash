@@ -1,6 +1,6 @@
 # FlashCash: Architecture
 
-> Education, not investment advice. Paper trades only. Forecasts are probabilities, not promises.
+> Research and education. Paper trading only. Forecasts are probabilities, not promises.
 
 Design rule: **code computes the numbers, LLM agents write the reasoning, deterministic verifiers check both.**
 The LLM never produces a price, ratio or probability on its own. It may shift the ML probability by at most ±0.4 log-odds, with a stated reason.

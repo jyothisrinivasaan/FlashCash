@@ -54,7 +54,7 @@ export default function TimeMachine() {
             <Eyebrow color="#15803d">Station 0 · money that sits still</Eyebrow>
             <h2 className="text-2xl font-bold mt-2">Your {inr(amount)} under the mattress</h2>
             <p className="text-sage-600 mt-2 text-sm">
-              Prices rise every year (about 5–6% in India). Cash that doesn't grow buys less and less.
+              Prices rise every year (about 5–6% a year recently). Cash that doesn't grow buys less and less.
             </p>
           </div>
           <div className="flex items-end gap-3 h-40">

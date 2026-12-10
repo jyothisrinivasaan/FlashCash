@@ -49,7 +49,8 @@ def test_get_routes_answer_with_strict_json(path) -> None:
 def test_health_reports_mode_and_disclosure() -> None:
     body = client.get("/api/health").json()
     assert body["ok"] is True
-    assert "not investment advice" in body["disclosure"]
+    assert "Research and education" in body["disclosure"]
+    assert "Paper trading only" in body["disclosure"]
 
 
 def test_security_and_disclosure_headers_are_set() -> None:
@@ -57,7 +58,7 @@ def test_security_and_disclosure_headers_are_set() -> None:
     assert h["X-Content-Type-Options"] == "nosniff"
     assert h["X-Frame-Options"] == "DENY"
     assert "Referrer-Policy" in h
-    assert "not investment advice" in h["X-Disclosure"]
+    assert "Research and education" in h["X-Disclosure"]
 
 
 def test_cors_rejects_unknown_origins() -> None:

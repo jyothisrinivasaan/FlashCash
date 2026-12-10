@@ -1,7 +1,7 @@
 # FlashCash: complete feature list
 
 Every feature below exists in this repository. Code paths are given so each claim can be checked.
-Education, not investment advice. Paper trades only.
+Research and education. Paper trading only.
 
 ## A. The research desk (handbook requirements 01 to 08)
 
@@ -17,7 +17,7 @@ Education, not investment advice. Paper trades only.
 | Typed agent contracts | Every agent returns a validated schema; invalid output gets one repair retry, then the agent abstains | `backend/app/schemas.py`, `backend/app/llm.py` |
 | Offline agents | With no LLM available, extractive agents produce the same contracts from verbatim evidence, so the pipeline always completes | `backend/app/agents/desk.py` |
 | Plain-language explainer | First-time-investor explanation with glossary, icon array (100 dots), evidence compass, factor radar | `frontend/src/components/IconArray.tsx`, `Compass.tsx`, `FactorRadar.tsx` |
-| Languages and voice | English, Hindi, Tamil; browser voice read-aloud | `frontend/src/i18n.ts` |
+| Languages and voice | Language switcher (English, Hindi, Tamil) for the Investing Road, key labels and the AI analysis summary; browser voice read-aloud | `frontend/src/i18n.ts` |
 | Guardrails | Refuses tips and promised returns with a constructive alternative; disclosure on every screen and API response; no broker code | `backend/app/agents/chat.py`, `config.py` (`DISCLOSURE`) |
 
 ## B. Manipulation resistance (the tie-breaker)

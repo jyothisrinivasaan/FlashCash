@@ -316,8 +316,9 @@ function Results({ result }: { result: RunResult }) {
           <div>
             <p className="text-sm font-semibold mb-2">Risks, plainly</p>
             {exp.risks_in_plain_words.map((r: string, i: number) => (
-              <p key={i} className="text-sm text-amber-800/90 mb-1.5">
-                ⚠ {r}
+              <p key={i} className="text-sm text-amber-800/90 mb-1.5 flex gap-1.5">
+                <AlertOctagon size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{r}</span>
               </p>
             ))}
             <div className="flex flex-wrap gap-2 mt-3">

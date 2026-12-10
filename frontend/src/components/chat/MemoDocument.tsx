@@ -139,7 +139,7 @@ function PillarChart({ pillars }: { pillars: Memo['quant']['pillars'] }) {
           </div>
         ))}
       </dl>
-      <p className="memo-fig-note">Percentile versus India's 20 largest companies, 0 to 100; higher is better.</p>
+      <p className="memo-fig-note">Percentile versus 20 large-cap peers, 0 to 100; higher is better.</p>
     </figure>
   )
 }
@@ -443,8 +443,8 @@ export default function MemoDocument({ m, id = 'memo' }: { m: Memo; id?: string 
           ))}
         </div>
         <p className="memo-fig-note">
-          Pctl = percentile versus India's 20 largest companies (higher is better on that metric). Arrows mark values
-          the engine flags as strong or weak. Ref = source number below.
+          Pctl = percentile versus 20 large-cap peers (higher is better on that metric). Arrows mark values the engine
+          flags as strong or weak. Ref = source number below.
         </p>
       </Section>
 
@@ -467,7 +467,7 @@ export default function MemoDocument({ m, id = 'memo' }: { m: Memo; id?: string 
 
       <footer className="memo-disclosure">
         <p>
-          <strong>Important.</strong> {m.disclosure}
+          <strong>About this memo.</strong> {m.disclosure}
         </p>
         <p>
           The narrative was written by an AI analyst from verified evidence only, and every number was computed by code

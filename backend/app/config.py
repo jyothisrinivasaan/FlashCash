@@ -50,6 +50,6 @@ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 CORS_ORIGINS = [o.strip() for o in (os.getenv("CORS_ORIGINS") or "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
 
 DISCLOSURE = (
-    "Education, not investment advice. Forecasts are probabilities, not promises; "
-    "markets can fall and you can lose money. Paper trades only — no real money is used."
+    "Research and education. Forecasts are probabilities, not promises, and every market carries risk. "
+    "Paper trading only: no real money is used."
 )

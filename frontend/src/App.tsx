@@ -108,7 +108,7 @@ export default function App() {
       </main>
 
       <footer className="no-print border-t border-line/80 text-center text-xs text-sage-500 py-3 px-4">
-        ⚠ {t('disclosure')}
+        {t('disclosure')}
       </footer>
     </div>
   )

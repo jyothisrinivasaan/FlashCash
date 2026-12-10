@@ -338,7 +338,7 @@ export default function LiveAnalysis({
                   Full report <ArrowUpRight size={13} />
                 </button>
               </div>
-              <p className="text-[10px] text-muted">Education, not investment advice · probabilities, not promises</p>
+              <p className="text-[10px] text-muted">Research & education · probabilities, not promises</p>
             </div>
           )}
           {tab === 'memo' && result && <Memo runId={result.run_id} />}

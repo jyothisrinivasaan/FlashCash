@@ -122,9 +122,9 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 export function Disclosure() {
   return (
-    <div className="rounded-xl border border-amber-700/40 bg-amber-500/5 text-amber-800/90 text-xs px-4 py-2.5">
-      ⚠ Education, not investment advice. Forecasts are probabilities, not promises; you can lose money. Paper trades
-      only.
+    <div className="rounded-xl border border-line bg-tint text-sage-700 text-xs px-4 py-2.5">
+      Safe by design: research and education, paper trading only. Forecasts are probabilities, not promises, and every
+      market carries risk.
     </div>
   )
 }

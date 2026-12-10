@@ -33,7 +33,7 @@ from .metrics.engine import universe_scores
 
 log = logging.getLogger(__name__)
 
-DISCLOSURE_HEADER = "Education, not investment advice. Paper trades only."
+DISCLOSURE_HEADER = "Research and education. Paper trading only."
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
