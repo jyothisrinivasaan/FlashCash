@@ -28,15 +28,21 @@ class ProviderError(RuntimeError):
     """An LLM provider answered, but not with a usable result."""
 
 
+class NoPriceDataError(RuntimeError):
+    """A price source returned no rows for a ticker (empty or throttled response, or not in the dataset)."""
+
+
 # Number and date parsing of scraped values ("1,234.5", "17-Nov-2026", "-").
 PARSE_ERRORS: tuple[type[Exception], ...] = (ValueError, TypeError, OverflowError)
 
 # Live data sources. Network failures arrive as OSError (requests and curl_cffi both subclass it);
-# Yahoo Finance raises YFException; malformed or partial payloads surface as lookup, type or value
-# errors because missing fields arrive as None or absent keys.
+# Yahoo Finance raises YFException, or answers with no rows when it throttles a client (NoPriceDataError);
+# malformed or partial payloads surface as lookup, type or value errors because missing fields
+# arrive as None or absent keys.
 DATA_ERRORS: tuple[type[Exception], ...] = (
     OSError,
     YFException,
+    NoPriceDataError,
     KeyError,
     IndexError,
     AttributeError,

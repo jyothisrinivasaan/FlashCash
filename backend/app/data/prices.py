@@ -6,6 +6,7 @@ import pandas as pd
 import yfinance as yf
 
 from ..config import FROZEN
+from ..errors import NoPriceDataError
 from .cache import cached
 from .universe import BENCHMARK, UNIVERSE, get_stock
 
@@ -22,7 +23,7 @@ def history(yf_ticker: str, period: str = "10y") -> pd.DataFrame:
     def fetch() -> pd.DataFrame:
         df = yf.Ticker(yf_ticker).history(period=period, auto_adjust=True)
         if df.empty:
-            raise RuntimeError(f"no price data for {yf_ticker}")
+            raise NoPriceDataError(f"no price data for {yf_ticker}")
         df.index = pd.to_datetime(df.index).tz_localize(None).normalize()
         return df[["Open", "High", "Low", "Close", "Volume"]]
 

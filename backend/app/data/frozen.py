@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from ..config import DATASET_PATH, FROZEN
+from ..errors import NoPriceDataError
 from .documents import TIER_OFFICIAL, TIER_UNVERIFIED, Document, make_doc_id, tier_for
 
 OFFICIAL_TYPES = {"filing", "results", "transcript", "earnings_call", "macro", "announcement", "regulatory"}
@@ -163,7 +164,7 @@ def history(ticker: str) -> pd.DataFrame:
     if ticker.startswith("^"):
         return ds["benchmark"]
     if code not in ds["prices"]:
-        raise RuntimeError(f"{ticker} is not in the provided dataset")
+        raise NoPriceDataError(f"{ticker} is not in the provided dataset")
     return ds["prices"][code]
 
 
