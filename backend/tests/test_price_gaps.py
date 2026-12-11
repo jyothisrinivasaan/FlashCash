@@ -59,3 +59,16 @@ def test_a_missing_sector_index_skips_only_that_metric(monkeypatch: pytest.Monke
 
     assert "sector_strength" not in added
     assert {"rate_sensitivity", "sens_inr", "sens_bz="} <= set(added)
+
+
+def test_only_isolated_misprints_are_dropped() -> None:
+    from app.api.market import drop_misprints
+
+    idx = pd.bdate_range("2020-01-01", periods=30)
+    close = pd.Series(np.linspace(33.0, 36.0, 30), index=idx)
+    close.iloc[10] = 0.34  # a one-day vendor misprint at 1% of the price
+    close.iloc[20] *= 0.85  # a genuine 15% fall stays exactly as reported
+    clean = drop_misprints(close)
+    assert idx[10] not in clean.index
+    assert len(clean) == 29
+    assert clean.loc[idx[20]] == close.loc[idx[20]]

@@ -12,7 +12,7 @@ Research and education. Paper trading only.
 | Calibrated forecast | Pooled LightGBM, peer-rank calibration, purged walk-forward validation, shrinkage toward 50%, per-prediction feature contributions | `backend/app/ml/forecaster.py`, `features.py` |
 | Bounded LLM judgement | Final probability = ML probability shifted by at most ±0.4 log-odds, with a stated reason | `pipeline.py` (`judge`), `config.py` |
 | Metric engine | Dozens of research-backed parameters per stock across 10 pillars (growth, quality, safety, valuation, momentum and risk, smart money, expectations, news, macro, governance). Piotroski, Altman Z, Beneish M included. Numbers come only from code | `backend/app/metrics/engine.py`, [METRICS.md](METRICS.md) |
-| Hybrid retrieval | Passages with stable ids, BM25 search, optional dense retrieval with rank fusion | `backend/app/retrieval/store.py` |
+| Evidence retrieval | Passages with stable ids; BM25 search that mixes code-computed fact cards with filings and news, so every agent sees numbers and context | `backend/app/retrieval/store.py` |
 | Citation verifier | Quote must exist in the cited passage, numbers must match; failures removed and listed as "hallucinations caught" | `backend/app/guard/verify.py`, `pipeline.py` (`verify_citations`) |
 | Typed agent contracts | Every agent returns a validated schema; invalid output gets one repair retry, then the agent abstains | `backend/app/schemas.py`, `backend/app/llm.py` |
 | Offline agents | With no LLM available, extractive agents produce the same contracts from verbatim evidence, so the pipeline always completes | `backend/app/agents/desk.py` |
@@ -43,6 +43,8 @@ Offline tests: `backend/tests/test_guard_offline.py`. Live Market Shock tests: `
 | VaR, CVaR, beta, max drawdown | `portfolio.py` (`risk_metrics`) |
 | Stress tests: 2020 crash, 2022 hiking cycle, 2013, and a rate-hike shock from an event study over real RBI hike dates | `portfolio.py` (`stress_tests`, `rate_hike_sensitivity`) |
 | Crash simulator and Road Ahead 4-week probability fan (5,000 bootstrap paths, fat tails) | `GET /api/crash-sim`, `backend/app/metrics/road.py` |
+| Money plan: salary, expenses and savings in; emergency fund first, then a stocks / safer split by risk profile | `frontend/src/components/portfolio/MoneyPlan.tsx` |
+| Holdings view: sector breakdown, rupees one-time and per month, approximate shares | `frontend/src/components/portfolio/Holdings.tsx` |
 | Delivery-trade cost estimates in the portfolio page | `frontend/src/pages/Portfolio.tsx` |
 
 ## D. Judge Mode and live re-runs
@@ -61,6 +63,13 @@ NetworkX graph of companies, sectors, indices, macro factors, investors, insider
 | Autonomous watcher: every 10 minutes checks NSE filings and news for covered stocks and re-researches on new evidence, posting desk updates | `backend/app/graph/watcher.py`, `GET /api/updates` |
 | Chat front door: routes a message to analyse, feed, ask, portfolio, compare, impact, owners or refuse | `backend/app/agents/chat.py` |
 | Graph-RAG "Ask the Desk" copilot with numbered citations and a safety validator | `backend/app/agents/copilot.py` |
+| News check for a pasted item: asks where it came from, screens it in about a second, and answers unverified items at once without moving any forecast | `backend/app/agents/chat.py` (`_news_item`, `_quick_guard`) |
+| News Fact-Checker agent: targeted search for the claim, then a cited verdict (supported, contradicted, unverified, opinion) | `backend/app/agents/factcheck.py` |
+| Claim check: numbers in a news item compared with the company's filed financials, claim by claim | `backend/app/agents/claims.py` |
+| Rumour check: red-flag phrases quoted and explained, listing proof, corroboration search and a verdict | `backend/app/agents/rumour.py`, `frontend/src/components/chat/RumourCheck.tsx` |
+| Audit trail ("How we know this"): every search and check on an item, with links to retrace it | `frontend/src/components/chat/AuditTrail.tsx` |
+| Peer rank: which fifth of its peers the model puts a stock in, and how that fifth has performed out of sample | `backend/app/ml/forecaster.py`, `frontend/src/components/PeerRankBar.tsx` |
+| Official company logos (Wikimedia by ISIN, then the company's own site icon) | `backend/app/data/logos.py`, `frontend/src/components/CompanyLogo.tsx` |
 | Unlisted-company investigation: proves listing status from NSE's official list, then verifies news and gives a risk-level verdict | `backend/app/graph/unlisted.py`, `backend/app/data/listing.py` |
 | Company story ("meet the company") with sourced facts | `backend/app/metrics/company.py` |
 | Discovery screens (quality, value, momentum, safety, growth, smart money, new listings), evidence-based, never tips | `backend/app/agents/screen.py` |

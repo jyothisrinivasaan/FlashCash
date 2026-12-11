@@ -4,9 +4,13 @@ const BASE = import.meta.env.VITE_API_BASE ?? ''
 const blobs = new Map<string, string | null>() // symbol -> object URL (or null = no logo), shared across the page
 const inflight = new Map<string, Promise<string | null>>()
 
+// Poll quickly at first, then patiently: a freshly started server fetches logos one at a time.
+const RETRY_DELAYS_MS = [...Array(9).fill(3000), ...Array(12).fill(10_000)]
+
 /**
  * Resolve a company's real logo to an object URL (null = none). The backend answers instantly:
- * 200 = logo, 202 = still fetching (we retry every 3 s, up to 8 times), 404 = no logo.
+ * 200 = logo, 202 = still fetching (we keep polling, about 2.5 minutes in all), 404 = no logo.
+ * Only a definite answer is remembered; a timeout or network error is retried on the next request.
  * Shared by <CompanyLogo/> and the knowledge-graph canvas, so each logo is downloaded once.
  */
 export function fetchLogoUrl(symbol: string): Promise<string | null> {
@@ -14,22 +18,25 @@ export function fetchLogoUrl(symbol: string): Promise<string | null> {
   const existing = inflight.get(symbol)
   if (existing) return existing
   const p = (async () => {
-    for (let tries = 0; tries < 9; tries++) {
+    for (const delay of RETRY_DELAYS_MS) {
+      let r: Response
       try {
-        const r = await fetch(`${BASE}/api/logo/${encodeURIComponent(symbol)}`)
-        if (r.status === 200) {
-          const u = URL.createObjectURL(await r.blob())
-          blobs.set(symbol, u)
-          return u
-        }
-        if (r.status !== 202) break
+        r = await fetch(`${BASE}/api/logo/${encodeURIComponent(symbol)}`)
       } catch {
-        break
+        return null // network error: not remembered, so the next request tries again
       }
-      await new Promise((res) => setTimeout(res, 3000))
+      if (r.status === 200) {
+        const u = URL.createObjectURL(await r.blob())
+        blobs.set(symbol, u)
+        return u
+      }
+      if (r.status !== 202) {
+        blobs.set(symbol, null) // the backend says there is no logo: remember it
+        return null
+      }
+      await new Promise((res) => setTimeout(res, delay))
     }
-    blobs.set(symbol, null)
-    return null
+    return null // still fetching after the polling window: not remembered
   })().finally(() => inflight.delete(symbol))
   inflight.set(symbol, p)
   return p

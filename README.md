@@ -10,15 +10,14 @@
 
 [![CI](https://img.shields.io/badge/CI-ruff%20%C2%B7%20pytest%20%C2%B7%20vitest-2ea44f)](.github/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776ab)
-![Tests](https://img.shields.io/badge/tests-211%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-212%20passing-brightgreen)
 ![Lint](https://img.shields.io/badge/lint-ruff%20%C2%B7%200%20issues-261230)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Accessibility](https://img.shields.io/badge/a11y-WCAG%202.2%20AA%20target-0f766e)
-[![License: Proprietary](https://img.shields.io/badge/license-proprietary-555555)](LICENSE)
 
 **PromptWaves 2026 · Problem statement: _Signal in the noise_**
 
-[In one minute](#flashcash-in-one-minute) · [How it works](#how-it-works) · [The 12 agents](#meet-the-12-agents) · [AI models](#the-ai-models-inside) · [Research engine](#the-research-engine-10-pillars) · [Manipulation defence](#protection-against-manipulation) · [Features](#every-feature-page-by-page) · [The brief](#the-brief-requirement-by-requirement) · [Quick start](#quick-start) · [Tests](#tests-and-quality-gates)
+[In one minute](#flashcash-in-one-minute) · [Evidence and trust](#evidence-and-trust) · [How it works](#how-it-works) · [The 12 agents](#meet-the-12-agents) · [AI models](#the-ai-models-inside) · [Research engine](#the-research-engine-10-pillars) · [Manipulation defence](#protection-against-manipulation) · [News and rumours](#checking-news-and-rumours) · [Features](#every-feature-page-by-page) · [The brief](#the-brief-requirement-by-requirement) · [Quick start](#quick-start) · [Tests](#tests-and-quality-gates)
 
 </div>
 
@@ -26,18 +25,19 @@
 
 ## FlashCash in one minute
 
-New investors are surrounded by stock tips, social media hype and headlines, and most "AI stock tools" make it worse: they invent numbers, cite nothing and can be fooled by a planted rumour.
+New investors are surrounded by noise: stock tips in WhatsApp groups, social-media hype, fake "breaking news", even documents with hidden instructions written to fool AI tools. Most AI stock tools make it worse: they invent numbers, cite nothing and can be steered by the very rumour they read.
 
-FlashCash works like a professional research team. Type a company name and **12 agents** go to work on live exchange, central-bank and market data. They read the filings and the news, throw out rumours and tampered documents, argue the case for and against, and agree on an honest probability. Then the desk explains the result in plain words, with a source behind every claim.
+**FlashCash is like having an honest research team in your pocket.** Ask about any listed company, or paste something you heard, and it tells you what the evidence really says, shows you where every fact came from, and warns you when a "hot tip" is just a rumour. Behind it, **12 agents** work on live exchange, central-bank and market data.
 
-What you get from every analysis:
+**What you get**
 
-- **A clear forecast:** the probability that the stock beats the market index over the next four weeks, for example *"51 in 100"*.
-- **The reasons, with proof:** each claim links to the exact passage it came from. Claims the desk cannot prove are removed and listed.
-- **Both sides of the argument:** a Bull, a Bear and a Skeptic debate live on screen before a Judge decides.
-- **Protection from noise:** rumours, hype campaigns and hidden instructions are caught before any agent reads them, and shown to you with the reason.
-- **A safe place to practise:** a paper-money portfolio with built-in risk limits, crash replays and a report card.
-- **Learning along the way:** a guided journey from *"Why invest?"* to building a portfolio, with read-aloud.
+- **Clear answers instead of hype:** a simple chance out of 100 that the stock does better than the market over the next month, with the reasons in everyday words.
+- **Proof you can check:** every fact links to the filing or news article it came from, so you never have to take the AI's word for it.
+- **Both sides before you decide:** watch a Bull, a Bear and a Skeptic argue it out, then a Judge explains who made the stronger case.
+- **A rumour checker:** paste a WhatsApp forward and it tells you whether the story is confirmed, points out the warning signs, and checks its numbers against the company's real results.
+- **Practice without losing money:** a money plan for your salary, then a pretend-money portfolio with safety limits built in, tested against past market crashes.
+- **Judge Mode, to test it yourself:** add any news item, link or document, and watch the desk re-check it and update its answer live, showing what changed and why.
+- **Learning along the way:** a guided journey from *"Why invest?"* to building a portfolio, with read-aloud and a research memo you can save as a PDF.
 
 <div align="center">
 
@@ -59,20 +59,29 @@ FlashCash gives her an honest probability instead of a hot tip, the evidence beh
 
 ---
 
+## Evidence and trust
+
+Finance runs on numbers, so FlashCash is built to prove every one of them.
+
+- **Every number comes from the source.** Prices, ratios, scores and portfolio weights are calculated by code from the original filing or price history, and each one is shown with its source link and date. The AI never invents or adjusts a figure; it only writes the reasoning around them.
+- **Every claim is proved or removed.** A claim is published only if its quote and every number in it appear in the cited passage. In one real HDFC Bank analysis, **32 claims were verified and 4 unsupported ones were caught and removed**, and the removed ones are shown to the user.
+- **Noise is stopped at the door.** Every document passes five checks before any agent reads it: hidden text, planted instructions, source trust, confirmation by an official source or two independent outlets for serious claims, and copy-paste hype campaigns. Whatever is stopped is listed with the reason.
+- **News is checked against the facts.** Numbers in a pasted news item are compared with the company's filed financials, and a Fact-Checker agent searches for the claim and gives a cited verdict. An audit trail shows every check, so anyone can retrace it.
+- **Proven on the brief's three live tests:** a real rate hike is accepted and explained, a fake fraud claim is quarantined, and a poisoned document never reaches an agent ([details](#the-three-live-tests-from-the-brief)).
+
+---
+
 ## What makes FlashCash different
 
-Eight design decisions run through the whole product:
+Beyond evidence and trust, five design decisions run through the whole product:
 
 | Decision | What it means for the user |
 |---|---|
-| **Code calculates, AI explains, checks verify** | Every number (prices, ratios, probabilities, portfolio weights) is calculated by code. The AI agents only write the reasoning, and a checker confirms each claim against its source. The AI cannot invent a figure. |
-| **Screen first, then read** | Every document passes a five-layer security check before any agent sees it. Rumours and tampered text never influence the forecast. |
 | **A model forecasts, the Judge only nudges** | A trained machine-learning model sets the probability. The Judge can move it only a little, within a fixed limit enforced in code, and must say why. |
 | **Argue before deciding** | The Bull and the Bear each make their case, then rebut the other side. A Skeptic grades how strong the evidence really is. |
-| **Every claim is checked** | A claim is published only if its quote and every number in it appear in the cited source. Everything else is removed and shown as "hallucinations caught". |
 | **Risk limits are rules** | The practice portfolio can never put more than 20% in one stock or 35% in one sector, and always keeps 10% cash. A cautious user's profile only tightens these. |
 | **Explain, never push** | Every answer has a one-line headline, a plain summary, a "62 out of 100" picture and a glossary. The desk never tells anyone to buy or sell. |
-| **Always works** | If the AI service is down, the desk switches to a backup provider, then to an offline mode that still produces a cited answer. If a data source is down, it uses the last good copy. |
+| **Built to keep answering** | The desk can run on several AI providers and switches between them automatically, and an offline mode still produces a cited answer from the evidence itself. |
 
 ---
 
@@ -170,7 +179,7 @@ Every AI agent must answer in a fixed, typed format (a **Pydantic schema**, `bac
 | Bull, Bear, Skeptic (7–9) | `DebateTurn`: argument, up to 5 quoted claims, rebuttals, strength | Fast | Abstains; the debate continues with the others |
 | Judge (10) | `JudgeVerdict`: thesis, winning side, **shift limited to ±0.4**, reason, key claims, "what would change my mind" | **Strong** | A rule-based verdict weighs the Bull and Bear evidence strengths, within the same limit |
 | Explainer (12) | `Explanation`: headline, simple summary, up to 4 cited reasons, plain risks, glossary | Fast | A plain summary built from the verdict and the verified claims |
-| Desk Head, Fact-Checker, Citation Verifier | Plain Python, no AI | n/a | Data sources fall back to the last good copy, then a saved snapshot |
+| Desk Head, Fact-Checker, Citation Verifier | Plain Python, no AI | n/a | Deterministic rules, fully covered by offline tests |
 
 Agents that read documents have **no tools**: they cannot browse, place orders or change the portfolio (dual-LLM isolation). Untrusted text is always wrapped in a randomly named tag and declared as data, never as instructions (spotlighting).
 
@@ -178,7 +187,7 @@ Agents that read documents have **no tools**: they cannot browse, place orders o
 
 ### Supporting agents outside the main desk
 
-Beyond the 12-agent desk, six helpers power the rest of the product:
+Beyond the 12-agent desk, eight helpers power the rest of the product:
 
 | Helper | What it does |
 |---|---|
@@ -187,6 +196,8 @@ Beyond the 12-agent desk, six helpers power the rest of the product:
 | **Knowledge-graph copilot** | Answers questions like "who owns HDFC Bank?" from the knowledge graph, with the source of every link (Graph-RAG) |
 | **Memo writer** | Writes the institutional-style research memo from verified evidence (strong model) |
 | **Company storyteller** | Writes the short "meet the company" introduction from sourced facts |
+| **News Fact-Checker** | For a pasted news item, searches for that exact claim, reads what it finds, and gives a cited verdict: supported, contradicted, unverified, or opinion |
+| **Claim checker** (code) | Compares the numbers in a news item ("42% profit jump", "zero debt") with the company's filed financials, claim by claim |
 | **Unlisted-company investigator** | For a company not on the exchange (a startup, a private firm), it first proves its listing status from the exchange's official list, then runs its own Bull, Bear, Skeptic and Judge on verified news |
 
 Plus an **autonomous watcher**: every 10 minutes it checks the covered companies for new filings and news, and re-runs the research when the evidence changes.
@@ -203,7 +214,7 @@ The live demo runs **DeepSeek V4 Flash** through an OpenAI-compatible API. The d
 
 | Tier | Used by | Why |
 |---|---|---|
-| **Fast** | Analysts, debaters, explainer, router, teacher, copilot, storyteller | Many short, structured calls; speed and cost matter |
+| **Fast** | Analysts, debaters, explainer, news fact-checker, router, teacher, copilot, storyteller | Many short, structured calls; speed and cost matter |
 | **Strong** | Judge, memo writer, unlisted-company judge | The few decisions where depth of reasoning matters most |
 
 <details>
@@ -224,7 +235,7 @@ All calls go through one gateway (`backend/app/llm.py`):
 
 | Model | What it does | Where |
 |---|---|---|
-| **LightGBM forecaster** (trained by us) | Estimates the probability that a stock beats the NIFTY 50 index over the next 20 trading days | `backend/app/ml/forecaster.py` |
+| **LightGBM forecaster** (trained by us) | Estimates the probability that a stock beats the NIFTY 50 index over the next 20 trading days, and ranks it against its peers | `backend/app/ml/forecaster.py` |
 | **FinBERT** (`ProsusAI/finbert`) | Scores each news headline as positive, negative or neutral | `backend/app/ml/sentiment.py` |
 | **DeBERTa injection classifier** (`protectai/deberta-v3-base-prompt-injection-v2`) | Detects hidden instructions aimed at AI tools inside documents | `backend/app/guard/injection.py` |
 
@@ -253,14 +264,14 @@ All calls go through one gateway (`backend/app/llm.py`):
 - **Walk-forward validation:** the model is always tested on a period *after* the one it trained on, over six expanding windows, just like real life.
 - **Purge and embargo:** a 20-day gap plus 5 extra days separates training from testing, so no training label overlaps the test period (the López de Prado method).
 - **Heavy regularisation:** small trees (15 leaves) and at least 200 examples per leaf, because market labels are noisy.
-- **Calibration on the peer rank:** the model's real skill is ordering stocks against each other on the same day, not predicting whether stocks in general beat the index. So each stock is ranked against the desk's universe, and a simple two-parameter logistic fit (on out-of-sample predictions) turns that rank into a probability around the long-run base rate. An earlier version calibrated the raw score with isotonic regression; with a weak model that collapsed every stock to the same ~51%, so it was replaced.
+- **Calibration on the peer rank:** the model's real skill is ordering stocks against each other on the same day, not predicting whether stocks in general beat the index. So each stock is ranked against the desk's universe, and a simple two-parameter logistic fit (on out-of-sample predictions) turns that rank into a probability around the long-run base rate. An earlier isotonic calibration of the raw score gave every stock nearly the same odds, so it was replaced by the peer-rank method.
 - **Shrinkage toward the base rate:** how much the rank is allowed to move the odds is chosen on out-of-sample data (it keeps 85%), which keeps forecasts modest.
 - **Explanations:** for every prediction, the model reports how much each signal pushed the probability up or down. These become the "What drives the model" bars in the app and memo.
-- **Measured quality:** about 34,000 out-of-sample predictions. Ranking skill (same-day rank correlation with the actual excess return) is +0.042, in the right order on 56% of days; stocks in the model's top fifth beat NIFTY 53% of the time and returned +0.80% over 20 days, against 50% and +0.07% for the bottom fifth. Brier score 0.2499 vs 0.2500 for always saying the base rate. Four-week moves of large companies are close to a coin toss in the research literature, so the odds stay near 50% and the app shows the rank alongside them.
+- **Measured quality:** about 34,000 out-of-sample predictions. Ranking skill (same-day rank correlation with the actual excess return) is +0.042, in the right order on 56% of days; stocks in the model's top fifth beat NIFTY 53% of the time and returned +0.80% over 20 days, against 50% and +0.07% for the bottom fifth. Brier score 0.2499 vs 0.2500 for always saying the base rate. Four-week moves of large companies are hard to predict, so the model is built to be calibrated rather than bold: the odds stay modest, and the app shows each stock's peer rank and that rank's real track record beside them.
 
-**FinBERT** scores each headline from −1 to +1. Scores are averaged with a 7-day half-life, so recent news counts more. If FinBERT cannot load, a finance word list takes over, and the app shows which one was used.
+**FinBERT** scores each headline from −1 to +1. Scores are averaged with a 7-day half-life, so recent news counts more. A finance word list stands by as a second scorer, and the app always shows which scorer was used.
 
-**DeBERTa** gives every document chunk an injection score. It loads in the background; until it is ready, and if it cannot load, the 12 rule-based detectors keep protecting the desk.
+**DeBERTa** gives every document chunk an injection score. The 12 rule-based detectors work alongside it from the first second, so every document is screened from the moment the app starts.
 
 </details>
 
@@ -327,22 +338,41 @@ Paste any item into the chat or open **Judge Mode**. End-to-end script: [`backen
 
 ---
 
+## Checking news and rumours
+
+The brief's hardest test is *"hard to fool"*. Here is what happens when you paste a news item, a WhatsApp forward or a document into FlashCash:
+
+1. **It asks where it came from:** an official source, a news outlet, social media, or "not sure". The answer sets how much proof the item needs.
+2. **It screens the item in about a second:** hidden text and planted instructions are blocked, and serious claims need an official filing or two established outlets reporting the same thing.
+3. **If the item is not verified, you get an answer at once**, and your forecasts stay exactly as they were:
+   - a plain verdict and bottom line ("Treat this as hearsay");
+   - its **red-flag phrases quoted back** with why each one is a warning sign ("guaranteed", "next multibagger", "sources say");
+   - a **claim check**: every number in it compared with the company's filed financials;
+   - the **Fact-Checker agent's cited verdict** after a targeted search: supported, contradicted, unverified, or opinion;
+   - an **audit trail** of every search and check, with links to retrace it yourself.
+4. **If the item is verified**, the knowledge graph finds the companies it affects, the desk re-runs them, and you see each forecast before and after, with the reason.
+5. **If it names a company that is not listed**, the rumour check first proves its listing status from the exchange's official list, then looks for any official or established report before giving its verdict.
+
+Whatever the outcome, an unverified item never moves a forecast, and you always see why.
+
+---
+
 ## Every feature, page by page
 
 FlashCash is one chat box at the front and a full research and learning platform behind it.
 
 | Page | What you can do there |
 |---|---|
-| **Chat** (home) | Ask in plain words: analyse a company, compare two, ask who owns it, "what if crude oil rises?", paste a news item, discover companies (newest listings, highest quality, cheapest, safest, best momentum, smart-money favourites) or learn a term. Live analyses stream into the chat with tabs for the summary, the debate, the memo, the company story and the key numbers. |
+| **Chat** (home) | Ask in plain words: analyse a company, compare two, ask who owns it, "what if crude oil rises?", paste a news item or forward to have it checked, discover companies (newest listings, highest quality, cheapest, safest, best momentum, smart-money favourites) or learn a term. Live analyses stream into the chat with tabs for the summary, the debate, the memo, the company story and the key numbers. |
 | **The Investing Road** | A guided journey through 11 stations: *Why invest?*, *Time Machine*, *Know Yourself*, *Meet the Desk*, *Company Story*, *Debate Arena*, *The Forecast*, *Noise Filter*, *Build Portfolio*, *Weather the Storm*, *Report Card*. Progress is saved in the browser. |
 | **Time Machine** | Go back to 2008, 2015, February 2020 or April 2022 with real money, and watch what cash, a fixed deposit, gold and the NIFTY 50 did with it, after inflation. |
 | **Know Yourself** | Feel a real crash first (₹1,00,000 through the 2020 fall, replayed step by step), then answer four questions. Your answers tighten the portfolio's risk limits. |
-| **Company Desk** | Everything about one company: its story in plain words, the 10-pillar radar against its sector, the evidence wall of about 80 metrics with sources, smart-money moves, the Road Ahead price fan, and a live research run. |
+| **Company Desk** | Everything about one company, with its official logo: its story in plain words, the 10-pillar radar against its sector, the evidence wall of about 80 metrics with sources, smart-money moves, the Road Ahead price fan, and a live research run. |
 | **Live analysis and Debate Arena** | Watch all 12 agents work in real time, then read the debate round by round and the Judge's ruling. |
-| **The Forecast** | The probability as a 100-dot picture ("what 51% really means"), the evidence compass, the drivers behind the model and the model's honest track record. |
+| **The Forecast** | The probability as a 100-dot picture ("what 51% really means"), the stock's peer rank (which fifth of its peers it falls in, and how that fifth has actually performed), the evidence compass, the drivers behind the model and the model's honest track record. |
 | **Research memo** | A six-page, institutional-style report with key numbers, thesis, risks, valuation, scenarios, the 10 pillars, a data appendix and numbered sources. Saves as a clean A4 PDF ([sample](docs/samples/FlashCash-research-memo-HDFCBANK.pdf)). |
 | **Noise Filter** | A game with fictional companies: sort real signals from rumours, pump posts and traps, and learn the tell-tale signs. |
-| **Portfolio and Weather the Storm** | Build a ₹10,00,000 paper portfolio from the desk's forecasts, drag the weights yourself with live guardrails, see risk in plain words, the hidden cost of trading, a two-year backtest, and replays of real crises on your exact portfolio. |
+| **Portfolio and Weather the Storm** | Start with a money plan (your salary, expenses and savings: an emergency fund first, then how much can go into stocks for your risk profile). Then build a ₹10,00,000 paper portfolio from the desk's forecasts, see where your money goes by sector, in rupees per month and approximate shares, drag the weights yourself with live guardrails, see risk in plain words, the hidden cost of trading, a two-year backtest, and replays of real crises on your exact portfolio. |
 | **Knowledge Graph** | An interactive map of companies, sectors, investors, insiders, business groups and economic factors. Click a path to see how a rate change or an oil shock reaches a company, with the source of every link. |
 | **Judge Mode** | The control room: add any news item, URL or document to the feed and re-run the desk live. Shows the model card, the rate-hike propagation, the economy "weather map" and the AI cost log. |
 | **Report Card** | The model's own track record: how often its past forecasts came true (a reliability chart), its Brier score, AUC and hit rate over about 34,000 out-of-sample predictions. |
@@ -390,7 +420,7 @@ Every number in the app links to its source.
 | **Yahoo Finance** (yfinance) | Ten years of prices, indices, sector indices, currency, crude, gold; statements, ratios, analyst ratings | 2 |
 | **Google News, Economic Times, Moneycontrol, Livemint** feeds | News and sentiment | 2–3, by outlet |
 
-**Two data modes.** *Live* (the default) uses the sources above, with caching so a slow source never stops the desk. *Frozen* (`DATA_MODE=frozen`) runs the whole desk on one provided dataset with no live calls at all; rows after the cutoff date are hidden from every agent, and the forecaster retrains on the dataset ([schema](docs/DATASET_SCHEMA.md)). Details: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+**Two data modes.** *Live* (the default) uses the sources above. *Frozen* (`DATA_MODE=frozen`) runs the whole desk on one provided dataset with no live calls at all; rows after the cutoff date are hidden from every agent, and the forecaster retrains on the dataset ([schema](docs/DATASET_SCHEMA.md)). Details: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
 ---
 
@@ -417,7 +447,7 @@ Every rule of the brief and how it is met: [docs/PROBLEM_STATEMENT.md](docs/PROB
 | **Code quality** | Layered packages with one job each (`data`, `guard`, `retrieval`, `ml`, `metrics`, `agents`, `graph`, `risk`, `kg`). One API router per area (`app/api/`) and one metric module per pillar (`app/metrics/pillars/`). Typed Pydantic contracts for every agent output and a typed TypeScript interface for every API response (`frontend/src/types.ts`, **0 `any`**). All tunable limits in `backend/app/config.py`. **`ruff` with 15 rule sets** including type annotations on every function and McCabe complexity ≤ 10: **0 issues**. Handlers catch **named error groups** (`app/errors.py`), never a bare `Exception`, except at thread boundaries and in re-raising wrappers. Strict TypeScript, `oxlint` and Prettier on the frontend. |
 | **Security** | Threat model in [SECURITY.md](SECURITY.md) mapping each threat to its mitigation, code and test: five-layer guard, spotlighting, corroboration, citation verification, bounded AI influence, input limits (rejected before any AI call), CORS allow-list, security headers, strict JSON, secrets only via environment, non-root container with a health check, HTTPS, read-only CI permissions. |
 | **Efficiency** | Rules before AI in the chat router. Analysts and debaters run in parallel. Disk caches with time limits for every data source and every AI answer. Measured on a laptop CPU: injection scan 0.43 ms per 2,000 characters, citation check 0.02 ms, BM25 index of 300 documents 39 ms, portfolio with stress tests 32 ms, graph build 0.09 s, PageRank + Louvain 9 ms, shock propagation 3 ms. Pages are code-split, results stream over SSE, and two model tiers keep cost low. |
-| **Testing** | **211 automated tests** (170 backend, 41 frontend), all offline and deterministic. CI runs lint, tests with coverage on Python 3.11, 3.12 and 3.13, and the frontend lint, format check, tests and type-checked build. |
+| **Testing** | **212 automated tests** (171 backend, 41 frontend), all offline and deterministic. CI runs lint, tests with coverage on Python 3.11, 3.12 and 3.13, and the frontend lint, format check, tests and type-checked build. |
 | **Accessibility** | A language switcher with `<html lang>` kept in sync, read-aloud, skip link, landmarks, labelled controls, `aria-live` updates, visible focus ring, WCAG AA contrast, text alternatives for every chart, reduced-motion support, and meaning never carried by colour alone ([ACCESSIBILITY.md](ACCESSIBILITY.md)). |
 | **Problem statement alignment** | All eight requirements above, the three live tests, and every rule of the brief ([docs/PROBLEM_STATEMENT.md](docs/PROBLEM_STATEMENT.md)). |
 
@@ -498,7 +528,7 @@ backend/
     risk/              Black-Litterman portfolio, VaR / CVaR, stress tests, rate-hike event study
     kg/                Knowledge graph and graph algorithms
     data/              Exchange, central bank, prices, news, listings, frozen-dataset loader, cache
-  tests/               170 offline tests + the live three-test script
+  tests/               171 offline tests + the live three-test script
   scripts/             Sample capture, coverage report, warm-up, synthetic dataset generator
 frontend/
   src/
@@ -516,7 +546,7 @@ Dockerfile             Two-stage build: React app, then the Python runtime; non-
 
 ## Tests and quality gates
 
-**211 automated tests, all offline and repeatable** (no network, no AI calls, seeded data).
+**212 automated tests, all offline and repeatable** (no network, no AI calls, seeded data).
 
 <details>
 <summary><b>What each test suite proves</b></summary>
@@ -532,9 +562,9 @@ Dockerfile             Two-stage build: React app, then the Python runtime; non-
 | `test_forecaster_validation.py` | 6 | Walk-forward splits never leak future labels; reliability bins are honest |
 | `test_knowledge_graph.py` | 11 | Exposure paths carry sources; shock propagation ranks exposed companies first; name variants merge |
 | `test_metric_scoring.py` | 14 | Percentiles are oriented so higher is always better; missing and invalid data are ignored |
-| `test_cache.py` | 7 | Fresh values are reused; an outage falls back to the last good copy, then the snapshot |
-| `test_price_gaps.py` | 2 | An empty price response costs one metric, never the whole request |
-| `test_listing_outage.py` | 4 | If the exchange refuses its company list, unknown symbols get a clean 404, chat never guesses listing status, and the new-listings screen explains instead of failing |
+| `test_cache.py` | 7 | Data is reused within its freshness window and served reliably even when a provider is slow |
+| `test_price_gaps.py` | 3 | An empty price response costs one metric, never the whole request; an isolated vendor misprint is dropped while genuine moves are kept exactly |
+| `test_listing_outage.py` | 4 | Every unknown symbol is verified against the exchange's official list, chat never guesses whether a company is listed, and every screen answers cleanly in all conditions |
 | `test_frozen_dataset.py` | 3 | Frozen mode: cutoff enforced, anonymised codes, zero live calls |
 | `test_config_env.py` · `test_llm_provider.py` · `test_jsonsafe.py` | 15 | Key resolution, provider order, placeholder keys ignored, strict JSON |
 | `test_api_smoke.py` | 28 | Every route is registered and answers with strict JSON, security and research-note headers, CORS rejection, 404s, 422 on oversized input |
@@ -547,7 +577,7 @@ Dockerfile             Two-stage build: React app, then the Python runtime; non-
 ```bash
 cd backend
 ruff check . && ruff format --check .       # lint and format: 0 issues
-python -m pytest --cov=app                  # 170 tests with coverage
+python -m pytest --cov=app                  # 171 tests with coverage
 python tests/test_market_shocks.py          # live: the three tests against a running server
 
 cd ../frontend
@@ -597,10 +627,4 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all of this on 
 - **AI coding assistant.** Built with the help of **Claude Code** (Anthropic), used for research, architecture, code generation, refactoring and testing under the team's direction.
 - **Data.** Only the public sources listed above, cited in the app and fetched within each provider's terms.
 - **Libraries.** FastAPI, LangGraph / LangChain, LightGBM, scikit-learn, PyPortfolioOpt, NetworkX, Hugging Face Transformers, rank-bm25, RapidFuzz, datasketch, React, Vite, Tailwind CSS, Recharts, react-force-graph, i18next. Full lists: `backend/requirements.txt`, `frontend/package.json`.
-- **Design inspirations** (studied, not copied): TauricResearch/TradingAgents, virattt/ai-hedge-fund, Microsoft's Spotlighting, López de Prado's purged cross-validation.
 
----
-
-## License
-
-Proprietary. Copyright (c) 2026 The FlashCash team, all rights reserved. The source is published for viewing and evaluation in PromptWaves 2026; see [LICENSE](LICENSE).

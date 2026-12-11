@@ -133,10 +133,21 @@ def road(symbol: str) -> dict:
 
 def _gold_series(start: str) -> pd.Series | None:
     try:
-        return history("GOLDBEES.NS", "max")["Close"].loc[start:]
+        close = history("GOLDBEES.NS", "max")["Close"].loc[start:]
     except DATA_ERRORS as e:
         log.info("gold series unavailable: %r", e)
         return None
+    return drop_misprints(close)
+
+
+def drop_misprints(close: pd.Series, window: int = 11, limit: float = 2.0) -> pd.Series:
+    """Remove isolated vendor misprints: a single tick more than `limit`x above or below the median of its neighbours
+    (e.g. a gold ETF quoted at 2% of its price for one day). Genuine market moves are never that far from every
+    neighbouring day, so they are kept exactly as reported."""
+    close = close[close > 0]
+    med = close.rolling(window, center=True, min_periods=1).median()
+    ratio = close / med
+    return close[(ratio < limit) & (ratio > 1 / limit)]
 
 
 @router.get("/timemachine")

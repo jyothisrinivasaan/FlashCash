@@ -8,7 +8,6 @@ httpx
 
 # Agents / orchestration
 langgraph
-langgraph-checkpoint-sqlite
 langchain
 langchain-core
 langchain-openai
@@ -17,8 +16,6 @@ langchain-openai
 yfinance
 feedparser
 requests
-beautifulsoup4
-lxml
 
 # Data / ML
 numpy
@@ -26,18 +23,14 @@ pandas
 scipy
 scikit-learn
 lightgbm
-hmmlearn
 joblib
-ta
 
 # NLP models (CPU)
 torch
 transformers
-sentence-transformers
 
 # Retrieval / verification
 rank-bm25
-faiss-cpu
 rapidfuzz
 datasketch
 

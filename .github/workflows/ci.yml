@@ -50,7 +50,7 @@ jobs:
       # which the tests never load: the guard falls back to its rule layer, sentiment to a lexicon.
       - name: Install dependencies
         run: |
-          grep -vE '^(torch|transformers|sentence-transformers)$' requirements.txt > "$RUNNER_TEMP/requirements-ci.txt"
+          grep -vE '^(torch|transformers)$' requirements.txt > "$RUNNER_TEMP/requirements-ci.txt"
           pip install -r "$RUNNER_TEMP/requirements-ci.txt" -r requirements-dev.txt
       - name: Unit and integration tests with coverage (offline, no API key)
         run: python -m pytest --ignore=tests/test_market_shocks.py --cov=app --cov-report=term-missing:skip-covered

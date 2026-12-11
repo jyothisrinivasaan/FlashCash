@@ -1,5 +1,4 @@
-"""Evidence store: passages with stable ids, hybrid search (BM25 now; dense + RRF when
-sentence-transformers is available), and citation verification."""
+"""Evidence store: passages with stable ids, BM25 search over facts, filings and news, and citation verification."""
 
 from __future__ import annotations
 
@@ -63,7 +62,6 @@ class EvidenceStore:
         self.passages: dict[str, Passage] = {}
         self._bm25: BM25Okapi | None = None
         self._order: list[str] = []
-        self._dense = None
 
     def add(self, docs: list[Document]) -> None:
         for d in docs:

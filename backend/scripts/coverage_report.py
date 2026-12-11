@@ -3,10 +3,12 @@ each has (pillar scores, ML forecast) and which have a full desk analysis in thi
 
     python backend/scripts/coverage_report.py                 # coverage + ML forecasts (no LLM, fast)
     python backend/scripts/coverage_report.py --analyse TCS HDFCBANK   # also run full desk analyses first
+    FLASHCASH_API=https://your-host python backend/scripts/coverage_report.py   # report on a deployed server
 
 Everything in the output comes from the live API; nothing is typed in by hand.
 """
 
+import os
 import sys
 import time
 from datetime import datetime
@@ -14,7 +16,7 @@ from pathlib import Path
 
 import httpx
 
-c = httpx.Client(base_url="http://127.0.0.1:8000", timeout=900)
+c = httpx.Client(base_url=os.getenv("FLASHCASH_API", "http://127.0.0.1:8000"), timeout=900)
 args = sys.argv[1:]
 if args[:1] == ["--analyse"]:
     for sym in args[1:]:

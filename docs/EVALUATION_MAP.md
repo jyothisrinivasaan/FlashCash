@@ -9,7 +9,7 @@ FlashCash is scored twice: by the Hack2Skill AI evaluator in Round 1, and by the
 | Code quality | Layered packages; one API router per area (`app/api/`); one metric module per pillar (`app/metrics/pillars/`); named exception groups (`app/errors.py`); typed agent contracts and typed API responses (`frontend/src/types.ts`, 0 `any`); central config; ruff with 15 rule sets incl. type annotations and McCabe complexity ≤ 10, 0 issues; ruff format; strict TypeScript + oxlint + Prettier | `backend/pyproject.toml`, `backend/app/`, `frontend/src/types.ts`, `frontend/tsconfig.app.json` |
 | Security | Threat model mapping each threat to mitigation, code and test; input limits, headers, CORS, strict JSON, secrets via env, non-root container | [SECURITY.md](../SECURITY.md) |
 | Efficiency | Rules-first routing, parallel analysts and debaters, TTL disk caches, LLM response cache, code-split frontend, SSE streaming, measured timings | README "How the evaluation criteria are addressed" |
-| Testing | 211 offline tests (170 backend, 41 frontend); CI on Python 3.11–3.13 with coverage | `backend/tests/`, `frontend/src/*.test.ts`, `.github/workflows/ci.yml` |
+| Testing | 212 offline tests (171 backend, 41 frontend); CI on Python 3.11–3.13 with coverage | `backend/tests/`, `frontend/src/*.test.ts`, `.github/workflows/ci.yml` |
 | Accessibility | Three languages, read-aloud, skip link, landmarks, labels, live regions, focus ring, AA contrast, chart text alternatives, reduced motion | [ACCESSIBILITY.md](../ACCESSIBILITY.md) |
 | Problem statement alignment | All 8 requirements and 3 Market Shocks mapped to code and tests; every rule of the brief | [PROBLEM_STATEMENT.md](PROBLEM_STATEMENT.md), README |
 

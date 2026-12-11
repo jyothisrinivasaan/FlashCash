@@ -65,6 +65,10 @@ export default function Judge() {
   useEffect(() => markVisited('s10'), [])
   const health = useQuery({ queryKey: ['health'], queryFn: api.health })
   const cost = useQuery({ queryKey: ['cost'], queryFn: api.cost, refetchInterval: 10_000 })
+  // some providers report no price per call; then the card shows token usage instead of a misleading $0
+  const totalCost = cost.data?.total_cost_usd ?? 0
+  const totalTokens = cost.data?.total_tokens ?? 0
+  const totalCalls = (cost.data?.per_agent ?? []).reduce((n, a) => n + a.calls, 0)
   const model = useQuery({ queryKey: ['modelMetrics'], queryFn: api.modelMetrics })
   const macro = useQuery({ queryKey: ['macro'], queryFn: api.macro })
   const impact = useQuery({ queryKey: ['impact', 'macro:repo'], queryFn: () => api.kgImpact('macro:repo') })
@@ -361,8 +365,9 @@ export default function Judge() {
                     </p>
                   )}
                   <p className="text-xs text-sage-600">
-                    Walk-forward with purge + embargo, isotonic calibration on past folds only, shrinkage{' '}
-                    {m.shrink != null ? pct(1 - m.shrink, 0) : ''} toward 50%. Trained until {model.data.trained_until}.
+                    Walk-forward with purge + embargo, calibrated on the same-day peer rank (past folds only), shrinkage{' '}
+                    {m.shrink != null ? pct(1 - m.shrink, 0) : ''} toward the base rate. Trained until{' '}
+                    {model.data.trained_until}.
                   </p>
                   <div className="flex items-end gap-1 h-16 mt-1">
                     {rel.map((r, i) => (
@@ -388,11 +393,14 @@ export default function Judge() {
         </Card>
         <Card>
           <Eyebrow color="#15803d">
-            <CircleDollarSign size={12} className="inline" /> LLM cost (OpenRouter)
+            <CircleDollarSign size={12} className="inline" /> LLM usage, per agent
           </Eyebrow>
-          <p className="text-4xl font-extrabold mt-3">${(cost.data?.total_cost_usd ?? 0).toFixed(4)}</p>
+          <p className="text-4xl font-extrabold mt-3">
+            {totalCost > 0 ? `$${totalCost.toFixed(4)}` : `${(totalTokens / 1e6).toFixed(2)}M tokens`}
+          </p>
           <p className="text-xs text-sage-600">
-            {(cost.data?.total_tokens ?? 0).toLocaleString()} tokens total · cached answers cost $0
+            {totalCost > 0 ? `${totalTokens.toLocaleString()} tokens` : `${totalCalls.toLocaleString()} calls`} · cached
+            answers are free
           </p>
           <div className="mt-3 flex flex-col gap-1 max-h-40 overflow-auto">
             {(cost.data?.per_agent ?? []).map((a) => (
@@ -401,7 +409,11 @@ export default function Judge() {
                 <span className="text-sage-500">
                   {a.calls} calls · {a.cache_hits} cached
                 </span>
-                <span>${a.cost_usd.toFixed(4)}</span>
+                <span>
+                  {a.cost_usd > 0
+                    ? `$${a.cost_usd.toFixed(4)}`
+                    : `${Math.round((a.prompt_tokens + a.completion_tokens) / 1000)}k tokens`}
+                </span>
               </div>
             ))}
           </div>
